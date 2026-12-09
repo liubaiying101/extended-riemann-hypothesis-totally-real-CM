@@ -1,6 +1,6 @@
 module
 
-public import Lib.BrumerStark.AxiomDefs
+public import Lib.BrumerStark.Defs
 import Lib.BrumerStark.Core.FittingBridge
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic

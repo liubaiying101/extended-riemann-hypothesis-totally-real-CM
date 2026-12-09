@@ -1,10 +1,10 @@
 module
 
-import Lib.BrumerStark.DeligneRibetPrime
 public import Lib.BrumerStark.DetectingPoints
+public import Lib.Cyclotomic.OddSha
+import Lib.BrumerStark.DeligneRibetPrime
 import Lib.BrumerStark.DyadicBound
 import Lib.BrumerStark.OddFittingBound
-public import Lib.Cyclotomic.OddSha
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
@@ -14,11 +14,12 @@ import Mathlib.NumberTheory.NumberField.Discriminant.Different
 
 Assembles:
 - `e = 0`: `New.length_shaOdd_zero_le_addVal_classNumber` (`Lib.Cyclotomic.OddSha`),
-- `1 ≤ e < t`, `ℓ = 2`: `Lib.BrumerStark.length_shaOdd_dyadic_le` (via
-  `Lib.Unformalized.stickelberger_annihilates_classGroup_twoPrimary`, the Brumer–Stark
-  conjecture over `ℤ` on the `2`-primary part of the class group),
-- `1 ≤ e < t`, odd `ℓ`: `Lib.BrumerStark.length_shaOdd_odd_le` (via
-  `Lib.Unformalized.stickelberger_mem_fittingIdeal`, the strong Brumer–Stark conjecture away
+- `1 ≤ e < t`, `ℓ = 2`: `Lib.BrumerStark.length_shaOdd_dyadic_le` (the `2-RAM` bound
+  `length_shaOdd_dyadic_le_of_dyadicTarget` from the unconditional `DyadicTarget` proof
+  `Lib.BrumerStark.brumerStark_unconditional.2`), at the cost of the dyadic
+  budget `δ e = k₁ + v₂(e) + 2`, `k₁ = Nat.log2 [E⁺ : ℚ] + 1`, in the exponent `E_2`,
+- `1 ≤ e < t`, odd `ℓ`: `Lib.BrumerStark.length_shaOdd_odd_le` (via the unconditional `OddTarget`
+  proof `Lib.BrumerStark.brumerStark_unconditional.1`, the strong Brumer–Stark conjecture away
   from `2`),
 
 into the general, `d`-uniform, `HasEnoughRootsOfUnity`-free CM-field theorems:
@@ -32,16 +33,15 @@ into the general, `d`-uniform, `HasEnoughRootsOfUnity`-free CM-field theorems:
    `(H-S)` formerly assumed as `New.OddClassHyp`)
    whenever `[E : ℚ] + Real.log |disc E| ≤ B ^ 4`.
 
-**Exact non-Lean axiom footprint:** strictly
-`{Lib.Unformalized.stickelberger_annihilates_classGroup_twoPrimary,
-Lib.Unformalized.stickelberger_mem_fittingIdeal}`.
+**Exact non-Lean axiom footprint:** empty (only Lean standard axioms
+`{propext, Classical.choice, Quot.sound}`).
 -/
 
 @[expose] public section
 
 noncomputable section
 
-open NumberField IsDiscreteValuationRing New New.Selmer Lib.BrumerStark Lib.Unformalized Lib.Iwasawa
+open NumberField IsDiscreteValuationRing New New.Selmer Lib.BrumerStark Lib.Iwasawa
 open scoped NumberField
 
 namespace New.General
@@ -171,10 +171,13 @@ theorem exists_length_shaOdd_le
               (((layerCycChar ℓ b σ : ZMod (ℓ ^ b)).val : ℕ) : ℚ_[ℓ]) ^ e) - (P_e : ℚ_[ℓ])‖ ≤
             (ℓ : ℝ) ^ (-(b : ℤ)) := fun e he ↦ by
     dsimp only [Y]; simp only [he, ↓reduceDIte]; exact (hY_all e he).choose_spec.2.2
+  -- `2-RAM` dyadic budget: `k₁ = Nat.log2 [E⁺ : ℚ] + 1`, `δ e = k₁ + v₂(e) + 2`
+  let k₁ : ℕ := Nat.log2 gF + 1
+  let δ : ℕ → ℕ := fun e ↦ k₁ + padicValNat 2 e + 2
   -- Define universal integer `X`
   let r₂ : ℕ := Nat.log2 (NumberField.classNumber E) + 3 * dE
   let P_Y : ℕ := ∏ e ∈ Finset.Ico 1 t, Y e
-  let E_2 : ℕ := r₂ * ∑ e ∈ Finset.Ico 1 t, (1 + padicValNat 2 (Y e))
+  let E_2 : ℕ := r₂ * ∑ e ∈ Finset.Ico 1 t, (1 + padicValNat 2 (Y e) + δ e)
   let X : ℕ := NumberField.classNumber E * P_Y * 2 ^ E_2
   have hPY_pos : 0 < P_Y := Finset.prod_pos fun e _ ↦ hY_pos e
   have hX_pos : 0 < X :=
@@ -197,11 +200,43 @@ theorem exists_length_shaOdd_le
     have hgF_le : (gF : ℝ) ≤ S / 2 := by
       have : (2 : ℝ) * (gF : ℝ) = (dE : ℝ) := by exact_mod_cast hdE_eq
       dsimp only [S]; linarith [Nat.cast_nonneg (α := ℝ) t]
-    -- Bound `1 + Real.log (Y e) ≤ 3 * S ^ 3` for every `e ∈ Finset.Ico 1 t`
-    have h1_logY_le : ∀ e ∈ Finset.Ico 1 t, 1 + Real.log (Y e : ℝ) ≤ 3 * S ^ 3 := by
+    -- Bound `(k₁ : ℝ) * Real.log 2 ≤ 0.7 + S / 2` from `2 ^ k₁ ≤ 2 * [E : ℚ]`
+    have hk1_log2 : (k₁ : ℝ) * Real.log 2 ≤ 0.7 + S / 2 := by
+      have hk1_pow_nat : 2 ^ k₁ ≤ 2 * dE := by
+        have hgF_pos : 0 < gF := Module.finrank_pos
+        have h1 : 2 ^ Nat.log2 gF ≤ gF := Nat.log2_self_le hgF_pos.ne'
+        dsimp only [k₁]
+        rw [pow_succ]
+        omega
+      have hk1_pow : (2 : ℝ) ^ k₁ ≤ 2 * (dE : ℝ) := by exact_mod_cast hk1_pow_nat
+      have hdE_leS : (dE : ℝ) ≤ S := by dsimp only [S]; linarith [Nat.cast_nonneg (α := ℝ) t]
+      have hlog_dE : Real.log (dE : ℝ) ≤ S / 2 :=
+        (Real.log_le_log (by positivity) hdE_leS).trans (log_le_half hS_pos)
+      calc (k₁ : ℝ) * Real.log 2
+          = Real.log ((2 : ℝ) ^ k₁) := (Real.log_pow 2 k₁).symm
+        _ ≤ Real.log (2 * (dE : ℝ)) := Real.log_le_log (by positivity) hk1_pow
+        _ = Real.log 2 + Real.log (dE : ℝ) := Real.log_mul two_ne_zero (by positivity)
+        _ ≤ 0.7 + S / 2 := by linarith
+    -- Bound `1 + Real.log (Y e) + δ e * Real.log 2 ≤ 3 * S ^ 3` for every `e ∈ Finset.Ico 1 t`
+    have h1_logY_le : ∀ e ∈ Finset.Ico 1 t,
+        1 + Real.log (Y e : ℝ) + (δ e : ℝ) * Real.log 2 ≤ 3 * S ^ 3 := by
       intro e he
       rw [Finset.mem_Ico] at he
+      have he_pos : 0 < e := he.1
       have he1 : ((e + 1 : ℕ) : ℝ) ≤ (t : ℝ) := by exact_mod_cast he.2
+      have hv2e_log2 : (padicValNat 2 e : ℝ) * Real.log 2 ≤ S / 2 := by
+        have he_leS : (e : ℝ) ≤ S := by
+          have : (e : ℝ) + 1 ≤ (t : ℝ) := by push_cast at he1; exact he1
+          dsimp only [S]; linarith [Nat.cast_nonneg (α := ℝ) dE]
+        calc (padicValNat 2 e : ℝ) * Real.log 2
+            ≤ Real.log (e : ℝ) := padicValNat_two_mul_log_two_le_log he_pos
+          _ ≤ Real.log S := Real.log_le_log (by exact_mod_cast he_pos) he_leS
+          _ ≤ S / 2 := log_le_half hS_pos
+      have hδ_log2 : (δ e : ℝ) * Real.log 2 ≤ S + 3.5 := by
+        have hδ_real : (δ e : ℝ) = (k₁ : ℝ) + (padicValNat 2 e : ℝ) + 2 := by
+          dsimp only [δ]; push_cast; ring
+        rw [hδ_real, add_mul, add_mul]
+        linarith
       have hdE_le : (dE : ℝ) ≤ S - 2 := by
         dsimp only [S]; linarith [Nat.cast_nonneg (α := ℝ) t]
       have ht_le : (t : ℝ) ≤ S - 2 := by dsimp only [S]; linarith
@@ -332,7 +367,8 @@ theorem exists_length_shaOdd_le
     have hlogX : Real.log (X : ℝ) =
         Real.log (NumberField.classNumber E : ℝ) +
           (∑ e ∈ Finset.Ico 1 t, Real.log (Y e : ℝ)) +
-          (r₂ : ℝ) * (∑ e ∈ Finset.Ico 1 t, (1 + (padicValNat 2 (Y e) : ℝ)) * Real.log 2) := by
+          (r₂ : ℝ) *
+            (∑ e ∈ Finset.Ico 1 t, (1 + (padicValNat 2 (Y e) : ℝ) + (δ e : ℝ)) * Real.log 2) := by
       dsimp only [X, P_Y, E_2]
       rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_pow,
         Real.log_mul (by exact_mod_cast (Nat.mul_pos (NumberField.classNumber_pos E) hPY_pos).ne')
@@ -344,8 +380,9 @@ theorem exists_length_shaOdd_le
       congr 2
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       push_cast; ring
-    have hsum_le : (∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ))) ≤ 3 * S ^ 4 := by
-      calc ∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ))
+    have hsum_le :
+        (∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ) + (δ e : ℝ) * Real.log 2)) ≤ 3 * S ^ 4 := by
+      calc ∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ) + (δ e : ℝ) * Real.log 2)
           ≤ ∑ _e ∈ Finset.Ico 1 t, (3 * S ^ 3) := Finset.sum_le_sum h1_logY_le
         _ = ((Finset.Ico 1 t).card : ℝ) * (3 * S ^ 3) := by rw [Finset.sum_const, nsmul_eq_mul]
         _ ≤ S * (3 * S ^ 3) := by
@@ -354,29 +391,36 @@ theorem exists_length_shaOdd_le
             have htS : (t : ℝ) ≤ S := by dsimp only [S]; linarith
             exact (by exact_mod_cast hcard : ((Finset.Ico 1 t).card : ℝ) ≤ (t : ℝ)).trans htS
         _ = 3 * S ^ 4 := by ring
+    have hδ_nn : ∀ e, 0 ≤ (δ e : ℝ) * Real.log 2 := fun e ↦
+      mul_nonneg (Nat.cast_nonneg _) (by linarith)
     have hpart1 : (∑ e ∈ Finset.Ico 1 t, Real.log (Y e : ℝ)) ≤
-        ∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ)) :=
-      Finset.sum_le_sum fun e _ ↦ by linarith
-    have hpart2 : (∑ e ∈ Finset.Ico 1 t, (1 + (padicValNat 2 (Y e) : ℝ)) * Real.log 2) ≤
-        ∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ)) :=
+        ∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ) + (δ e : ℝ) * Real.log 2) :=
+      Finset.sum_le_sum fun e _ ↦ by linarith [hδ_nn e]
+    have hpart2 :
+        (∑ e ∈ Finset.Ico 1 t, (1 + (padicValNat 2 (Y e) : ℝ) + (δ e : ℝ)) * Real.log 2) ≤
+        ∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ) + (δ e : ℝ) * Real.log 2) :=
       Finset.sum_le_sum fun e _ ↦ by
-        rw [add_mul, one_mul]
+        rw [add_mul, add_mul, one_mul]
         linarith [padicValNat_two_mul_log_two_le_log (hY_pos e)]
     rw [hlogX]
     have hr2_nn : (0 : ℝ) ≤ (r₂ : ℝ) := Nat.cast_nonneg _
-    have hsum_nn : 0 ≤ ∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ)) :=
+    have hsum_nn : 0 ≤ ∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ) + (δ e : ℝ) * Real.log 2) :=
       Finset.sum_nonneg fun e _ ↦ by
         have := Real.log_nonneg (show (1 : ℝ) ≤ (Y e : ℝ) by exact_mod_cast hY_pos e)
-        linarith
+        linarith [hδ_nn e]
     have hcomb : (∑ e ∈ Finset.Ico 1 t, Real.log (Y e : ℝ)) +
-        (r₂ : ℝ) * (∑ e ∈ Finset.Ico 1 t, (1 + (padicValNat 2 (Y e) : ℝ)) * Real.log 2) ≤
-        ((r₂ : ℝ) + 1) * (∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ))) := by
+        (r₂ : ℝ) *
+          (∑ e ∈ Finset.Ico 1 t, (1 + (padicValNat 2 (Y e) : ℝ) + (δ e : ℝ)) * Real.log 2) ≤
+        ((r₂ : ℝ) + 1) *
+          (∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ) + (δ e : ℝ) * Real.log 2)) := by
       have hmul := mul_le_mul_of_nonneg_left hpart2 hr2_nn
       linarith
-    have hfin_bound : ((r₂ : ℝ) + 1) * (∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ))) ≤
+    have hfin_bound : ((r₂ : ℝ) + 1) *
+        (∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ) + (δ e : ℝ) * Real.log 2)) ≤
         8 * S ^ 6 := by
       have hS6_nn : 0 ≤ S ^ 6 := pow_nonneg hS_pos.le 6
-      calc ((r₂ : ℝ) + 1) * (∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ)))
+      calc ((r₂ : ℝ) + 1) *
+            (∑ e ∈ Finset.Ico 1 t, (1 + Real.log (Y e : ℝ) + (δ e : ℝ) * Real.log 2))
           ≤ (2.5 * S ^ 2) * (3 * S ^ 4) := by gcongr
         _ = 7.5 * S ^ 6 := by ring
         _ ≤ 8 * S ^ 6 := by linarith
@@ -392,17 +436,22 @@ theorem exists_length_shaOdd_le
     · -- Case `1 ≤ e < t`
       have he_mem : e ∈ Finset.Ico 1 t := Finset.mem_Ico.mpr ⟨he_pos, he_lt⟩
       by_cases h2 : ℓ = 2
-      · -- Subcase `ℓ = 2` (Brumer–Stark over `ℤ`)
+      · -- Subcase `ℓ = 2` (`2-RAM` dyadic target)
         subst h2
         have hdy := length_shaOdd_dyadic_le E e he_pos (Y_e := Y e)
           (hY_crit e he_pos 2) O ν
         refine hdy.trans (addVal_le_iff_dvd.mpr (Nat.cast_dvd_cast ?_))
-        have hexp_le : (1 + padicValNat 2 (Y e)) * r₂ ≤ E_2 := by
+        have hexp_le : (1 + padicValNat 2 (Y e) + (Nat.log2 gF + 1) + padicValNat 2 e + 2) * r₂ ≤
+            E_2 := by
+          have hδe : 1 + padicValNat 2 (Y e) + (Nat.log2 gF + 1) + padicValNat 2 e + 2 =
+              1 + padicValNat 2 (Y e) + δ e := by
+            dsimp only [δ, k₁]
+            omega
           dsimp only [E_2]
-          rw [mul_comm]
+          rw [hδe, mul_comm]
           exact Nat.mul_le_mul_left r₂
-            (Finset.single_le_sum (f := fun i ↦ 1 + padicValNat 2 (Y i)) (fun _ _ ↦ Nat.zero_le _)
-              he_mem)
+            (Finset.single_le_sum (f := fun i ↦ 1 + padicValNat 2 (Y i) + δ i)
+              (fun _ _ ↦ Nat.zero_le _) he_mem)
         exact (Nat.pow_dvd_pow 2 hexp_le).trans (dvd_mul_left _ _)
       · -- Subcase odd `ℓ` (strong Brumer–Stark away from `2`)
         have hodd := length_shaOdd_odd_le ℓ h2 E e he_pos (Y_e := Y e) (hY_pos e)

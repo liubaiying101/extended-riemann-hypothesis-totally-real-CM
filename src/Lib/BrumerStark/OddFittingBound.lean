@@ -1,6 +1,7 @@
 module
 
-public import Lib.Unformalized
+public import Lib.BrumerStark.Assembly.Unconditional
+public import Lib.BrumerStark.Core.FittingBridge
 public import Lib.BrumerStark.DeligneRibetPrime
 public import Lib.BrumerStark.DetectingPoints
 import Mathlib.RingTheory.Length
@@ -10,7 +11,7 @@ import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Prod
 
 /-!
-# Odd-Prime (`ℓ ≠ 2`) `shaOdd` Length Bound via `Lib.Unformalized.stickelberger_mem_fittingIdeal`
+# Odd-Prime (`ℓ ≠ 2`) `shaOdd` Length Bound via `Lib.BrumerStark.brumerStark_unconditional.1`
 
 Proves `length_shaOdd_odd_le`: for every odd prime `ℓ`, every CM field `E` with
 `[New.CMFieldWithRoot5040 E]`, every `e ≥ 1`, every universal `Y_e` from
@@ -72,60 +73,7 @@ private lemma smul_minusGroupRing_eq_mul {K G : Type*} [CommRing K] [CommGroup G
   rw [← algebraMap_base_minusGroupRing]
   exact Algebra.smul_def r x
 
-/-! ### Section 1: DVR Fitting Ideals, `MemFittingIdealZero` Bridge, and Exact-Sequence Length Transfer -/
-
-/-- `MemFittingIdealZero` is invariant under `R`-linear equivalences. -/
-private theorem memFittingIdealZero_congr {R M M' : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
-    (e : M ≃ₗ[R] M') {x : R} (hx : MemFittingIdealZero R M x) :
-    MemFittingIdealZero R M' x := by
-  obtain ⟨n, f, hf, hx⟩ := hx
-  refine ⟨n, e.toLinearMap.comp f, e.surjective.comp hf, ?_⟩
-  have hker : LinearMap.ker (e.toLinearMap.comp f) = LinearMap.ker f := by
-    ext v
-    simp
-  rwa [hker]
-
-/-- Pure-Mathlib `MemFittingIdealZero R M x` is equivalent in both directions to membership in
-`TauCeti.fittingIdeal R M 0` for any finitely generated `R`-module `M`. -/
-theorem memFittingIdealZero_iff {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [Module.Finite R M] (x : R) :
-    MemFittingIdealZero R M x ↔ x ∈ TauCeti.fittingIdeal R M 0 := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · constructor
-    · intro _; exact Subsingleton.elim x 0 ▸ zero_mem _
-    · intro _
-      obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
-      exact ⟨n, f, hf, Subsingleton.elim (0 : R) x ▸ zero_mem _⟩
-  constructor
-  · rintro ⟨n, f, hf, hx⟩
-    rw [TauCeti.fittingIdeal_eq_minorsIdeal_ker hf, Module.finrank_fin_fun, Nat.sub_zero]
-    refine Ideal.span_le.mpr ?_ hx
-    rintro _ ⟨A, hA, rfl⟩
-    exact Submodule.det_mem_minorsIdeal (N := LinearMap.ker f)
-      (fun j : Fin n ↦ LinearMap.proj (R := R) j) (v := fun i : Fin n ↦ A i) hA
-  · intro hx
-    obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
-    refine ⟨n, f, hf, ?_⟩
-    rw [TauCeti.fittingIdeal_eq_minorsIdeal_ker hf, Module.finrank_fin_fun, Nat.sub_zero] at hx
-    refine (Submodule.minorsIdeal_le_iff.mpr ?_) hx
-    intro g v hv
-    have hfac : (Matrix.of fun i j ↦ g j (v i)) =
-        (Matrix.of fun i k ↦ v i k) * (Matrix.of fun k j ↦ g j (Pi.single k 1)) := by
-      ext i j
-      simp only [Matrix.of_apply, Matrix.mul_apply]
-      conv_lhs => rw [show v i = ∑ k, v i k • Pi.single k (1 : R) by
-        ext l; simp [Finset.sum_apply, Pi.single_apply]]
-      simp [map_sum, map_smul]
-    rw [hfac, Matrix.det_mul]
-    exact Ideal.mul_mem_right _ _ (Ideal.subset_span ⟨Matrix.of fun i k ↦ v i k, hv, rfl⟩)
-
-/-- Pure-Mathlib `MemFittingIdealZero R M x` implies membership in `TauCeti.fittingIdeal R M 0`. -/
-theorem mem_fittingIdeal_of_memFittingIdealZero {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [Module.Finite R M] {x : R}
-    (hx : MemFittingIdealZero R M x) :
-    x ∈ TauCeti.fittingIdeal R M 0 :=
-  (memFittingIdealZero_iff x).mp hx
+/-! ### Section 1: DVR Fitting Ideals and Exact-Sequence Length Transfer -/
 
 /-- Over a discrete valuation ring `O`, every finitely generated torsion `O`-module `Q` has
 principal zeroth Fitting ideal `Ideal.span {d}` (`d ≠ 0`) with `Module.length O Q = addVal O d`. -/
@@ -229,11 +177,6 @@ private lemma minusGroupRingLift_mk_single {A S : Type*} [CommRing A] [CommRing 
   change MonoidAlgebra.liftNC (f : A →+ S) ψ (MonoidAlgebra.single σ a) = f a * ψ σ
   exact MonoidAlgebra.liftNC_single (f : A →+ S) ψ σ a
 
-/-- Ring homomorphism `ℤ[1/2] →+* S` when `2` is a unit in `S`. -/
-private def locAwayTwoLift {S : Type*} [CommRing S] (h2 : IsUnit (2 : S)) :
-    Localization.Away (2 : ℤ) →+* S :=
-  IsLocalization.Away.lift (2 : ℤ) (g := Int.castRingHom S) (by simpa using h2)
-
 /-- Multiplication by `x : O_G⁻` as an `O`-linear endomorphism of `O_G⁻ ⊗[ℤ[G]] V`. -/
 private def mulLeftOnTensor (c : G)
     {V : Type*} [AddCommGroup V] [Module (MonoidAlgebra ℤ G) V]
@@ -247,18 +190,19 @@ private def mulLeftOnTensor (c : G)
     exact (smul_comm r x t).symm
 
 /-- **Base-change tensor collapse**:
-`S_b ⊗[R] (R ⊗[ℤ[G]] V) ≃ₗ[S_b] S_b ⊗[O] (N ⧸ range T)` where `N = O_G⁻ ⊗[ℤ[G]] V` and
+`S_b ⊗[R] (R ⊗[ℤ[G]] V) ≃ₗ[S_b] S_b ⊗[O] (N ⧸ range T)` where `R = A[G] / (1 + c)` for a
+coefficient ring `A` with a ring homomorphism `fA : A →+* S_b`, `N = O_G⁻ ⊗[ℤ[G]] V` and
 `T = ([g] - a) · id`. -/
 private def baseChangeTensorEquiv
     (c g : G) (hgen : ∀ σ : G, ∃ (ε : Bool) (k : ℕ), σ = (if ε then c else 1) * g ^ k)
-    (m a : O) (h2 : IsUnit (2 : QuotSpan m))
+    (m a : O) {A : Type} [CommRing A] (fA : A →+* QuotSpan m)
     (ψ : G →* QuotSpan m) (hψc : ψ c = -1)
     (hψg : ψ g = Ideal.Quotient.mk (Ideal.span {m}) a)
     (V : Type*) [AddCommGroup V] [Module (MonoidAlgebra ℤ G) V] :
-    let R := minusGroupRing (Localization.Away (2 : ℤ)) G c
+    let R := minusGroupRing A G c
     let O_G := minusGroupRing O G c
     let S_b := QuotSpan m
-    let β : R →+* S_b := minusGroupRingLift c (locAwayTwoLift h2) ψ hψc
+    let β : R →+* S_b := minusGroupRingLift c fA ψ hψc
     letI : Algebra R S_b := β.toAlgebra
     let N := O_G ⊗[MonoidAlgebra ℤ G] V
     let T : N →ₗ[O] N :=
@@ -1530,16 +1474,6 @@ private lemma exists_inj_ker_T
 
 /-! ### Section 5: Main Odd-Prime Bound (`length_shaOdd_odd_le`) -/
 
-/-- For an odd prime `ℓ`, `2` is a unit in `O`. -/
-private lemma isUnit_two_padicIntRing {ℓ : ℕ} [Fact ℓ.Prime] (hℓ_odd : ℓ ≠ 2)
-    (O : Type) [CommRing O] [Algebra ℤ_[ℓ] O] : IsUnit (2 : O) := by
-  have hℓ : ℓ.Prime := Fact.out
-  have h2Z : IsUnit ((2 : ℕ) : ℤ_[ℓ]) :=
-    PadicInt.isUnit_iff.mpr (PadicInt.norm_natCast_eq_one_iff.mpr
-      (Nat.coprime_two_right.mpr ((Nat.Prime.eq_two_or_odd' hℓ).resolve_left hℓ_odd)))
-  convert h2Z.map (algebraMap ℤ_[ℓ] O)
-  exact (map_ofNat _ 2).symm
-
 /-- **Main Odd-Prime (`ℓ ≠ 2`) `shaOdd` Length Bound**:
 for any odd prime `ℓ`, CM number field `E` with `[CMFieldWithRoot5040 E]`, `e ≥ 1`, and universal
 positive integer `Y_e` from `exists_universal_critVal_bound`, the `O`-length of
@@ -1590,10 +1524,12 @@ theorem length_shaOdd_odd_le
   -- Steps 3–5: Unramified Artin descent `φ`
   obtain ⟨φ, hφ_add, hφ_smul, hφ_c, hφ_g_inv, hφ_inj⟩ :=
     exists_rayClassHom_of_shaOdd ℓ hℓ_odd E O he g₀ q hdesc
-  -- Step 6: Invoke `Lib.Unformalized.stickelberger_mem_fittingIdeal` and set up `N`, `T`, `Q`
+  -- Step 6: Invoke `Lib.BrumerStark.brumerStark_unconditional.1` and set up `N`, `T`, `Q`
   open scoped IsMulCommutative in
-  have hE3_raw := Lib.Unformalized.stickelberger_mem_fittingIdeal F H S
-    (fun v hv ↦ isUnramifiedIn_layerField ℓ b v hv) q hq_notS hq_DR Θ_sharp fun χ ↦ by
+  have hE3_raw := Lib.BrumerStark.brumerStark_unconditional.1 ℓ hℓ_odd F H S
+    (fun v hv ↦ mem_primesDividing.mp hv)
+    (fun v hv ↦ isUnramifiedIn_layerField ℓ b v hv) q hq_notS
+    (fun h ↦ hq_notS (mem_primesDividing.mpr h)) hq_DR Θ_sharp fun χ ↦ by
       rw [hΘ χ]
       exact isSmoothedLValueAtZero_smoothedHeckeLZero F H S q
         (fun v hv ↦ isUnramifiedIn_layerField ℓ b v hv) hq_notS χ
@@ -1602,7 +1538,7 @@ theorem length_shaOdd_odd_le
   let c := cmConjAut F H
   let g_H := layerRestrictE ℓ b g₀
   let a_O : O := algebraMap ℤ_[ℓ] O ((New.cyclotomicChar New.Ω ℓ g₀).val ^ e)
-  let R := minusGroupRing (Localization.Away (2 : ℤ)) G c
+  let R := minusGroupRing ℤ_[ℓ] G c
   let O_G := minusGroupRing O G c
   let S_b := QuotSpan ((ℓ : O) ^ b)
   let V := tauCetiRayDualModule F H q
@@ -1693,8 +1629,7 @@ theorem length_shaOdd_odd_le
     exact mt IsDiscreteValuationRing.addVal_eq_top_iff.mp hd_ne
   -- Step 8: Build `ψ_G : G →* S_b` and apply `baseChangeTensorEquiv` + `TauCeti.fittingIdeal_baseChange`!
   let πO : O →+* S_b := Ideal.Quotient.mk (Ideal.span {(ℓ : O) ^ b})
-  have h2_O : IsUnit (2 : O) := isUnit_two_padicIntRing hℓ_odd O
-  have h2_Sb : IsUnit (2 : S_b) := by convert h2_O.map πO; exact (map_ofNat πO 2).symm
+  let fℓ : ℤ_[ℓ] →+* S_b := πO.comp (algebraMap ℤ_[ℓ] O)
   have : NeZero (ℓ ^ b) := ⟨pow_ne_zero b hℓ.ne_zero⟩
   let zmodToSb' : ZMod (ℓ ^ b) →+* S_b :=
     { toFun := fun x ↦ πO (x.val : O)
@@ -1761,11 +1696,11 @@ theorem length_shaOdd_odd_le
     have h1 := congrArg (algebraMap ℤ_[ℓ] O) hw
     rw [map_sub, map_natCast, map_mul, map_pow, map_natCast] at h1
     exact h1
-  let β : R →+* S_b := minusGroupRingLift c (locAwayTwoLift h2_Sb) ψ_G hψc
+  let β : R →+* S_b := minusGroupRingLift c fℓ ψ_G hψc
   let _ : Algebra R S_b := β.toAlgebra
   have hgen : ∀ σ : G, ∃ (ε : Bool) (k : ℕ), σ = (if ε then c else 1) * g_H ^ k :=
     exists_cmConj_mul_pow_layerRestrictE ℓ b hg₀
-  let e_tensor := baseChangeTensorEquiv c g_H hgen ((ℓ : O) ^ b) a_O h2_Sb ψ_G hψc hψg V
+  let e_tensor := baseChangeTensorEquiv c g_H hgen ((ℓ : O) ^ b) a_O fℓ ψ_G hψc hψg V
   have hRV_finite : Module.Finite R (R ⊗[MonoidAlgebra ℤ G] V) := by
     let surjR : (V → R) →ₗ[R] (R ⊗[MonoidAlgebra ℤ G] V) :=
       { toFun := fun f ↦ ∑ v : V, (f v) • ((1 : R) ⊗ₜ[MonoidAlgebra ℤ G] v)
@@ -1816,7 +1751,7 @@ theorem length_shaOdd_odd_le
       rw [map_sum, map_sum]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
       rw [algebraMap_minusGroupRing_single, minusGroupRingLift_mk_single]
-      have hloc : locAwayTwoLift h2_Sb ((Θ_sharp.coeff σ : ℤ) : Localization.Away (2 : ℤ)) =
+      have hloc : fℓ ((Θ_sharp.coeff σ : ℤ) : ℤ_[ℓ]) =
           ((Θ_sharp.coeff σ : ℤ) : S_b) := by
         simp
       rw [hloc]

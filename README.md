@@ -14,25 +14,18 @@ A Lean 4 formalization of the Extended Riemann Hypothesis for the Dedekind zeta 
 | `totallyReal_dedekindZeta_zerosOnLine` | `TotallyRealDedekindZetaZerosOnLine`: for every totally real number field `F`, every zero of `ζ_F(s)` with `Re s > 0` has `Re s = 1/2`. |
 | `cm_dedekindZeta_zerosOnLine` | `CMDedekindZetaZerosOnLine`: same, for every CM number field `E`. |
 
-Beyond `propext`, `Quot.sound` and `Classical.choice`, the proof uses exactly two external
-literature axioms (not yet formalized), both in `src/Lib/Unformalized.lean`:
+Both theorems depend **only** on Lean's three standard axioms (`propext`, `Quot.sound`, and
+`Classical.choice`), with zero external literature axioms (`Lib.Unformalized` has been formally
+proved and removed). In particular, the Brumer–Stark inputs are formalized unconditionally inside
+`src/Lib/BrumerStark/`, `src/Lib/HilbertGalois/`, and `src/Lib/HilbertModularForms/`:
 
-- `Lib.Unformalized.stickelberger_annihilates_classGroup_twoPrimary`:
-  - Brumer's conjecture over `ℤ` on the `2`-primary part for CM `2`-extensions `H / F`, unramified outside `2`.
-    - Namely, the Stickelberger element `Θ_{S,{q}}` annihilates every class of `2`-power order in `Cl(H)`.
-  - This is a corollary (via Chebotarev) of:
-    - *The Brumer–Stark conjecture over ℤ* by Samit Dasgupta, Mahesh Kakde, Jesse Silliman, Jiuya Wang
-    - Theorem 1.1, eq. (3)
-    - [arXiv:2310.16399v1](https://arxiv.org/abs/2310.16399v1)
-- `Lib.Unformalized.stickelberger_mem_fittingIdeal`:
-  - *On the Brumer–Stark conjecture* by Samit Dasgupta, Mahesh Kakde
-  - Theorem 1.3, eq. (6)
-  - [*Annals of Mathematics* 197 (2023), 289–388](https://doi.org/10.4007/annals.2023.197.1.5)
-
-The entire trust boundary depends only on Mathlib, as:
-- the objects in the above axioms are defined in `src/Lib/BrumerStark/AxiomDefs.lean`
-- `src/Lib/BrumerStark/AxiomDefs.lean` only imports Mathlib.
-- `src/Lib/Unformalized.lean` only imports `src/Lib/BrumerStark/AxiomDefs.lean` and Mathlib.
+- Brumer's conjecture over `ℤ` on the `2`-primary part for CM `2`-extensions `H / F` unramified
+  outside `2`, following:
+  - *The Brumer–Stark conjecture over ℤ* by Samit Dasgupta, Mahesh Kakde, Jesse Silliman, Jiuya Wang,
+    Theorem 1.1, eq. (3) ([arXiv:2310.16399v1](https://arxiv.org/abs/2310.16399v1))
+- Strong Brumer–Stark at odd primes `ℓ` (`Θ_{S,{q}}^# ∈ Fitt_0(Cl^{q}(H)^∨)`), following:
+  - *On the Brumer–Stark conjecture* by Samit Dasgupta, Mahesh Kakde,
+    Theorem 1.3, eq. (6) ([*Annals of Mathematics* 197 (2023), 289–388](https://doi.org/10.4007/annals.2023.197.1.5))
 
 ## Provenance
 
@@ -72,9 +65,8 @@ Run `lake exe cache get` before editing `src`, `lakefile.toml`, `lake-manifest.j
   theorems and the permitted axioms for
   [Comparator](https://github.com/leanprover/comparator), which checks that both sides state the
   same propositions, that only permitted axioms are used, and that Lean's kernel and nanoda accept
-  the proof. `Challenge.lean`, `src/Statements.lean`, `src/Lib/Unformalized.lean`,
-  `src/Lib/BrumerStark/AxiomDefs.lean` and `comparator.json` define what is proved and what is
-  assumed. These files are the trust boundary: review every change to them.
+  the proof. `Challenge.lean`, `src/Statements.lean`, and `comparator.json` define what is proved
+  and what is assumed. These files are the trust boundary: review every change to them.
 - `python3 scripts/check-axioms.py` (after `lake build` and `lake build Challenge`) checks, from
   `comparator.json` alone, that each theorem is a theorem in both modules' Lean environments and
   depends only on permitted axioms.
@@ -93,7 +85,6 @@ Run `lake exe cache get` before editing `src`, `lakefile.toml`, `lake-manifest.j
 
 - `src/Lib`: background results (known in the literature) that Mathlib lacks; imports nothing from
   `src/New`.
-- `src/Lib/Unformalized.lean`: the unformalized external axioms (cited above), and nothing else.
 - `src/New`: the argument itself.
 - `src/Statements.lean`, `src/Main.lean`, `Challenge.lean`, `comparator.json`: statements, proofs,
   and the Comparator configuration (see above).
