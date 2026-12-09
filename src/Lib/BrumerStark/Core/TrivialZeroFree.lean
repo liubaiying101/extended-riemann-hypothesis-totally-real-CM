@@ -123,7 +123,7 @@ theorem heckeLContinued_one_ne_zero_of_ne_one
 
 /-- For a totally real field `F`, CM abelian extension `H / F`, and odd character
 `χ : Gal(H/F) →* ℂˣ` (`χ (cmConjAut F H) = -1`), the primitive Hecke `L`-value at `0` is nonzero:
-`L(0, χ) ≠ 0` (Dasgupta–Kakde §7.1, `bs-refs/dk.txt` L2325–2331).
+`L(0, χ) ≠ 0` (Dasgupta–Kakde §7.1).
 
 Proof sketch (for Flash):
 1. Note `χ ≠ 1` (since `χ c = -1 ≠ 1`), hence `χ⁻¹ ≠ 1` as well.
@@ -309,7 +309,7 @@ section CharacterGroupRingQuotient
 variable {O G : Type*} [CommRing O] [CommGroup G]
 
 /-- If `Ψ₀ = Ψ ∪ Ψ'`, the product of restriction homomorphisms
-`R_{Ψ₀} →ₐ[O] R_Ψ × R_{Ψ'}` is injective (Dasgupta–Kakde §7.1, `bs-refs/dk.txt` L2345–2346). -/
+`R_{Ψ₀} →ₐ[O] R_Ψ × R_{Ψ'}` is injective (Dasgupta–Kakde §7.1). -/
 theorem restrictAlgHom_prod_injective {Ψ Ψ' Ψ₀ : Set (G →* Oˣ)}
     (hΨ : Ψ ⊆ Ψ₀) (hΨ' : Ψ' ⊆ Ψ₀) (hcover : Ψ ∪ Ψ' = Ψ₀) :
     Function.Injective
@@ -326,7 +326,7 @@ theorem restrictAlgHom_prod_injective {Ψ Ψ' Ψ₀ : Set (G →* Oˣ)}
   · simpa using congrArg (fun z : Ψ.charGroupRing ↦ (z : Ψ → O) ⟨ψ, hψ1⟩) h1
   · simpa using congrArg (fun z : Ψ'.charGroupRing ↦ (z : Ψ' → O) ⟨ψ, hψ2⟩) h2
 
-/-- **Dasgupta–Kakde Lemma 7.1** (`bs-refs/dk.txt` L2333–2354): let `Ψ₀ = Ψ ∪ Ψ'` partition a set
+/-- **Dasgupta–Kakde Lemma 7.1** (Dasgupta–Kakde (2023)): let `Ψ₀ = Ψ ∪ Ψ'` partition a set
 of characters (e.g. `Ψ` = trivial-zero-free characters in a `χ`-component, `Ψ'` = characters with a
 trivial zero). Suppose `Fitt₀(M) = (x)` is principal over `R_{Ψ₀}`, both `x` and `θ` vanish in
 `R_{Ψ'}`, and `Fitt₀(R_Ψ ⊗_{R_{Ψ₀}} M) ≤ (ι₁(θ))` over `R_Ψ`. Then `Fitt₀(M) ≤ (θ)` over `R_{Ψ₀}`. -/
@@ -369,7 +369,7 @@ theorem fittingIdeal_le_of_trivialZeroFree_quotient {Ψ Ψ' Ψ₀ : Set (G →* 
   rw [hfitt, Ideal.span_singleton_le_iff_mem, Ideal.mem_span_singleton]
   exact ⟨yLift, heq⟩
 
-/-- Non-zerodivisor criterion in `R_Ψ` (DK §7.1, `bs-refs/dk.txt` L2357): over an integral domain
+/-- Non-zerodivisor criterion in `R_Ψ` (DK §7.1): over an integral domain
 `O` in which `#G ≠ 0`, an element `θ ∈ R_Ψ` whose coordinate at every `ψ ∈ Ψ` is nonzero is a
 non-zerodivisor in `R_Ψ`. -/
 theorem mem_nonZeroDivisors_charGroupRing_of_ne_zero [IsDomain O] [Finite G]

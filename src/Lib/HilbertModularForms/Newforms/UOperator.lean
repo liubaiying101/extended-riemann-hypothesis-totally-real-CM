@@ -216,8 +216,7 @@ private theorem end_pow_succ_mul_comm {E : Type*} [Ring E] {U P : E} (hcomm : Co
     _ = (U ^ m * P) * U := by rw [← mul_assoc]
 
 /-- **Annihilating polynomial of `U_𝔭` on `oldSpanOfNewform`** matching
-`HilbertNewformProp.heckeU_charpoly_on_oldSpan` in frozen Wave 0 seam `S-#5`
-(`Interface/HilbertNewforms.lean`). -/
+`HilbertNewformProp.heckeU_charpoly_on_oldSpan` in `Interface/HilbertNewforms.lean`. -/
 theorem heckeU_charpoly_on_oldSpan (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     (P : PolarizationData F) (k : ℤ) (hk : 2 ≤ k)
     (𝔫 𝔪 : (Ideal (𝓞 F))⁰) (hdiv : 𝔪.1 ∣ 𝔫.1) (χ₀ : NarrowRayClassGroup 𝔪 →* ℂˣ)

@@ -64,7 +64,7 @@ abbrev QuadraticallyPresented (R M : Type*) [CommRing R] [AddCommGroup M] [Modul
 
 /-! ### Condition (1), smooth primes, and the `DK-S` parameter bundle -/
 
-/-- Dasgupta–Kakde condition (1) (`bs-refs/dk.txt` L145–147): no nontrivial root of unity
+/-- Dasgupta–Kakde condition (1) (Dasgupta–Kakde (2023)): no nontrivial root of unity
 `ζ ∈ μ(H)` is congruent to `1` modulo every prime `w` of `H` lying above a prime in `T`. -/
 def NoRootsOfUnityCongOne (F H : Type) [Field F] [Field H] [Algebra F H]
     (T : Finset (HeightOneSpectrum (𝓞 F))) : Prop :=
@@ -78,14 +78,13 @@ abbrev IsSmoothPrime (F H : Type) [Field F] [Field H] [Algebra F H]
     (q : HeightOneSpectrum (𝓞 F)) : Prop :=
   NoRootsOfUnityCongOne F H {q}
 
-/-- The Deligne–Ribet residue-characteristic bound on a prime `q` of `F` appearing in
-`Lib.Unformalized`: `q` lies over a rational prime `r > [F : ℚ] + 1`. -/
+/-- The Deligne–Ribet residue-characteristic bound on a prime `q` of `F` appearing in the
+Brumer–Stark theorem: `q` lies over a rational prime `r > [F : ℚ] + 1`. -/
 def IsDeligneRibetPrime (F : Type) [Field F] [NumberField F]
     (q : HeightOneSpectrum (𝓞 F)) : Prop :=
   ∃ r : ℕ, r.Prime ∧ (r : 𝓞 F) ∈ q.asIdeal ∧ Module.finrank ℚ F + 1 < r
 
-/-- Strictly-closed hypothesis bundle for odd-prime `DK-S` tracks (DK §3.2–§5, `bs-refs/dk.txt`
-L145–147, L996–998, L1734–1759): `ℓ` is odd, `H / F` is unramified outside `ℓ`, and `T` is a finite
+/-- Strictly-closed hypothesis bundle for odd-prime `DK-S` tracks (DK §3.2–§5): `ℓ` is odd, `H / F` is unramified outside `ℓ`, and `T` is a finite
 set of primes of `F` not dividing `ℓ` satisfying Condition (1). -/
 structure DKSData (ℓ : ℕ) [Fact ℓ.Prime] (F H : Type) [Field F] [NumberField F]
     [NumberField.IsTotallyReal F] [Field H] [NumberField H] [NumberField.IsCMField H]
@@ -103,7 +102,7 @@ variable (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H] [Algeb
 
 /-! ### Smoothed `L`-values and Stickelberger elements -/
 
-/-- The `(S, T)`-smoothed Hecke `L`-value `L_{S,T}(χ, 0)` at `s = 0` (`bs-refs/dk.txt` L124–126). -/
+/-- The `(S, T)`-smoothed Hecke `L`-value `L_{S,T}(χ, 0)` at `s = 0` (Dasgupta–Kakde (2023)). -/
 def smoothedLValueT [IsAbelianGalois F H] (S T : Finset (HeightOneSpectrum (𝓞 F)))
     (χ : (H ≃ₐ[F] H) →* ℂˣ) : ℂ :=
   open Classical in
@@ -125,7 +124,7 @@ theorem smoothedLValueT_singleton [IsAbelianGalois F H] (S : Finset (HeightOneSp
     smoothedLValueT F H S {q} χ = smoothedLValue F H S q χ := by
   simp [smoothedLValueT, smoothedLValue, smoothedHeckeLZero]
 
-/-- `IsStickelbergerSharp F H S q Θ_sharp` asserts the `Lib.Unformalized` interpolation identity
+/-- `IsStickelbergerSharp F H S q Θ_sharp` asserts the Stickelberger interpolation identity
 for `Θ_{S,{q}}^# ∈ ℤ[Gal(H/F)]`. -/
 def IsStickelbergerSharp [IsAbelianGalois F H] (S : Finset (HeightOneSpectrum (𝓞 F)))
     (q : HeightOneSpectrum (𝓞 F)) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H)) : Prop :=
@@ -133,7 +132,7 @@ def IsStickelbergerSharp [IsAbelianGalois F H] (S : Finset (HeightOneSpectrum (�
     IsSmoothedLValueAtZero F H S q χ (∑ σ : H ≃ₐ[F] H, (Θ_sharp.coeff σ : ℂ) * (χ σ : ℂ))
 
 /-- Finite-`T` Stickelberger interpolation predicate for `Θ_{S,T}^# ∈ ℤ[Gal(H/F)]`:
-`∑_σ Θ_sharp(σ) χ(σ) = L_{S,T}(χ, 0)` (`bs-refs/dk.txt` L134). -/
+`∑_σ Θ_sharp(σ) χ(σ) = L_{S,T}(χ, 0)` (Dasgupta–Kakde (2023)). -/
 def IsStickelbergerSharpT [IsAbelianGalois F H] (S T : Finset (HeightOneSpectrum (𝓞 F)))
     (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H)) : Prop :=
   ∀ χ : (H ≃ₐ[F] H) →* ℂˣ,
@@ -151,7 +150,7 @@ def rayIdealT (T : Finset (HeightOneSpectrum (𝓞 F))) : Ideal (𝓞 H) :=
 
 /-- The finite-set smoothing modulus `𝔪_T = (∏_{v ∈ T} v 𝓞_H, ∅)` of `H`. When every `v ∈ T` is
 unramified in `H / F` and `H` is CM, `RayClassGroup (smoothingModulusT F H T)` is canonically
-Dasgupta–Kakde's `Cl^T(H)` (`bs-refs/dk.txt` L155–160). -/
+Dasgupta–Kakde's `Cl^T(H)` (Dasgupta–Kakde (2023)). -/
 def smoothingModulusT (T : Finset (HeightOneSpectrum (𝓞 F))) : Modulus H where
   finitePart := rayIdealT F H T
   finitePart_ne_bot := Finset.prod_ne_zero_iff.mpr fun v _ ↦ Ideal.map_ne_bot_of_ne_bot v.ne_bot
@@ -270,7 +269,7 @@ def rayClassSubgroupS (S T : Finset (HeightOneSpectrum (𝓞 F))) :
       (hw : w.asIdeal ∈ integralIdealsPrimeTo (smoothingModulusT F H T)),
       w ∈ primesOverFinset F H S ∧ c = idealClass (smoothingModulusT F H T) ⟨w.asIdeal, hw⟩}
 
-/-- The `S`-depleted `T`-smoothed ray class group `Cl_S^T(H)` (`bs-refs/dk.txt` L163–165). -/
+/-- The `S`-depleted `T`-smoothed ray class group `Cl_S^T(H)` (Dasgupta–Kakde (2023)). -/
 abbrev RayClassGroupS (S T : Finset (HeightOneSpectrum (𝓞 F))) : Type _ :=
   RayClassGroup (smoothingModulusT F H T) ⧸ rayClassSubgroupS F H S T
 

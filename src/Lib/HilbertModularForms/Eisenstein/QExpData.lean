@@ -8,7 +8,7 @@ import Mathlib.Tactic.TypeStar
 # Eisenstein `q`-expansion coefficients and ideal divisor arithmetic
 
 Defines ideal divisor sums and non-constant Fourier coefficients of Hilbert Eisenstein series over
-any commutative ring `A` (DK §7.3 eq. (99), `dk.txt L2643, L2675`):
+any commutative ring `A` (DK §7.3 eq. (99)):
 `primeIdeal0`, `prodIdeal`, `idealDivisors`, `charDeplete`, `eisSum`, `eisNonconst`.
 -/
 
@@ -148,7 +148,7 @@ def eisSum {A : Type*} [CommRing A] (k : ℤ) (f₁ f₂ : Ideal (𝓞 F) → A)
     f₁ (idealDiv 𝔪 𝔯).1 * f₂ 𝔯.1 * (Ideal.absNorm 𝔯.1 : A) ^ (k - 1).toNat
 
 /-- Non-constant Fourier coefficients of `E_k(χ₁, χ₂)` over any commutative ring `A`
-(DK eq. (99), `dk.txt L2643, L2675`). -/
+(DK eq. (99)). -/
 def eisNonconst {A : Type*} [CommRing A] (k : ℤ) (𝔫₁ 𝔫₂ : (Ideal (𝓞 F))⁰)
     (χ₁ : NarrowRayClassGroup 𝔫₁ →* Aˣ) (χ₂ : NarrowRayClassGroup 𝔫₂ →* Aˣ) :
     (Ideal (𝓞 F))⁰ → A :=

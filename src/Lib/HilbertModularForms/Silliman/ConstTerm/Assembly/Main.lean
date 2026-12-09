@@ -249,7 +249,7 @@ def design2NormModelContract_of_bridgeData {P : PolarizationData F} {p : ℕ} [F
       (toTrueAnalyticTateBridgeInputOfTrivCl hz_cl hz_gen hbdry_c triv_cl stab cocycle
         evalDataGlob analytic)
 
-/-- **End-to-end Design 2 contract (`Design2NormModelContract P p 𝔫 hg`)** from
+/-- **End-to-end normalized-model contract (`Design2NormModelContract P p 𝔫 hg`)** from
 `S7RemainingTwoPackagesInput P p 𝔫 hg hsqf`. -/
 def design2NormModelContract_of_remainingTwo {P : PolarizationData F} {p : ℕ} [Fact p.Prime]
     {𝔫 : (Ideal (𝓞 F))⁰} {hg : 2 ≤ Module.finrank ℚ F} {hsqf : PrimeToPSquarefreeProp F p 𝔫}

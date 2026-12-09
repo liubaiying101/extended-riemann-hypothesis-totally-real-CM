@@ -111,7 +111,7 @@ theorem cocycleBridge_exists_descent
         (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup F E))).V,
       f ((globalSplittingModule F H).ρ.asModuleEquiv.symm
           (ψH.hom (e (Representation.Coinvariants.mk _ v)))) =
-        Φ ((tateSplittingProj (globalClassFormation F) _).hom v)) 
+        Φ ((tateSplittingProj (globalClassFormation F) _).hom v))
     (v : HeightOneSpectrum (𝓞 F)) (w : HeightOneSpectrum (𝓞 H)) [w.asIdeal.LiesOver v.asIdeal]
     (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver w.asIdeal] :
     ∃ ψ' : Rep.res (HeightOneSpectrum.decompositionHom v w)

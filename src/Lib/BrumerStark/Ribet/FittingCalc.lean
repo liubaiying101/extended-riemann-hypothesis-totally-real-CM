@@ -21,15 +21,15 @@ import TauCeti.RingTheory.LocalRing.Basic
 
 Proves the `R_Ψ`-level Fitting-ideal inclusion `Fitt_{R_Ψ}(Sel_Σ^T(H)_{R_Ψ}) ⊆ (Θ^#)`:
 
-* `exists_unit_generators_B0` (DK Lemma 9.9, `dk.txt L4114–4135`): `B₀` is generated over `R_Ψ`
+* `exists_unit_generators_B0` (DK Lemma 9.9): `B₀` is generated over `R_Ψ`
   by finitely many elements that are units (non-zerodivisors) in `K = TotalFrac G` (using
   `G.irreducible` for both CM and non-CM forms);
 * `exists_unit_generators_B`: adjoining `{A_v / C_v : v ∈ Sram}` yields finite unit generators
   of `B` over `R_Ψ`;
-* `fittingIdeal_Bp_le_span_theta` (DK Thm 9.10, `dk.txt L4137–4218`): using the auxiliary
+* `fittingIdeal_Bp_le_span_theta` (DK Thm 9.10): using the auxiliary
   generators `c_v` (`v ∈ P'`), column scaling in `K`, and `E.U_detects`, proves
   `Fitt_{R_Ψ}(B^p) ⊆ (Θ^#)` whenever `ℓ^m ∈ (Θ^#)`;
-* `fittingIdeal_Sel_RΨ_le_span_theta` (DK Cor. 9.11, `dk.txt L4225–4250`): combines
+* `fittingIdeal_Sel_RΨ_le_span_theta` (DK Cor. 9.11): combines
   `exists_surj_nabla_to_Bp`, `fittingIdeal_Bp_le_span_theta`, and `RW.transposeEquiv` to deduce
   `Fitt_{R_Ψ}(Sel_Σ^T(H)_{R_Ψ}) ⊆ (Θ^#)`.
 -/
@@ -148,7 +148,7 @@ omit [Module.Finite ℤ_[ℓ] O] [Algebra H New.Ω] [IsScalarTower F H New.Ω] i
     rw [show (g j).1 = y j - (algebraMap O RΨ (c j)) • u by simp [y]]
     exact Submodule.sub_mem _ (Submodule.subset_span ⟨j.succ, rfl⟩) (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩))
 
-/-- **Dasgupta–Kakde Lemma 9.9** (`dk.txt L4114–4135`): `B₀` can be generated over `R_Ψ` by
+/-- **Dasgupta–Kakde Lemma 9.9** (Dasgupta–Kakde (2023)): `B₀` can be generated over `R_Ψ` by
 finitely many elements that are units (non-zerodivisors) in `K = TotalFrac G`.
 Uses `G.irreducible` on each eigenform factor `f ∈ Mbar` and infinitude of `O`. -/
 theorem exists_unit_generators_B0
@@ -162,7 +162,7 @@ theorem exists_unit_generators_B0
   exact exists_unit_generators_of_finite (B0_RΨ W) (exists_unit_mem_B0 W)
 
 /-- Adjoining `{A_v / C_v : v ∈ Sram}` to the generators of `exists_unit_generators_B0` yields a
-finite set of unit generators of `B` over `R_Ψ` (DK `dk.txt L4151–4153`). -/
+finite set of unit generators of `B` over `R_Ψ` (DK Dasgupta–Kakde (2023)). -/
 theorem exists_unit_generators_B
     (hΘ_not_unit : ¬ IsUnit (trivialZeroFreeTheta θ))
     (W : WrenchData E G) (hSram : IsRamifiedPrimeSet F H Sram) :
@@ -224,7 +224,7 @@ private lemma mem_BrelK_decomposition
     simp only [Pi.zero_apply, RingHom.map_zero, mul_zero, Finset.sum_const_zero, zero_add]; rw [← hc, Finset.mul_sum]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [Algebra.smul_def, RingHom.map_mul, RingHom.map_pow, map_natCast, mul_assoc]
 
-/-- **Dasgupta–Kakde Theorem 9.10** (`dk.txt L4137–4218`): if `ℓ^m ∈ (Θ^#)` in `R_Ψ`, then
+/-- **Dasgupta–Kakde Theorem 9.10** (Dasgupta–Kakde (2023)): if `ℓ^m ∈ (Θ^#)` in `R_Ψ`, then
 `Fitt_{R_Ψ}(B^p) ⊆ (Θ^#)`.
 Proof sketch: take the generating tuple `(c_v)_{v ∈ P'} ⊕ (b_i)_{i : Fin n}` for `B^p`, rewrite
 any relation matrix `M = (W | Z)` using `exists_c_Pprime`, `b_inertia_Pprime_mem_I`, and
@@ -351,7 +351,7 @@ private lemma det_nabla_mem_span_theta
   exact fittingIdeal_Bp_le_span_theta hG'_coprime hG'_index hχ_odd hΘ_not_unit W hSram hm _
     (memFittingIdealZero_of_surjective hβ (memFittingIdealZero_of_mem_fittingIdeal hmem))
 
-/-- **Dasgupta–Kakde Corollary 9.11** (`dk.txt L4225–4250`): combining the surjection
+/-- **Dasgupta–Kakde Corollary 9.11** (Dasgupta–Kakde (2023)): combining the surjection
 `R_Ψ^# ⊗_{ℤ_ℓ[G]⁻} ∇_ℓ⁻ ↠ B^p` (`exists_surj_nabla_to_Bp`), `fittingIdeal_Bp_le_span_theta`,
 and the transpose duality `RW.transposeEquiv` yields `Fitt_{R_Ψ}(Sel_Σ^T(H)_{R_Ψ}) ⊆ (Θ^#)`. -/
 theorem fittingIdeal_Sel_RΨ_le_span_theta

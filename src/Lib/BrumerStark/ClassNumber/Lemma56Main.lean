@@ -171,7 +171,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   [Field H] [NumberField H] [NumberField.IsCMField H]
   [Algebra F H] [IsAbelianGalois F H]
 
-/-- **Dasgupta–Kakde Lemma 5.6** (`bs-refs/dk.txt` L1974–2044): assuming `FittingInclusionProp`,
+/-- **Dasgupta–Kakde Lemma 5.6** (Dasgupta–Kakde (2023)): assuming `FittingInclusionProp`,
 when `Σ_ℓ ≠ ∅` and `I ≠ ⊥` is an `ℓ`-subgroup contained in every inertia group above `Σ_ℓ`,
 every `α ∈ componentNormCharSet O G G' I χ` satisfies `α(Θ_{Sram,T}^#) ≠ 0`, and
 `#(R_I ⊗ Cl^T(H)^∨) = #(O ⧸ (∏_{α ∈ Ψ_χ, α(I) ≠ 1} α(Θ_{Sram,T}^#)))`. -/

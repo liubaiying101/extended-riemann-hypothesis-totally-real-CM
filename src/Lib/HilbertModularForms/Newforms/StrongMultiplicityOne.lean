@@ -375,7 +375,7 @@ theorem strongMultiplicityOne_of_char_eq (P : PolarizationData F) {k : ℤ} (hk 
   rw [hc, ← hc1, one_smul]
 
 /-- **Strong Multiplicity One** matching `HilbertNewformProp.strongMultiplicityOne` in frozen
-Wave 0 seam `S-#5` (`Interface/HilbertNewforms.lean`). -/
+`Interface/HilbertNewforms.lean`. -/
 theorem strongMultiplicityOne (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     (P : PolarizationData F) (k : ℤ) (hk : 2 ≤ k)
     (𝔫₁ 𝔫₂ : (Ideal (𝓞 F))⁰) (χ₁ : NarrowRayClassGroup 𝔫₁ →* ℂˣ)

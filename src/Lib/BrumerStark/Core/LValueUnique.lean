@@ -170,7 +170,7 @@ theorem isStickelbergerSharp_iff_isStickelbergerSharpT_singleton
     exact isSmoothedLValueAtZero_smoothedHeckeLZero F H S q hS_ram hqS χ
 
 /-- Uniqueness of the finite-`T` Stickelberger element `Θ_{S,T}^# ∈ ℤ[Gal(H/F)]`
-(Dasgupta–Kakde §1, `bs-refs/dk.txt` L134). -/
+(Dasgupta–Kakde §1). -/
 theorem IsStickelbergerSharpT.unique
     {F H : Type} [Field F] [NumberField F] [Field H] [NumberField H]
     [Algebra F H] [IsAbelianGalois F H]

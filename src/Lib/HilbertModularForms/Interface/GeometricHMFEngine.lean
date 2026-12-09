@@ -368,7 +368,7 @@ attribute [instance] AuxFullLevelGeom.instCommRingON AuxFullLevelGeom.instIsDoma
   AuxFullLevelGeom.instClosedN AuxFullLevelGeom.instQcoh𝒬' AuxFullLevelGeom.instFT𝒬'
   AuxFullLevelGeom.instGroupΔ AuxFullLevelGeom.instFiniteΔ
 
-/-- **Frozen seam `S-#4`** (`T-HBM-A` + `T-HBM-B`, Phase II Wave 0): unified geometric Hilbert
+/-- unified geometric Hilbert
 modular form engine discharging Contract `#7(a1)`, `Trap 1`, algebraic HMFs, Flat Bridge, Cartier
 Hasse invariant `H`, and projective minimal-compactification geometry (zero `M^{tor}` for `g ≥ 2`). -/
 structure GeometricHMFEngineProp : Prop where

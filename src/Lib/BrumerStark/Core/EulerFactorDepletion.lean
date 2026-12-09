@@ -76,8 +76,7 @@ theorem charEval_eulerDepletionFactor (S : Finset (HeightOneSpectrum (𝓞 F)))
     TauCeti.DiagonalizableGroup.point_single_one]
 
 /-- Enlarging the depletion set from `Σ = S₀` to `S ⊇ S₀` (with `S \ S₀` unramified in `H / F`)
-multiplies `smoothedLValueT` by `∏_{v ∈ S \ S₀} (1 - χ(σ_v))` (Dasgupta–Kakde §1, `bs-refs/dk.txt`
-L125). -/
+multiplies `smoothedLValueT` by `∏_{v ∈ S \ S₀} (1 - χ(σ_v))` (Dasgupta–Kakde §1). -/
 theorem smoothedLValueT_eq_mul_euler [DecidableEq (HeightOneSpectrum (𝓞 F))]
     {S₀ S T : Finset (HeightOneSpectrum (𝓞 F))}
     (hS₀S : S₀ ⊆ S) (hunram : ∀ v ∈ S \ S₀, Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal)

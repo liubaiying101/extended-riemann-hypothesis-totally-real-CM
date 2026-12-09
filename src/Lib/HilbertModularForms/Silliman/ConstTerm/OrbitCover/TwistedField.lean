@@ -367,7 +367,7 @@ theorem orbitTwistedFieldEvalC_fromBase (M : S7CommonGlobalModels P p m_aux hpm)
 closed in `OrbitTwistedField M 𝔫 c₀`.
 
 Assumed NOWHERE in `TrueCover`.
-Proof template (Design2): `GlobL1Field.isAlgClosedIn_L1_glob` (`GlobL1Field.lean:137`),
+Proof template: `GlobL1Field.isAlgClosedIn_L1_glob` (`GlobL1Field.lean:137`),
 `CompositumField.isAlgClosedIn_L1` (`CompositumField.lean:147`), and `GlobLU1Field.lean`
 (embed `L^μ` into `Frac(FormalQSeries F M_lev M.KGlob)` via the `M.KGlob`-rational `q`-expansion
 at `∞` and apply `isAlgClosedIn_fractionRing_formalQSeries`). -/

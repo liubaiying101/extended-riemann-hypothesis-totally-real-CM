@@ -50,7 +50,7 @@ abbrev chiComponentNormIdeal (O G : Type) [CommRing O] [CommGroup G] [Finite G]
         (TauCeti.subgroupCharSum (1 : G →* ℤ) I)} : Set (chiComponent O G G' χ))
 
 /-- The norm quotient `R_I = O[G]_χ / (N_I)` of `chiComponent O G G' χ` by
-`N_I = ∑_{σ ∈ I} σ` (DK Lemma 5.5 & Lemma 5.7, `bs-refs/dk.txt` L1864, L2046). -/
+`N_I = ∑_{σ ∈ I} σ` (DK Lemma 5.5 & Lemma 5.7). -/
 abbrev chiComponentModNorm (O G : Type) [CommRing O] [CommGroup G] [Finite G]
     (G' : Subgroup G) (χ : G' →* Oˣ) (I : Subgroup G) : Type :=
   chiComponent O G G' χ ⧸ chiComponentNormIdeal O G G' χ I
@@ -138,7 +138,7 @@ private lemma selmerToRayDualT_comp_depletion {S₀ S T : Finset (HeightOneSpect
   ext x; obtain ⟨φ, hφ⟩ := QuotientAddGroup.mk_surjective ((selmerRep F H S T).asModuleEquiv x); change selmerToRayDualAddT F H S₀ T hT_cond1 (QuotientAddGroup.map (divisorFunctionals F H S T) (divisorFunctionals F H S₀ T) (AddMonoidHom.id _) (divisorFunctionals_anti_left F H hS T) ((selmerRep F H S T).asModuleEquiv x)) = selmerToRayDualAddT F H S T hT_cond1 ((selmerRep F H S T).asModuleEquiv x); rw [← hφ]; rfl
 
 /-- Depleting from `Sram` to `Sig_ℓ = sigmaEll F H Sram G'` is an isomorphism on the faithful
-`χ`-component `R = O[G]_χ` (`bs-refs/dk.txt` L1870–1884). -/
+`χ`-component `R = O[G]_χ` (Dasgupta–Kakde (2023)). -/
 theorem selmerDepletion_sigmaEll_chiComponent_bijective
     (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
     (hSram : IsRamifiedPrimeSet F H Sram)
@@ -187,7 +187,7 @@ private lemma ramificationIdx_fixedField_eq_card (I : Subgroup (H ≃ₐ[F] H)) 
   have hcard : Nat.card (p.asIdeal.inertia (H ≃ₐ[K] H)) = Nat.card I := by rw [htop, Subgroup.card_top, Nat.card_congr (galFixedFieldEquiv I).toEquiv]
   rw [Ideal.ramificationIdx'_eq_ramificationIdx (p.under (𝓞 K)).asIdeal p.asIdeal (p.under (𝓞 K)).ne_bot, ← Ideal.ramificationIdxIn_eq_ramificationIdx (p.under (𝓞 K)).asIdeal p.asIdeal (H ≃ₐ[K] H), ← Ideal.card_inertia_eq_ramificationIdxIn (G := H ≃ₐ[K] H) (p.under (𝓞 K)).asIdeal p.asIdeal, hcard]
 
-/-- Integral core of DK Lemma 5.5 (Claim (70) & eq. (71), `bs-refs/dk.txt` L1900–1969):
+/-- Integral core of DK Lemma 5.5 (Claim (70) & eq. (71)):
 for every prime `w` of `H` lying over `Sig_ℓ = sigmaEll F H Sram G'`, the image of
 `[w] - [c • w]` under `placeLatticeToSelmer` lies in `N_I • Sel_{Sig_ℓ}^T(H)`. -/
 theorem placeLattice_sub_conj_mem_norm_smul_selmer
@@ -291,7 +291,7 @@ theorem placeLattice_sub_conj_mem_norm_smul_selmer
       by_cases h1 : p = w₀.1; { subst h1; have hb0 : b w₀.1 = 0 := (by dsimp only [b]; split_ifs with h; { exact absurd wSig h.2 }; { rfl }); rw [hnI_single_Sig w₀, map_nsmul, nsmul_eq_mul]; dsimp only [φ]; rw [LinearMap.toAddMonoidHom_coe, Finsupp.linearCombination_single]; simp [φ_c, hb0] }; by_cases h2 : p = gW c w₀.1; { subst h2; have hb0 : b (gW c w₀.1) = 0 := (by dsimp only [b]; split_ifs with h; { exact absurd ((hJ_mem _).mp (gJ w₀).2) h.2 }; { rfl }); rw [hnI_single_Sig (gJ w₀), map_nsmul, nsmul_eq_mul]; dsimp only [φ]; rw [LinearMap.toAddMonoidHom_coe, Finsupp.linearCombination_single]; dsimp only [φ_c, gJ]; simp only [h1, hb0, ↓reduceIte]; rw [one_zsmul, mul_div_cancel₀ _ he_q]; norm_num }; by_cases h3 : p.1.under (𝓞 F) ∈ Sig_ℓ; { have hb0 : b p.1 = 0 := (by dsimp only [b]; split_ifs with h; { exact absurd h3 h.2 }; { rfl }); rw [hnI_single_Sig ⟨p, (hJ_mem p).mpr h3⟩, map_nsmul, nsmul_eq_mul]; dsimp only [φ]; rw [LinearMap.toAddMonoidHom_coe, Finsupp.linearCombination_single]; dsimp only [φ_c]; simp [h1, h2, h3, hb0] }; { simp only [h1, h2, ↓reduceIte, sub_zero]; dsimp only [b]; rw [dite_eq_left_of_eq_true (eq_true ⟨p.2, h3⟩)]; exact ((hφ_L (nI (Finsupp.single p 1)) (AddSubgroup.mem_sup_left (AddSubgroup.mem_sup_right ⟨_, rfl⟩))).choose_spec).symm }
     change -(mkDivisorFunctional F H D.T (Pi.single w.1 1 - Pi.single (c • w).1 1) (Additive.ofMul u₀)) + (∑ σ : I, rawSelmerAct F H D.T σ.1 Φ) (Additive.ofMul u₀) = mkDivisorFunctional F H D.T b (Additive.ofMul u₀); rw [neg_add_eq_sub]; exact hsum_val
 
-/-- **Dasgupta–Kakde Lemma 5.5** (`bs-refs/dk.txt` L1864–1868): when `I ≠ ⊥` is an `ℓ`-subgroup
+/-- **Dasgupta–Kakde Lemma 5.5** (Dasgupta–Kakde (2023)): when `I ≠ ⊥` is an `ℓ`-subgroup
 contained in the inertia group of every prime above `Sig_ℓ`, `selmerToRayDualT` induces an
 `R_I`-linear isomorphism `R_I ⊗ Sel_{Sram}^T(H) ≃ R_I ⊗ Cl^T(H)^∨`. -/
 theorem selmerToRayDualT_chiComponentModNorm_bijective

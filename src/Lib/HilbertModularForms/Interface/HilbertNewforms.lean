@@ -237,7 +237,7 @@ def LocalPrincipalSeries (𝔭 : HeightOneSpectrum (𝓞 F)) (μ₁ μ₂ : (New
 
 /-! ### `HilbertNewformProp` -/
 
-/-- **Frozen seam `S-#5`** (`T-NEWF`, Phase II Wave 0): unified newform, Petersson, reducedness,
+/-- unified newform, Petersson, reducedness,
 Hecke-lifting, Siegel-bound, and local Casselman contract shared by `SillimanPillar` and
 `GaloisPillar`. -/
 structure HilbertNewformProp : Prop where

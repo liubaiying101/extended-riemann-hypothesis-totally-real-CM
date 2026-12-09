@@ -196,7 +196,7 @@ private lemma selmerDepletionMap_placeLatticeToSelmer {S₀ S : Finset (HeightOn
   simp only [selmerDepletionMap, placeLatticeToSelmer, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.apply_symm_apply]
   change QuotientAddGroup.map _ _ (AddMonoidHom.id _) _ (Finsupp.linearCombination ℤ _ (Finsupp.single (Sum.inr w) 1)) = _; rw [Finsupp.linearCombination_single, one_zsmul]; rfl
 
-/-- **Dasgupta–Kakde Lemma 4.3 (depletion shift, `bs-refs/dk.txt` L1552–1610):** -/
+/-- **Dasgupta–Kakde Lemma 4.3 (depletion shift):** -/
 theorem quadraticallyPresented_selmer_depletionShift
     {S₀ S T : Finset (HeightOneSpectrum (𝓞 F))} (hS : S₀ ⊆ S) (hST : Disjoint S T) (hT_cond1 : NoRootsOfUnityCongOne F H T)
     (hunram : ∀ v ∈ S \ S₀, Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal) (A R : Type*) [CommRing A]
@@ -358,7 +358,7 @@ private lemma finrank_selmer_pos_of_trivialZero_field (S T : Finset (HeightOneSp
     rw [hcomm, hcomm, eY.apply_symm_apply, eY.apply_symm_apply, hxy]
   have _ := tensor_placeLattice_nontrivial_of_trivialZero S K ψ hψ_alg v hv w hlo hker; have _ := Function.Injective.nontrivial hinj_K; exact Module.finrank_pos
 
-/-- **Dasgupta–Kakde Lemma 3.2 (single character, `bs-refs/dk.txt` L953–975):** -/
+/-- **Dasgupta–Kakde Lemma 3.2 (single character):** -/
 theorem fittingIdeal_selmer_eq_bot_of_trivialZero_char
     (S T : Finset (HeightOneSpectrum (𝓞 F))) (hST : Disjoint S T) (hT_cond1 : NoRootsOfUnityCongOne F H T)
     (O : Type*) [CommRing O] [IsDomain O] [CharZero O] (ψ : (H ≃ₐ[F] H) →* Oˣ) (hψ_odd : ψ (cmConjAut F H) = -1)
@@ -371,7 +371,7 @@ theorem fittingIdeal_selmer_eq_bot_of_trivialZero_char
   rw [← Ideal.map_eq_bot_iff_of_injective (IsFractionRing.injective O K), TauCeti.fittingIdeal_map_eq_bot_iff_lt_finrank, (TensorProduct.AlgebraTensorModule.cancelBaseChange (MonoidAlgebra ℤ G) O K K _).finrank_eq]
   obtain ⟨v, hv, w, hlo, hker⟩ := hzero; exact finrank_selmer_pos_of_trivialZero_field F H S T hST hT_cond1 K ψ_K (Units.ext (by simp [ψ_K, hψ_odd])) hψK_alg v hv w hlo fun σ hσ ↦ by rw [MonoidHom.mem_ker]; simp [ψ_K, MonoidHom.mem_ker.mp (hker hσ)]
 
-/-- **Dasgupta–Kakde Lemma 3.2 (`bs-refs/dk.txt` L976–988):** -/
+/-- **Dasgupta–Kakde Lemma 3.2 (Dasgupta–Kakde (2023)):** -/
 theorem fittingIdeal_selmer_eq_bot_of_trivialZero
     (S T : Finset (HeightOneSpectrum (𝓞 F))) (hST : Disjoint S T) (hT_cond1 : NoRootsOfUnityCongOne F H T)
     (O : Type*) [CommRing O] [IsDomain O] [CharZero O] (Ψ : Set ((H ≃ₐ[F] H) →* Oˣ)) (hΨ_odd : ∀ ψ ∈ Ψ, ψ (cmConjAut F H) = -1)

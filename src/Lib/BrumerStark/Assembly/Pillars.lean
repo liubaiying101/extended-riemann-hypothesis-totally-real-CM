@@ -44,7 +44,6 @@ representation inputs for the odd and dyadic Ribet arguments:
   `ConcreteDyadicHeckeInput` via `exists_concreteDyadicHeckeInput_of_silliman`;
   `DyadicGaloisPillar` attaches `DyadicGaloisRepDatum` to `I.toDatum`).
 
-This file does not import `Lib.Unformalized`.
 -/
 
 @[expose] public section
@@ -67,7 +66,7 @@ Hecke algebra `I.toDatum` (`heckeAlgebraOn ... I.M I.hM` localized at the Eisens
 acting on an `ℓ`-ordinary cuspidal submodule `I.M ≤ cuspFormsOverChar S.P k (oddFullLevel S) S.R
 (oddFullChar S)` with bijective `U = ∏_{𝔭 ∣ ℓ} U_𝔭`): Taylor (1989) Thm 1, Blasius–Rogawski
 (1989), Wiles (1988) Thms 1–2, Skinner–Wiles, Carayol (1986), Casselman (1973), BLGGT, and
-DK §8.5–§9.2 (`dk.txt L3412–3749`). -/
+DK §8.5–§9.2 (Dasgupta–Kakde (2023)). -/
 def OddGaloisPillar : Prop :=
   ∀ (ℓ : ℕ) [Fact ℓ.Prime]
     (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]

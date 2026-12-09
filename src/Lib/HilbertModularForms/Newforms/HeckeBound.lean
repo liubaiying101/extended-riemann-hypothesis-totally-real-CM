@@ -110,7 +110,7 @@ theorem siegel_coeff_bound_cuspForms (P : PolarizationData F) {k : ℤ} (hk : 1 
           (Ideal.absNorm 𝔪.1 : ℝ) ^ ((k : ℝ) / 2) := by rw [hcancel]
 
 /-- **Siegel-domain Hecke bound** matching `HilbertNewformProp.siegel_coeff_bound` in frozen
-Wave 0 seam `S-#5` (`Interface/HilbertNewforms.lean`). -/
+`Interface/HilbertNewforms.lean`. -/
 theorem siegel_coeff_bound (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     (P : PolarizationData F) (k : ℤ) (hk : 1 ≤ k) (𝔫 : (Ideal (𝓞 F))⁰)
     (χ : NarrowRayClassGroup 𝔫 →* ℂˣ) (f : AdelicFn F) (hf : f ∈ CuspFormsChar k 𝔫 χ) :

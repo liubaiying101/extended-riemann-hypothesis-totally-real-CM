@@ -14,7 +14,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 # Glued Eigensystems: `𝕋_𝔐`-Closure, Determinant, and Trace (DK §9.2)
 
 Proves the Chebotarev and adic-closure properties of the glued representation
-`ρProd : Gal(New.Ω/F) →* GL₂(TotalFrac G)` (Dasgupta–Kakde §9.2, `dk.txt L3684–3717`):
+`ρProd : Gal(New.Ω/F) →* GL₂(TotalFrac G)` (Dasgupta–Kakde §9.2):
 
 * `nonempty_Mbar_of_not_isUnit`: when `Θ^# ∉ R_Ψˣ`, the index set `G.Mbar` is nonempty;
 * `Tsub_dvd_pow_of_eig_dvd` and `mem_Tsub_of_congr_seq`: `G.eig_injective`, `G.finite`, and
@@ -281,7 +281,7 @@ private lemma ell_mem_maximalIdeal_O' [Algebra H New.Ω] [IsScalarTower F H New.
   exact hv_prime.ne_one ((Nat.pow_eq_one.mp (Nat.cast_injective hpow1)).resolve_right (Nat.sub_ne_zero_of_lt E.one_lt_k))
 
 /-- By Chebotarev (`New.chebotarev`) and `G.frob_det`, `det (ρProd σ) = ψ(σ) * ε_cyc^{k-1}(σ)`
-for every `σ ∈ Gal(New.Ω/F)` (DK §9.2 (113), `dk.txt L3703–3717`). -/
+for every `σ ∈ Gal(New.Ω/F)` (DK §9.2 (113)). -/
 theorem det_ρProd_eq [Algebra H New.Ω] [IsScalarTower F H New.Ω]
     (G : OrdinaryHilbertGaloisRepDatum E) (σ : Gal(New.Ω/F)) :
     (ρProd G σ : Matrix (Fin 2) (Fin 2) (TotalFrac G)).det =
@@ -360,7 +360,7 @@ theorem det_ρProd_eq [Algebra H New.Ω] [IsScalarTower F H New.Ω]
   exact Ideal.add_mem _ hdet_cong (by rw [hτ_det]; exact hrhs_cong)
 
 /-- By Chebotarev (`New.chebotarev`), `G.frob_trace`, and `mem_Tsub_of_congr_seq`,
-`Tr (ρProd σ) ∈ 𝕋_𝔐` for every `σ ∈ Gal(New.Ω/F)` (DK §9.2, `dk.txt L3715–3716`). -/
+`Tr (ρProd σ) ∈ 𝕋_𝔐` for every `σ ∈ Gal(New.Ω/F)` (DK §9.2). -/
 theorem trace_ρProd_mem_Tsub [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]
     (G : OrdinaryHilbertGaloisRepDatum E) (σ : Gal(New.Ω/F)) :
     ∃ t : E.Tsub, TotalFrac.ofTsubHom G t =

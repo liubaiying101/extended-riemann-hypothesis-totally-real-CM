@@ -28,7 +28,7 @@ def componentNormCharSet (O G : Type) [CommRing O] [CommGroup G]
     (G' I : Subgroup G) (χ : G' →* Oˣ) : Set (G →* Oˣ) :=
   {α | α.comp G'.subtype = χ ∧ ¬ I ≤ α.ker}
 
-/-- **DK Corollary 2.3** (`bs-refs/dk.txt` §2.2, L2054): canonical `O`-algebra isomorphism
+/-- **DK Corollary 2.3** (Dasgupta–Kakde (2023), §2.2): canonical `O`-algebra isomorphism
 `chiComponentModNorm O G G' χ I ≃ₐ[O] (componentNormCharSet O G G' I χ).charGroupRing`. -/
 def chiComponentModNormEquivCharGroupRing {O G : Type} [CommRing O] [IsDomain O]
     [CommGroup G] [Finite G] [HasEnoughRootsOfUnity O (Monoid.exponent G)]

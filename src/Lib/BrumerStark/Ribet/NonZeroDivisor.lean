@@ -16,10 +16,10 @@ Proves the three algebraic lemmas on `R_Ψ = R / Ann_R(θ)` (where `R = chiCompo
 and `O` is a finite `ℤ_[ℓ]`-DVR):
 
 * `algebraMap_padicInt_injective_of_dvr`: `ℤ_[ℓ] → O` is injective (since `O` is not a field);
-* `theta_mem_nonZeroDivisors_RΨ`: `Θ^# ∈ R_Ψ` is a non-zerodivisor (DK §7.1, `dk.txt L2357`);
+* `theta_mem_nonZeroDivisors_RΨ`: `Θ^# ∈ R_Ψ` is a non-zerodivisor (DK §7.1);
 * `exists_pow_ell_mem_span_of_mem_nonZeroDivisors` and `exists_pow_ell_mem_span_theta`:
   every non-zerodivisor `z ∈ R_Ψ` divides some power `ℓ^m` in `R_Ψ` (used in DK §9.3 for
-  `E.x * Θ^#` and in DK Thm 9.10 `dk.txt L4218` for `Θ^#`).
+  `E.x * Θ^#` and in DK Thm 9.10 Dasgupta–Kakde (2023) for `Θ^#`).
 -/
 
 @[expose] public section
@@ -200,7 +200,7 @@ private theorem isReduced_monoidAlgebra_of_charZero {O P : Type*} [CommRing O] [
   exact hj (Set.jointEval_injective (by simpa using h2))
 
 /-- In `R_Ψ = R / Ann_R(θ)` (for `R = chiComponent O G G' χ`), the image `trivialZeroFreeTheta θ`
-is a non-zerodivisor (DK §7.1, `dk.txt L2357`). -/
+is a non-zerodivisor (DK §7.1). -/
 theorem theta_mem_nonZeroDivisors_RΨ
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
     (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
@@ -363,7 +363,7 @@ theorem exists_pow_ell_mem_span_of_mem_nonZeroDivisors
       exact htfR.isSMulRegular ha (hxy'.trans (smul_zero a).symm)⟩
   exact exists_pow_ell_mem_span_of_finite_torsionFree hz
 
-/-- Corollary: some power `ℓ^m` is divisible by `Θ^#` in `R_Ψ` (DK Thm 9.10, `dk.txt L4218`). -/
+/-- Corollary: some power `ℓ^m` is divisible by `Θ^#` in `R_Ψ` (DK Thm 9.10). -/
 theorem exists_pow_ell_mem_span_theta
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
     (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)

@@ -6,7 +6,7 @@ import Mathlib.Tactic.TypeStar
 /-!
 # Sufficiency of the Odd-Prime Hypotheses for the Odd Target
 
-Proves `OddTarget` (matching `Lib.Unformalized.stickelberger_mem_fittingIdeal`, see
+Proves `OddTarget` (matching the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6)), see
 `Lib.BrumerStark.Statement.OddTarget`) from the odd-prime component propositions taken as explicit
 hypotheses:
 
@@ -159,8 +159,7 @@ end RayDual
 /-! ### The sufficiency theorem -/
 
 /-- **Compiled sufficiency** (`T-ASM`): the frozen odd track outputs imply `OddTarget`, i.e. the
-proposition of `Lib.Unformalized.stickelberger_mem_fittingIdeal` (DK Thm 1.3, eq. (6),
-`dk.txt L257–262`, tensored with `ℤ_ℓ`, `ℓ` odd). -/
+proposition of the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6)) (DK Thm 1.3, eq. (6), tensored with `ℤ_ℓ`, `ℓ` odd). -/
 theorem oddTarget_of_trackProps
     (hCNF : InclusionImpliesEqualityProp) (hRIB : RibetTrackProp) (hRW : RitterWeissProp)
     (hM6 : OrdinaryHilbertGaloisRepProp) (hSEL : SelmerToRayDualProp)

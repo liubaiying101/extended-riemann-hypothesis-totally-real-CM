@@ -374,7 +374,7 @@ theorem heckeT_adjoint {k : ℤ} {𝔫 : (Ideal (𝓞 F))⁰}
   rw [heq f hf.1.1.1.1.2, heq g hg.1.1.1.1.2, peterssonInnerLevel_smul_left, hreal, hadj,
     heckeOperator_inv_eq_char_inv_smul χ hndvd hg, peterssonInnerLevel_smul_right, peterssonInnerLevel_smul_right]; ring
 
-/-- Bundled `PeterssonData F k 𝔫` satisfying frozen Wave 0 seam `S-#5` (`HilbertNewforms.lean`). -/
+/-- Bundled `PeterssonData F k 𝔫` satisfying `HilbertNewforms.lean`. -/
 def peterssonData (F : Type*) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     (k : ℤ) (𝔫 : (Ideal (𝓞 F))⁰) : PeterssonData F k 𝔫 where
   inner := peterssonInner k 𝔫

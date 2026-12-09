@@ -11,7 +11,7 @@ import Mathlib.Tactic.TypeStar
 Following G0-G Decision H5 (`g0_g_hmf_design.md §0`), we define the analytic Hilbert Eisenstein
 series `eisensteinSeries P k 𝔫₁ 𝔫₂ χ₁ χ₂` via `Classical.epsilon` as the unique form in
 `ModularFormsChar k (𝔫₁ * 𝔫₂) (inducedProdChar 𝔫₁ 𝔫₂ χ₁ χ₂)` whose non-constant `q`-expansion
-coefficients equal `eisNonconst k 𝔫₁ 𝔫₂ χ₁ χ₂` (DK §7.3, `dk.txt L2636–2657`).
+coefficients equal `eisNonconst k 𝔫₁ 𝔫₂ χ₁ χ₂` (DK §7.3).
 
 Uniqueness (`eq_of_qExp_coeff_eq`) holds for every nonzero parallel weight `k ≠ 0` and every
 level `𝔫` because any weight-`k` (`k ≠ 0`) Hilbert modular form whose non-constant Fourier

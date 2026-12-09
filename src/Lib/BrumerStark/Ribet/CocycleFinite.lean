@@ -202,7 +202,7 @@ private lemma b_mem_clearingSubmodule (W : WrenchData E G) {d : G.Mbar → G.O'}
   obtain ⟨y, hy⟩ := hsum
   exact ⟨y, hy.symm⟩
 
-/-- `B₀` is finitely generated over `R_Ψ` (DK Lemma 9.9 opening, `dk.txt L4119–4121`). -/
+/-- `B₀` is finitely generated over `R_Ψ` (DK Lemma 9.9 opening). -/
 theorem finite_B0 [IsDomain O] [IsDiscreteValuationRing O]
     (W : WrenchData E G) :
     Module.Finite (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) (B0_RΨ W) := by

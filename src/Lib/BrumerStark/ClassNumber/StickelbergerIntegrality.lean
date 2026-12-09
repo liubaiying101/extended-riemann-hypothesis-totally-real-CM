@@ -18,8 +18,7 @@ together with the class-number and Fitting-ideal equality modules proving Dasgup
 
 namespace Lib.BrumerStark.ClassNumber
 
-/-- **Stickelberger integrality** (`StickelbergerIntegralityProp`, DK eq. (2), `bs-refs/dk.txt`
-L151–153): for every `DKSData` and `Sram = S_ram(H/F)` there is `Θ_{Sram,T}^# ∈ ℤ[G]`. Follows from
+/-- **Stickelberger integrality** (`StickelbergerIntegralityProp`, DK eq. (2)): for every `DKSData` and `Sram = S_ram(H/F)` there is `Θ_{Sram,T}^# ∈ ℤ[G]`. Follows from
 `exists_stickelbergerSharpT`, since `T` avoids `ℓ` and `H / F` is unramified outside `ℓ`. -/
 theorem stickelbergerIntegrality : StickelbergerIntegralityProp := by
   intro ℓ _ F H _ _ _ _ _ _ _ _ D Sram hSram

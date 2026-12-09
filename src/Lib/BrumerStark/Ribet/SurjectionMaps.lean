@@ -12,8 +12,7 @@ import Mathlib.Tactic.Lemma
 /-!
 # Vertical Maps `α` and `γ` for Ritter–Weiss Extension Class (DK §9.4: Cor. 9.6, Prop. 9.7)
 
-Constructs the solid vertical arrows `α` (DK Cor. 9.6, `dk.txt L3892–3949`) and `γ` (DK Prop. 9.7,
-`dk.txt L3956–3986`) in diagram (125) over `ℤ_ℓ[G]⁻`, whose `R_Ψ`-linear extensions along
+Constructs the solid vertical arrows `α` (DK Cor. 9.6) and `γ` (DK Prop. 9.7) in diagram (125) over `ℤ_ℓ[G]⁻`, whose `R_Ψ`-linear extensions along
 `minusToRΨSharp` (`TwistMod.extendLinear`) surject onto `B⁰` and `B¹` respectively.
 -/
 
@@ -110,7 +109,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   [Algebra F New.Ω] [Algebra H New.Ω] [IsScalarTower F H New.Ω]
   {G : OrdinaryHilbertGaloisRepDatum E}
 
-/-- **Dasgupta–Kakde Corollary 9.6** (`dk.txt L3892–3949`): there exists an `ℤ_ℓ[G]⁻`-linear map
+/-- **Dasgupta–Kakde Corollary 9.6** (Dasgupta–Kakde (2023)): there exists an `ℤ_ℓ[G]⁻`-linear map
 `α : (Cl_Σ^T(H))_ℓ⁻ → B⁰(ψ⁻¹)` agreeing with `kappaOnField` on arithmetic Frobenii over primes
 prime to `T` and outside `Sram`, whose `R_Ψ`-linear extension along `minusToRΨSharp` is surjective
 onto `B⁰`. -/
@@ -239,7 +238,7 @@ theorem exists_alpha
     dsimp only [α, α0, AddMonoidHom.comp_apply, MonoidHom.coe_toAdditive, rayClassSModuleClass]; rw [liftMinusLinear_tmul, one_smul]
     change _ = kappaOnField hG'_coprime hG'_index hχ_odd hΘ_not_unit W hSram (AlgEquiv.restrictScalars F ((rayClassArtinMap 𝔪 hadm) ((idealClass 𝔪) ⟨𝔓.asIdeal, h𝔓⟩))); rfl
 
-/-- **Dasgupta–Kakde Proposition 9.7** (`dk.txt L3956–3986`): there exists an `ℤ_ℓ[G]⁻`-linear map
+/-- **Dasgupta–Kakde Proposition 9.7** (Dasgupta–Kakde (2023)): there exists an `ℤ_ℓ[G]⁻`-linear map
 `γ : (X_{H,Σ})_ℓ⁻ → B¹(ψ⁻¹)` whose `R_Ψ`-linear extension along `minusToRΨSharp` is surjective onto
 `B¹` and which satisfies the local coboundary condition of `RitterWeissDatum.extensionClass` at
 every finite place `w` of `H` above `Sram` and every prime `Q` of `L` above `w` (DK eq. (123)). -/

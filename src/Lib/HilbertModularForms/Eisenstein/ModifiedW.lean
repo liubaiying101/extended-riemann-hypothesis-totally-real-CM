@@ -5,7 +5,7 @@ public import Lib.HilbertModularForms.Eisenstein.WkCoeff
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Modified Eisenstein series `W_k` (DK Definition 8.2, `dk.txt L2749–2752`)
+# Modified Eisenstein series `W_k` (DK Definition 8.2)
 
 This file defines the `T`-smoothing linear operators on formal `q`-expansions (`smoothTQ`) and on
 adelic Hilbert modular forms (`analyticW`), as well as the analytic modified Eisenstein series
@@ -32,14 +32,14 @@ namespace Lib.HilbertModularForms
 variable {F : Type*} [Field F] [NumberField F]
 
 /-- The `T`-smoothing operator on formal `q`-expansions over any commutative ring `A`
-(DK Def 8.2, `dk.txt L2751`). -/
+(DK Def 8.2). -/
 def smoothTQ {A : Type*} [CommRing A] (k : ℤ) {𝔠 : (Ideal (𝓞 F))⁰}
     (ψ : NarrowRayClassGroup 𝔠 →* Aˣ) (T : Finset (HeightOneSpectrum (𝓞 F))) :
     QExpansion F A →ₗ[A] QExpansion F A :=
   ∑ S ∈ T.powerset, smoothCoeff k ψ S • levelRaiseQ (prodIdeal S)
 
 /-- The analytic `T`-smoothing operator `∑_{𝔪 ∣ 𝔱} μ(𝔪) ψ(𝔪) (N 𝔪)^k (· | 𝔪)` on adelic
-functions (DK Def 8.2, `dk.txt L2751`). -/
+functions (DK Def 8.2). -/
 def analyticW (k : ℤ) {𝔠 : (Ideal (𝓞 F))⁰} (ψ : NarrowRayClassGroup 𝔠 →* ℂˣ)
     (T : Finset (HeightOneSpectrum (𝓞 F))) :
     AdelicFn F →ₗ[ℂ] AdelicFn F :=

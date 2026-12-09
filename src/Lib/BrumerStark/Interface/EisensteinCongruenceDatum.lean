@@ -9,7 +9,7 @@ Defines the odd-`ℓ` Eisenstein-congruence datum `EisensteinCongruenceDatum` of
 *Ann. of Math.* (2) **197** (2023), 289–388 (`arXiv:2010.00657v3`), Theorem 8.23.
 
 This file contains only definitions, a structure, and a `Prop` (no proofs), and does not import
-`Lib.Unformalized`.
+the Brumer–Stark target statements.
 
 ## The datum (DK Theorem 8.23)
 
@@ -57,10 +57,10 @@ namespace Lib.BrumerStark
 def annihilatorIdeal {R : Type} [CommRing R] (θ : R) : Ideal R :=
   LinearMap.ker (LinearMap.mulLeft R θ)
 
-/-- The *trivial-zero-free quotient* `R_Ψ = R / Ann_R(θ)` (DK §7.1, `dk.txt L2325–2357`). For
+/-- The *trivial-zero-free quotient* `R_Ψ = R / Ann_R(θ)` (DK §7.1). For
 `R = O[G_ℓ]_χ` (reduced) and `θ = Θ_{Σ,T}^#`, this is DK's character group ring `R_Ψ` attached to
-the characters `ψ` without trivial zero (`dk.txt L2329–2331`), and the image of `θ` is a
-non-zerodivisor (`dk.txt L2357`). -/
+the characters `ψ` without trivial zero (Dasgupta–Kakde (2023)), and the image of `θ` is a
+non-zerodivisor (Dasgupta–Kakde (2023)). -/
 abbrev trivialZeroFreeQuotient (R : Type) [CommRing R] (θ : R) : Type :=
   R ⧸ annihilatorIdeal θ
 
@@ -76,7 +76,7 @@ def galFrob (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H] [Al
   ideleClassArtinMap F H (primeIdeleClass F v)
 
 /-- The diamond character `ψ(v) = [Frob_v] ∈ A` for a `ℤ[Gal(H/F)]`-algebra `A`: the eigenvalue of
-the diamond operator `S(v)` on group-ring valued forms (DK `dk.txt L2545–2551`, `L2595`,
+the diamond operator `S(v)` on group-ring valued forms (DK Dasgupta–Kakde (2023), `L2595`,
 `L3406–3407`). -/
 def diamondChar (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
     [IsAbelianGalois F H] (A : Type) [CommRing A] [Algebra (MonoidAlgebra ℤ (H ≃ₐ[F] H)) A]
@@ -90,8 +90,8 @@ abbrev trivialZeroFreeChiComponent (O G : Type) [CommRing O] [CommGroup G] (G' :
 
 /-! ### The datum of DK Theorem 8.23 -/
 
-/-- **The Eisenstein congruence datum** of DK Theorem 8.23 (`dk.txt L3492–3510`, proof
-`L3512–3557`), over `R_Ψ = trivialZeroFreeChiComponent O G G' χ θ` (DK §7.1, `dk.txt L2325–2357`),
+/-- **The Eisenstein congruence datum** of DK Theorem 8.23 (Dasgupta–Kakde (2023), proof
+`L3512–3557`), over `R_Ψ = trivialZeroFreeChiComponent O G G' χ θ` (DK §7.1),
 for a prescribed congruence exponent `m` on the weight. -/
 structure EisensteinCongruenceDatum (ℓ : ℕ) [Fact ℓ.Prime] (F H : Type) [Field F] [NumberField F]
     [NumberField.IsTotallyReal F] [Field H] [NumberField H] [NumberField.IsCMField H]
@@ -99,84 +99,81 @@ structure EisensteinCongruenceDatum (ℓ : ℕ) [Fact ℓ.Prime] (F H : Type) [F
     (Sram : Finset (HeightOneSpectrum (𝓞 F)))
     (O : Type) [CommRing O] [Algebra ℤ_[ℓ] O]
     (G' : Subgroup (H ≃ₐ[F] H)) (χ : G' →* Oˣ) (θ : chiComponent O (H ≃ₐ[F] H) G' χ) (m : ℕ) where
-  /-- The weight `k` of the group-ring valued cusp form `F_k(ψ)` (DK Thm 8.17 `dk.txt L3246–3252`,
+  /-- The weight `k` of the group-ring valued cusp form `F_k(ψ)` (DK Thm 8.17 Dasgupta–Kakde (2023),
   Thm 8.18 `L3282–3289`, Cors 8.19 `L3320–3335`, 8.21 `L3395–3401`). -/
   k : ℕ
-  /-- `k > 1` (DK `dk.txt L3246`, `L3282`, `L3621`; Lemma 8.16 uses `k > 1`, `L3241`). -/
+  /-- `k > 1` (DK Dasgupta–Kakde (2023), `L3282`, `L3621`; Lemma 8.16 uses `k > 1`, `L3241`). -/
   one_lt_k : 1 < k
-  /-- `k ≡ 1 (mod (ℓ - 1)ℓ^m)` (DK "`k ≡ 1 (mod (p − 1)p^N)`, `N` sufficiently large",
-  `dk.txt L3246`, `L3320–3322`; used as `ε_cyc^{k-1} ≡ 1 (mod ℓ^m)` in `L3805–3807`). -/
+  /-- `k ≡ 1 (mod (ℓ - 1)ℓ^m)` (DK "`k ≡ 1 (mod (p − 1)p^N)`, `N` sufficiently large", `L3320–3322`; used as `ε_cyc^{k-1} ≡ 1 (mod ℓ^m)` in `L3805–3807`). -/
   k_cong : (ℓ - 1) * ℓ ^ m ∣ k - 1
-  /-- The element `x ∈ R_Ψ` of DK Thm 8.23: `x = Θ_{S_∞}(1 - k)/Θ_{S_∞}(0)` in case 1a (Lemma 8.16,
-  `dk.txt L3209–3214`), `x = 1` in cases 1b and 2 (`L3489–3490`). -/
+  /-- The element `x ∈ R_Ψ` of DK Thm 8.23: `x = Θ_{S_∞}(1 - k)/Θ_{S_∞}(0)` in case 1a (Lemma 8.16), `x = 1` in cases 1b and 2 (`L3489–3490`). -/
   x : trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ
-  /-- `x` is a non-zerodivisor (DK Thm 8.23 `dk.txt L3492`; Lemma 8.16 `L3214`, `L3220–3222`). -/
+  /-- `x` is a non-zerodivisor (DK Thm 8.23 Dasgupta–Kakde (2023); Lemma 8.16 `L3214`, `L3220–3222`). -/
   x_mem_nonZeroDivisors : x ∈ nonZeroDivisors (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ)
   /-- The carrier of the `𝔐`-adically completed Hecke algebra `𝕋̃_𝔐 = 𝕋̃ ⊗_𝕋 𝕋_𝔐` (semi-local,
-  not necessarily local in Case 1a; DK §8.5, `dk.txt L3404–3406`, `L3475–3476`). -/
+  not necessarily local in Case 1a; DK §8.5, `L3475–3476`). -/
   Ttilde : Type
   [instCommRing : CommRing Ttilde]
   [instAlgebraO : Algebra O Ttilde]
   [instAlgebra : Algebra (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) Ttilde]
   [instIsScalarTower : IsScalarTower O (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) Ttilde]
-  /-- `𝕋̃` is reduced (DK `dk.txt L3410–3411`: "the rings `T` and `T̃` are reduced"). -/
+  /-- `𝕋̃` is reduced (DK Dasgupta–Kakde (2023): "the rings `T` and `T̃` are reduced"). -/
   isReduced : IsReduced Ttilde
-  /-- `𝕋̃_𝔐` is finite over `O` (DK `dk.txt L3418–3421`, `L3484–3486`: `𝕋̃_𝔐 ↪ ∏_{f ∈ M} O`). -/
+  /-- `𝕋̃_𝔐` is finite over `O` (DK Dasgupta–Kakde (2023), `L3484–3486`: `𝕋̃_𝔐 ↪ ∏_{f ∈ M} O`). -/
   finite : Module.Finite O Ttilde
-  /-- `𝕋̃_𝔐` is `O`-torsion-free (it embeds into `∏_{f ∈ M} O`, `dk.txt L3418–3421`,
+  /-- `𝕋̃_𝔐` is `O`-torsion-free (it embeds into `∏_{f ∈ M} O`,
   `L3484–3486`). -/
   torsionFree : Module.IsTorsionFree O Ttilde
   /-- The subalgebra `𝕋_𝔐 ⊆ 𝕋̃_𝔐` generated by the `T_𝔩`, the `U_𝔭` for `𝔭 ∣ P` and the diamond
-  operators, i.e. excluding `U_𝔭` for `𝔭 ∣ P'` (DK `dk.txt L3407–3409`, `L3475–3476`). -/
+  operators, i.e. excluding `U_𝔭` for `𝔭 ∣ P'` (DK Dasgupta–Kakde (2023), `L3475–3476`). -/
   Tsub : Subalgebra (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) Ttilde
   /-- `𝕋_𝔐` is local: the `𝔐`-adic completion of `𝕋` at the maximal Eisenstein ideal `𝔐 = ker φ̄`
-  of Lemma 8.22 (`dk.txt L3459–3476`). -/
+  of Lemma 8.22 (Dasgupta–Kakde (2023)). -/
   [isLocalRing_Tsub : IsLocalRing Tsub]
-  /-- `𝕋_𝔐` is `𝔐`-adically complete (DK `dk.txt L3475–3476`; consumed by Hensel's lemma in §9.2,
+  /-- `𝕋_𝔐` is `𝔐`-adically complete (DK Dasgupta–Kakde (2023); consumed by Hensel's lemma in §9.2,
   `L3722–3724`). -/
   isAdicComplete_Tsub : IsAdicComplete (IsLocalRing.maximalIdeal Tsub) Tsub
-  /-- The Hecke operators `T_𝔩` for `𝔩 ∤ 𝔫ℓ` (DK `dk.txt L3404–3406`, eq. (97) `L2594–2602`); the
+  /-- The Hecke operators `T_𝔩` for `𝔩 ∤ 𝔫ℓ` (DK Dasgupta–Kakde (2023), eq. (97) `L2594–2602`); the
   value at other primes is irrelevant. -/
   T : HeightOneSpectrum (𝓞 F) → Ttilde
-  /-- The Hecke operators `U_𝔭` for `𝔭 ∣ ℓ` (DK `dk.txt L3404–3406`); the value at other primes is
+  /-- The Hecke operators `U_𝔭` for `𝔭 ∣ ℓ` (DK Dasgupta–Kakde (2023)); the value at other primes is
   irrelevant. -/
   U : HeightOneSpectrum (𝓞 F) → Ttilde
-  /-- `T_𝔩 ∈ 𝕋_𝔐` for `𝔩 ∤ 𝔫ℓ` (DK `dk.txt L3407–3408`). -/
+  /-- `T_𝔩 ∈ 𝕋_𝔐` for `𝔩 ∤ 𝔫ℓ` (DK Dasgupta–Kakde (2023)). -/
   T_mem : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ D.T → (ℓ : 𝓞 F) ∉ v.asIdeal → T v ∈ Tsub
-  /-- `U_𝔭 ∈ 𝕋_𝔐` for `𝔭 ∣ P`, i.e. `𝔭 ∈ Sram` (DK `dk.txt L3407–3409`). -/
+  /-- `U_𝔭 ∈ 𝕋_𝔐` for `𝔭 ∣ P`, i.e. `𝔭 ∈ Sram` (DK Dasgupta–Kakde (2023)). -/
   U_mem : ∀ v ∈ Sram, U v ∈ Tsub
   /-- The finite set of primes dividing `P'`: the primes above `ℓ` not in `Sram` (DK
-  `dk.txt L3296–3298`, `L3320–3321`, `L3395–3396`). -/
+  Dasgupta–Kakde (2023), `L3320–3321`, `L3395–3396`). -/
   Pprime : Finset (HeightOneSpectrum (𝓞 F))
   mem_Pprime : ∀ v : HeightOneSpectrum (𝓞 F), v ∈ Pprime ↔ (ℓ : 𝓞 F) ∈ v.asIdeal ∧ v ∉ Sram
-  /-- The carrier of the `R_Ψ / xΘ^#`-algebra `W` of DK Thm 8.23 (`dk.txt L3492–3493`; constructed
+  /-- The carrier of the `R_Ψ / xΘ^#`-algebra `W` of DK Thm 8.23 (Dasgupta–Kakde (2023); constructed
   in `L3519–3523` as the image of `T̃ → End_{R/xΘ^#}(𝓕)`). -/
   W : Type
   [instCommRingW : CommRing W]
   [instAlgebraW : Algebra (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) W]
-  /-- The surjective `R_Ψ`-algebra homomorphism `φ : 𝕋̃_𝔐 ↠ W` (DK Thm 8.23, `dk.txt L3493`;
+  /-- The surjective `R_Ψ`-algebra homomorphism `φ : 𝕋̃_𝔐 ↠ W` (DK Thm 8.23;
   `L3523–3534`). -/
   φ : Ttilde →ₐ[trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ] W
   φ_surjective : Function.Surjective φ
   /-- `W` is an `R_Ψ / xΘ^#`-algebra and the structure map `R_Ψ / xΘ^# → W` is injective (DK
-  Thm 8.23 first bullet, `dk.txt L3492–3496`; proof `L3537–3544`). -/
+  Thm 8.23 first bullet; proof `L3537–3544`). -/
   ker_algebraMap : RingHom.ker (algebraMap (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) W) =
     Ideal.span {x * trivialZeroFreeTheta θ}
-  /-- `φ(𝕋_𝔐) ⊆ R_Ψ / xΘ^#` (DK Thm 8.23 second bullet, `dk.txt L3498`). -/
+  /-- `φ(𝕋_𝔐) ⊆ R_Ψ / xΘ^#` (DK Thm 8.23 second bullet). -/
   φ_Tsub : ∀ t ∈ Tsub,
     φ t ∈ Set.range (algebraMap (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) W)
-  /-- `φ(U_𝔭) = 1` for `𝔭 ∣ P` (DK Thm 8.23, `dk.txt L3502`; from (109) `L3451–3457`). -/
+  /-- `φ(U_𝔭) = 1` for `𝔭 ∣ P` (DK Thm 8.23; from (109) `L3451–3457`). -/
   φ_U : ∀ v ∈ Sram, φ (U v) = 1
-  /-- `φ(T_𝔩) = ε_cyc^{k-1}(𝔩) + ψ(𝔩) = N𝔩^{k-1} + ψ(𝔩)` for `𝔩 ∤ 𝔫ℓ` (DK Thm 8.23,
-  `dk.txt L3503–3504`; from (108) `L3443–3449`, `L3525–3528`). The diamond operators `S(𝔪)` act by
+  /-- `φ(T_𝔩) = ε_cyc^{k-1}(𝔩) + ψ(𝔩) = N𝔩^{k-1} + ψ(𝔩)` for `𝔩 ∤ 𝔫ℓ` (DK Thm 8.23; from (108) `L3443–3449`, `L3525–3528`). The diamond operators `S(𝔪)` act by
   `ψ(𝔪) ∈ R_Ψ` (`L3406–3407`, `L3500`, `L3530–3532`), so they are scalars and are not recorded. -/
   φ_T : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ D.T → (ℓ : 𝓞 F) ∉ v.asIdeal →
     φ (T v) = algebraMap (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) W
       ((Ideal.absNorm v.asIdeal : trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) ^ (k - 1) +
         diamondChar F H (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) v)
-  /-- **The `U`-detection property** (DK Thm 8.23 third bullet, `dk.txt L3505–3510`; proof
+  /-- **The `U`-detection property** (DK Thm 8.23 third bullet; proof
   `L3545–3550`): with `U = ∏_{𝔭 ∣ P'} (U_𝔭 - ψ(𝔭)) ∈ 𝕋̃_𝔐`, if `y ∈ R_Ψ` and `φ(U) y = 0` in `W`,
-  then `y ∈ (Θ^#)`. Consumed in DK Thm 9.10 (`dk.txt L4204–4218`). -/
+  then `y ∈ (Θ^#)`. Consumed in DK Thm 9.10 (Dasgupta–Kakde (2023)). -/
   U_detects : ∀ y : trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ,
     φ (∏ v ∈ Pprime, (U v - algebraMap (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) Ttilde
         (diamondChar F H (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) v))) *
@@ -188,12 +185,10 @@ attribute [instance] EisensteinCongruenceDatum.instCommRing EisensteinCongruence
   EisensteinCongruenceDatum.isLocalRing_Tsub EisensteinCongruenceDatum.instCommRingW
   EisensteinCongruenceDatum.instAlgebraW
 
-/-- **`T-GRF` output (Phase I milestone)**: DK Thm 8.23 (`dk.txt L3492–3510`) in every situation of
+/-- **`T-GRF` output (Phase I milestone)**: DK Thm 8.23 (Dasgupta–Kakde (2023)) in every situation of
 `FittingInclusionProp` where the image of `Θ_{Σ,T}^#` in `R_Ψ` is a non-unit (which simultaneously
-rules out `R_Ψ = 0` — where `0` is a unit and (60) follows from DK Lemma 3.2 / Lemma 7.1,
-`dk.txt L2333–2354` — and `Θ^# ∈ R_Ψˣ`, where `(Θ^#) = R_Ψ` makes (60) immediate and the Eisenstein
-ideal `𝔐` may be empty), and for every congruence exponent `m` ("`N` sufficiently large", `dk.txt
-L3246`, `L3320–3322`). -/
+rules out `R_Ψ = 0` — where `0` is a unit and (60) follows from DK Lemma 3.2 / Lemma 7.1 — and `Θ^# ∈ R_Ψˣ`, where `(Θ^#) = R_Ψ` makes (60) immediate and the Eisenstein
+ideal `𝔐` may be empty), and for every congruence exponent `m` ("`N` sufficiently large", `L3320–3322`). -/
 def EisensteinCongruenceProp : Prop :=
   ∀ (ℓ : ℕ) [Fact ℓ.Prime]
     (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]

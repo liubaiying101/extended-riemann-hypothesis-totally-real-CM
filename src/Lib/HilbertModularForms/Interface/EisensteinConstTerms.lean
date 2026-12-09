@@ -99,7 +99,7 @@ def rayCharPrimEval {𝔫 : (Ideal (𝓞 F))⁰} (χ : NarrowRayClassGroup 𝔫 
 def rayCharLValue {𝔫 : (Ideal (𝓞 F))⁰} (χ : NarrowRayClassGroup 𝔫 →* ℂˣ) (s : ℂ) : ℂ :=
   New.Tower.heckeLContinued (rayCharToMathlibHecke χ) (rayCharToMathlibHecke_isFiniteOrder χ) s
 
-/-- `(S, T)`-smoothed `L`-value `L_{S,T}(χ, s)` (`dk.txt` L124, L2811). -/
+/-- `(S, T)`-smoothed `L`-value `L_{S,T}(χ, s)` (Dasgupta–Kakde (2023)). -/
 def rayCharLValueST {𝔫 : (Ideal (𝓞 F))⁰} (χ : NarrowRayClassGroup 𝔫 →* ℂˣ)
     (S T : Finset (HeightOneSpectrum (𝓞 F))) (s : ℂ) : ℂ :=
   rayCharLValue χ s *
@@ -118,7 +118,7 @@ section TotallyReal
 
 variable [NumberField.IsTotallyReal F]
 
-/-- DK21/DK23 signed evaluation `sgn(x)^q χ(x I)` with the `x = 0` convention (`dk.txt` Rem. 8.5). -/
+/-- DK21/DK23 signed evaluation `sgn(x)^q χ(x I)` with the `x = 0` convention (Dasgupta–Kakde (2023) Rem. 8.5). -/
 def evalSignedChar {𝔫 : (Ideal (𝓞 F))⁰} (χ : NarrowRayClassGroup 𝔫 →* ℂˣ) (x : F)
     (I : (FractionalIdeal (𝓞 F)⁰ F)ˣ) : ℂ :=
   open Classical in
@@ -170,9 +170,8 @@ end TotallyReal
 
 /-! ### `EisensteinConstTermProp` -/
 
-/-- **Frozen seam `S-#2`** (`T-EIS`, Phase II Wave 0): existence and cusp constant-term formulas
-for analytic and group-ring Hilbert Eisenstein series (`dk21_constant_terms.tex §4`,
-`dk.txt §§8.1–8.3`, `BS2_selfcontained_lead.md` Lemma 5.0). -/
+/-- existence and cusp constant-term formulas
+for analytic and group-ring Hilbert Eisenstein series (`dk21_constant_terms.tex §4` §§8.1–8.3`, `BS2_selfcontained_lead.md` Lemma 5.0). -/
 structure EisensteinConstTermProp : Prop where
   /-- Existence of `E_k(χ₁, χ₂)` for all `k ≥ 1`, sign-compatible `(χ₁, χ₂)`, except `g=1,k=2,1,1`. -/
   hasEisenstein :
@@ -256,7 +255,7 @@ structure EisensteinConstTermProp : Prop where
             (∏ v ∈ JSet P 𝔫 𝔞₁ 𝒜, ((1 : ℂ) - (Ideal.absNorm v.asIdeal : ℂ)⁻¹)) *
             (∏ v ∈ JSet P 𝔫 𝔪 𝒜, (charOnIdeal χ₁ v.asIdeal * (Ideal.absNorm v.asIdeal : ℂ))⁻¹) *
             (∏ v ∈ JSetCompl P 𝔫 𝔪 𝒜, (charOnIdeal χ₂ v.asIdeal)⁻¹)
-  /-- DK23 Prop 8.6 (`dk.txt` L2835–2847): constant terms of `W_k(ψ_{P_dep}, 1)` for odd `k > 1`. -/
+  /-- DK23 Prop 8.6 (Dasgupta–Kakde (2023)): constant terms of `W_k(ψ_{P_dep}, 1)` for odd `k > 1`. -/
   constTerm_analyticWk_gt_one :
     ∀ (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
       (P : PolarizationData F) (k : ℤ), 2 ≤ k → Odd k →
@@ -273,7 +272,7 @@ structure EisensteinConstTermProp : Prop where
               (∏ v ∈ P_dep, ((1 : ℂ) - charOnIdeal ψ v.asIdeal / (Ideal.absNorm v.asIdeal : ℂ) ^ k)) *
               (∏ v ∈ JSet P 𝔫 (prodIdeal T) 𝒜, ((1 : ℂ) - charOnIdeal ψ v.asIdeal)) *
               (∏ v ∈ JSetCompl P 𝔫 (prodIdeal T) 𝒜, ((1 : ℂ) - (Ideal.absNorm v.asIdeal : ℂ) ^ k))
-  /-- DK23 Prop 8.7 (`dk.txt` L2883–2947): constant terms of `W_1(ψ_{P_dep}, 1)`. -/
+  /-- DK23 Prop 8.7 (Dasgupta–Kakde (2023)): constant terms of `W_1(ψ_{P_dep}, 1)`. -/
   constTerm_analyticWk_eq_one :
     ∀ (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
       (P : PolarizationData F) (𝔠 : (Ideal (𝓞 F))⁰)
@@ -319,7 +318,7 @@ structure EisensteinConstTermProp : Prop where
       (S T : Finset (HeightOneSpectrum (𝓞 F))) (χ : (H ≃ₐ[F] H) →* ℂˣ),
       rayCharLValueST (χ.comp (rayClassArtinMap (narrowRayModulus 𝔠) hadm)) S T 0 =
         Lib.BrumerStark.smoothedLValueT F H S T χ
-  /-- DK23 Prop 8.14 (`dk.txt` L3104–3190): existence of `W_k` in `M_k(𝔫, Frac(R), ψ)`. -/
+  /-- DK23 Prop 8.14 (Dasgupta–Kakde (2023)): existence of `W_k` in `M_k(𝔫, Frac(R), ψ)`. -/
   prop_8_14_groupRingW :
     ∀ (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
       (P : PolarizationData F) (k : ℤ), 1 ≤ k → Odd k →

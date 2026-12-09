@@ -347,7 +347,7 @@ private lemma rat_lift_of_padic_le_one (ℓ : ℕ) [Fact ℓ.Prime] {O : Type*} 
 private lemma charEval_single_eq {G R' : Type*} [CommGroup G] [CommRing R'] (χ : G →* R'ˣ) (g : G) (a : R') : χ.charEval (MonoidAlgebra.single g a) = a * (χ g : R') := by simp [MonoidHom.charEval]
 private lemma charEval_one_sub_single {G R' : Type*} [CommGroup G] [CommRing R'] (χ : G →* R'ˣ) (g : G) (a : R') : χ.charEval (1 - MonoidAlgebra.single g a) = 1 - a * (χ g : R') := by simp [MonoidHom.charEval]
 
-/-- **Dasgupta–Kakde Lemma 8.16 (`bs-refs/dk.txt` L3209–3243):** in Case 1 (`S₀` containing all ramified primes and disjoint from `primesDividing F ℓ`), over `R = Ψ.charGroupRing`, for `N` sufficiently large and `k ≥ 2` with `(ℓ - 1) * ℓ ^ N ∣ (k - 1)`, `x = Θ_{S₀}^#(1 - k) / Θ_{S₀}^#(0)` lies in `R`, is a non-zerodivisor, and satisfies `x ≡ ∏_{v ∣ ℓ} (1 - σ_v) (mod 𝔪_R)`. -/
+/-- **Dasgupta–Kakde Lemma 8.16 (Dasgupta–Kakde (2023)):** in Case 1 (`S₀` containing all ramified primes and disjoint from `primesDividing F ℓ`), over `R = Ψ.charGroupRing`, for `N` sufficiently large and `k ≥ 2` with `(ℓ - 1) * ℓ ^ N ∣ (k - 1)`, `x = Θ_{S₀}^#(1 - k) / Θ_{S₀}^#(0)` lies in `R`, is a non-zerodivisor, and satisfies `x ≡ ∏_{v ∣ ℓ} (1 - σ_v) (mod 𝔪_R)`. -/
 theorem exists_case1_stickelberger_ratio (ℓ : ℕ) [Fact ℓ.Prime] (hℓ_odd : ℓ ≠ 2) (S₀ : Finset (HeightOneSpectrum (𝓞 F)))
     (hS₀_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S₀ → Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal) (hS₀_ℓ : Disjoint S₀ (primesDividing F ℓ))
     (O : Type*) [CommRing O] [IsDomain O] [CharZero O] [IsLocalRing O] [Algebra ℤ_[ℓ] O] (hℓ_mem : (ℓ : O) ∈ IsLocalRing.maximalIdeal O) [IsLocalization.Away (ℓ : O) (FractionRing O)]

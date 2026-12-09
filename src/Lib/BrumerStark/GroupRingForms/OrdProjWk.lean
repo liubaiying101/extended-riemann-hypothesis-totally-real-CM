@@ -184,8 +184,7 @@ theorem heckeQProd_pow_wkCoeff_one_modEq {p : ℕ} [Fact p.Prime] {A : Type} [Co
 /-- For `k ≥ 2` and a finite set `P'` of primes above `p` dividing `𝔫` and disjoint from `𝔠` and
 `T`, `ψ(𝔭) - (N𝔭)^{k-1}` is a unit in `A` for each `𝔭 ∈ P'`, and with `z` the product of
 `ψ(𝔭) * (ψ(𝔭) - (N𝔭)^{k-1})⁻¹`, `(heckeQProd k 𝔫 ψ' P' ^ N!) (wkCoeff k 𝔠 T ∅ ψ .one)` agrees
-with `z * wkCoeff k 𝔠 T P' ψ .oneP` modulo `p^r` for all sufficiently large `N` (DK Cor 8.19,
-`dk.txt L3344–3352`).
+with `z * wkCoeff k 𝔠 T P' ψ .oneP` modulo `p^r` for all sufficiently large `N` (DK Cor 8.19).
 
 Proof sketch: for each `𝔭 ∈ P'`, `ψ(𝔭) ∈ Aˣ` (since `𝔭 ∤ 𝔠`) and `p ∣ N𝔭` (`dvd_absNorm_of_mem_prime`),
 so `(N𝔭)^{k-1} ∈ Ideal.span {(p : A)} ≤ Ideal.jacobson ⊥`; hence `ψ(𝔭) - (N𝔭)^{k-1}` is a unit.

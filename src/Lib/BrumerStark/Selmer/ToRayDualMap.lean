@@ -327,7 +327,7 @@ lemma val_smul_primesAbove (S : Finset (HeightOneSpectrum (𝓞 F))) (σ : H ≃
   rw [TauCeti.asIdeal_smul_primesAbove_ringOfIntegers, asIdeal_actPlace]; rfl
 
 /-- Canonical `ℤ[G]`-linear map `Y_{H,S} → Sel_S^T(H)` sending each prime `w ∣ S` to `[ord_w]`
-(DK Lemma 3.1, `bs-refs/dk.txt` L896–909). -/
+(DK Lemma 3.1). -/
 def placeLatticeToSelmer (S T : Finset (HeightOneSpectrum (𝓞 F))) :
     placeLatticeModule F H ∅ S →ₗ[MonoidAlgebra ℤ (H ≃ₐ[F] H)] SelmerModule F H S T := by
   classical

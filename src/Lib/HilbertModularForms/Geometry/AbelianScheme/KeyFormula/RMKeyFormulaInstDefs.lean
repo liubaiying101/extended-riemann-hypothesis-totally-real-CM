@@ -206,7 +206,7 @@ theorem rm_keyFormula_of_abstract (habs : AbstractKeyFormulaStatement)
 end RM
 
 /-- **Char-0 Hodge-theta key formula seam with invertible theta level.** Verbatim copy of
-`Lib.HilbertModularForms.Silliman.RouteCpp.Rationality.CharZeroHodgeKeyProp` with the additional
+`Lib.HilbertModularForms.Silliman.Rationality.CharZeroHodgeKeyProp` with the additional
 hypothesis `hT : IsUnit (Nat.card (RMLevelIndex P e (r * r * n)) : O)` (available at every consumer;
 it is the standing hypothesis of the RM theta-structure lemmas). -/
 def CharZeroHodgeKeyUnitProp : Prop :=

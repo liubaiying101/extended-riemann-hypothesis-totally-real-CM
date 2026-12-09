@@ -10,7 +10,7 @@ import Mathlib.Tactic.Lemma
 /-!
 # Cocycle Law, Kernel `kerKappaH`, and Generation of `B⁰, B¹` (DK §9.3–§9.4)
 
-Proves the `1`-cocycle identity for `κ` (DK eqs. (121)–(122), `dk.txt L3787–3812`), defines the
+Proves the `1`-cocycle identity for `κ` (DK eqs. (121)–(122)), defines the
 normal open subgroup `kerKappaH ≤ Gal(New.Ω/H)`, and proves that `{κ(σ)}` generates `B⁰` and
 `{-A_v / C_v : v ∈ Sram}` generates `B¹` over `R_Ψ`.
 -/
@@ -37,7 +37,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   [Algebra F New.Ω] [Algebra H New.Ω] [IsScalarTower F H New.Ω]
   {G : OrdinaryHilbertGaloisRepDatum E}
 
-/-- **DK eqs. (121)–(122)** (`dk.txt L3791–3811`): `κ` is a `1`-cocycle for the `ψ⁻¹`-twisted
+/-- **DK eqs. (121)–(122)** (Dasgupta–Kakde (2023)): `κ` is a `1`-cocycle for the `ψ⁻¹`-twisted
 `Gal(H/F)`-action on `B⁰(ψ⁻¹)`:
 `κ(σ σ') = κ(σ) + groupRingSMul ℤ_ℓ[G]⁻ (σ|_H) (κ(σ'))`. -/
 theorem kappa_mul [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]
@@ -102,7 +102,7 @@ theorem kappa_mul [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[�
       (Submodule.subset_span ⟨_, (I_sub E).mul_mem_left _ hdT'_congr, _, b_mem_B W hSram σ, rfl⟩))))
 
 /-- The subgroup `ker(κ|_{G_H}) = {σ ∈ Gal(New.Ω/F) | σ|_H = 1 ∧ κ(σ) = 0}` cutting out the
-finite Galois extension `L/F` containing `H` (DK §9.4 `L'`, `dk.txt L3915–3917`). -/
+finite Galois extension `L/F` containing `H` (DK §9.4 `L'`). -/
 def kerKappaH [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
     (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
@@ -327,7 +327,7 @@ private lemma mkQ_tsub_smul_eq (W : WrenchData E G) (hSram : IsRamifiedPrimeSet 
     change TotalFrac.ofTsubHom G t * x - algebraMap _ (TotalFrac G) r * x = _; rw [(TotalFrac.ofTsubHom G).map_sub, sub_mul]; rfl]
   exact Submodule.mem_sup_left (Submodule.mem_sup_left (Submodule.subset_span ⟨_, hr, x, hx, rfl⟩))
 
-/-- The values `{κ(σ) : σ ∈ Gal(New.Ω/F)}` generate `B⁰` over `R_Ψ` (DK `dk.txt L3946–3947`). -/
+/-- The values `{κ(σ) : σ ∈ Gal(New.Ω/F)}` generate `B⁰` over `R_Ψ` (DK Dasgupta–Kakde (2023)). -/
 theorem span_range_kappa_eq_top (W : WrenchData E G) (hSram : IsRamifiedPrimeSet F H Sram)
     (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
     (hχ_odd : ∀ g : G', (g : H ≃ₐ[F] H) = cmConjAut F H → χ g = -1) :
@@ -361,7 +361,7 @@ theorem span_range_kappa_eq_top (W : WrenchData E G) (hSram : IsRamifiedPrimeSet
       rw [hstep]; exact S₀.smul_mem r ih
   rintro ⟨_, ⟨⟨x, _⟩, hx0, rfl⟩⟩ _; exact hB0_mem x hx0
 
-/-- The images of `{-A_v / C_v : v ∈ Sram}` generate `B¹` over `R_Ψ` (DK `dk.txt L3951–3954`). -/
+/-- The images of `{-A_v / C_v : v ∈ Sram}` generate `B¹` over `R_Ψ` (DK Dasgupta–Kakde (2023)). -/
 theorem span_A_over_C_B1_eq_top (W : WrenchData E G) (hSram : IsRamifiedPrimeSet F H Sram) :
     Submodule.span (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ)
       (Set.range fun v : Sram ↦

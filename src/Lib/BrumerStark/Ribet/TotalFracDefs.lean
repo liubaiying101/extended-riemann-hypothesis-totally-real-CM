@@ -34,7 +34,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   {G' : Subgroup (H ≃ₐ[F] H)} {χ : G' →* Oˣ} {θ : chiComponent O (H ≃ₐ[F] H) G' χ} {m : ℕ}
   {E : EisensteinCongruenceDatum ℓ F H D Sram O G' χ θ m} [Algebra F New.Ω]
 
-/-- The total fraction ring `K = ∏_{f ∈ Mbar} FractionRing O'` of DK (112) (`dk.txt L3685–3687`),
+/-- The total fraction ring `K = ∏_{f ∈ Mbar} FractionRing O'` of DK (112) (Dasgupta–Kakde (2023)),
 wrapped as a structure to prevent `Pi.algebra` typeclass diamonds with the eigensystem embeddings
 `R_Ψ → 𝕋_𝔐 → 𝕋̃_𝔐 ↪ K`. -/
 @[ext]
@@ -163,7 +163,7 @@ lemma evalGL_mkGL (M : G.Mbar → GL (Fin 2) (FractionRing G.O')) (f : G.Mbar) :
 end TotalFrac
 
 /-- The glued `2 × 2` Galois representation `ρ = ∏_{f ∈ Mbar} ρ_f : Gal(New.Ω/F) →* GL₂(K)` of
-DK §9.2 (`dk.txt L3689–3692`). -/
+DK §9.2 (Dasgupta–Kakde (2023)). -/
 def ρProd (G : OrdinaryHilbertGaloisRepDatum E) :
     Gal(New.Ω/F) →* GL (Fin 2) (TotalFrac G) where
   toFun σ := TotalFrac.mkGL fun f ↦
@@ -206,7 +206,7 @@ def epsPow (E : EisensteinCongruenceDatum ℓ F H D Sram O G' χ θ m) :
     Gal(New.Ω/F) →* ℤ_[ℓ]ˣ :=
   (powMonoidHom (E.k - 1)).comp (New.cyclotomicChar (Γ := Gal(New.Ω/F)) New.Ω ℓ)
 
-/-- `ρProd` is unramified outside `D.T` and primes dividing `ℓ` (DK §9.2 (1), `dk.txt L3699`). -/
+/-- `ρProd` is unramified outside `D.T` and primes dividing `ℓ` (DK §9.2 (1)). -/
 theorem ρProd_unramified (G : OrdinaryHilbertGaloisRepDatum E)
     (v : HeightOneSpectrum (𝓞 F)) (hvT : v ∉ D.T) (hvℓ : (ℓ : 𝓞 F) ∉ v.asIdeal)
     (A : ValuationSubring New.Ω) (hA : New.IsPlaceOver A v)

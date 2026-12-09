@@ -38,7 +38,7 @@ open scoped NumberField MonoidAlgebra AlgebraMonoidAlgebra TensorProduct IsMulCo
 
 namespace Lib.BrumerStark.ClassNumber
 
-/-- **Dasgupta–Kakde Lemma 5.3** (`bs-refs/dk.txt` L1721–1759): assuming `FittingInclusionProp`,
+/-- **Dasgupta–Kakde Lemma 5.3** (Dasgupta–Kakde (2023)): assuming `FittingInclusionProp`,
 for every `DKSData ℓ F H`, finite `ℤ_[ℓ]`-DVR `O` with enough `exponent G`-th roots of unity,
 prime-to-`ℓ` subgroup `G' ≤ Gal(H/F)`, faithful odd character `χ : G' →* Oˣ`, and integral
 Stickelberger element `Θ_p ∈ ℤ[Gal(H / H_p)]` for `(H_p, H, Sram_p, T_p)` where `H_p = H^{G'}`,

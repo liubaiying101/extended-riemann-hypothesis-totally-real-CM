@@ -16,9 +16,9 @@ Analyzes the `ℓ`-ordinary local structure of `ρDiag` at every prime `v ∣ �
 
 * `etaLoc` and `etaLoc_spec`: the unramified local quotient character `η_v` on `G_{F,v}`;
 * `exists_frob_at_p`: existence of an arithmetic Frobenius at `New.placeOver v`;
-* `b_eq_A_div_C_mul` (DK eq. (116), `dk.txt L3743–3749`):
+* `b_eq_A_div_C_mul` (DK eq. (116)):
   `b(g) η_v(g) = (A_v / C_v) (ψ(g) ε_cyc^{k-1}(g) - a(g) η_v(g))`;
-* `etaLoc_sub_one_mem_I_Sram` (DK `dk.txt L3861–3862`): at `v ∈ Sram`, `η_v(g) ∈ 𝕋_𝔐` and
+* `etaLoc_sub_one_mem_I_Sram` (DK Dasgupta–Kakde (2023)): at `v ∈ Sram`, `η_v(g) ∈ 𝕋_𝔐` and
   `η_v(g) ≡ 1 (mod I_sub)`.
 -/
 
@@ -45,7 +45,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   {G : OrdinaryHilbertGaloisRepDatum E}
 
 /-- The `(1, 1)` entry `η_v(g)` of `M_v⁻¹ ρDiag(g) M_v` for `g ∈ decompGroup (placeOver v)`
-(DK (114)–(115), `dk.txt L3709–3740`). -/
+(DK (114)–(115)). -/
 def etaLoc (W : WrenchData E G) (v : HeightOneSpectrum (𝓞 F)) (hv : (ℓ : 𝓞 F) ∈ v.asIdeal)
     (g : New.decompGroup Gal(New.Ω/F) (New.placeOver v)) : TotalFrac G :=
   ((((W.M_loc v hv)⁻¹ : GL (Fin 2) (TotalFrac G)) : Matrix (Fin 2) (Fin 2) (TotalFrac G)) *
@@ -106,7 +106,7 @@ theorem exists_frob_at_p (v : HeightOneSpectrum (𝓞 F)) :
 
 /-- Properties of the local quotient character `η_v`: unit-valued, multiplicative on the
 decomposition group, trivial on inertia, and equal to `U_v` on arithmetic Frobenii
-(DK (114), `dk.txt L3709–3713`). -/
+(DK (114)). -/
 theorem etaLoc_spec (W : WrenchData E G) (v : HeightOneSpectrum (𝓞 F))
     (hv : (ℓ : 𝓞 F) ∈ v.asIdeal) :
     (∀ g, IsUnit (etaLoc W v hv g)) ∧
@@ -136,7 +136,7 @@ theorem etaLoc_spec (W : WrenchData E G) (v : HeightOneSpectrum (𝓞 F))
       algebraMap G.O' (FractionRing G.O') (G.eig f (E.U v))
     rw [localConj_evalHom]; exact (W.M_loc_ordinary v hv f g.1 g.2).2.2 hg
 
-/-- **DK eq. (116)** (`dk.txt L3743–3749`): comparing the `(0, 0)` entries of
+/-- **DK eq. (116)** (Dasgupta–Kakde (2023)): comparing the `(0, 0)` entries of
 `ρDiag(g) M_v = M_v [[ψ ε_cyc^{k-1} η_v⁻¹, *], [0, η_v]]` yields
 `b(g) η_v(g) = (A_v / C_v) (ψ(g) ε_cyc^{k-1}(g) - a(g) η_v(g))` for all `g ∈ G_{F,v}`. -/
 theorem b_eq_A_div_C_mul (W : WrenchData E G) (v : HeightOneSpectrum (𝓞 F))
@@ -230,7 +230,7 @@ private lemma exists_maxIdeal_pow_le_span {R : Type*} [CommRing R] [IsDomain R]
     Ideal.span_singleton_eq_span_singleton.mpr hk.symm]⟩
 
 /-- For `v ∈ Sram`, `η_v(g) ∈ 𝕋_𝔐` and `η_v(g) ≡ 1 (mod I_sub)` for all `g ∈ G_{F,v}`
-(DK `dk.txt L3861–3862`, using `E.U_mem`, `E.φ_U`, and `New.IsLocalGalois.denseRange_frob_pow_mul_inertia`). -/
+(DK Dasgupta–Kakde (2023), using `E.U_mem`, `E.φ_U`, and `New.IsLocalGalois.denseRange_frob_pow_mul_inertia`). -/
 theorem etaLoc_sub_one_mem_I_Sram [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
     (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)

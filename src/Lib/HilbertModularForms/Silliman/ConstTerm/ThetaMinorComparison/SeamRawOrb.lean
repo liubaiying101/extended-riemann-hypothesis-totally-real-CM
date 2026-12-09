@@ -61,7 +61,7 @@ section SeamRawOrb
 
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
 
-/-- `exists_seam_sign` (Task R0): `classCrossMat P p 𝔫 cl * g_q` and
+/-- `exists_seam_sign`: `classCrossMat P p 𝔫 cl * g_q` and
 `orbitElem U.G 𝔫 c₀ 1 (compQ pkg q) * g_q` induce the same Möbius action on `ℍ^F`, and their
 weight-1 automorphy factors differ by a constant sign `s : ℤˣ`. -/
 theorem exists_seam_sign
@@ -163,7 +163,7 @@ private lemma seam_weight1_scalar_cancel
   field_simp [hd_ne, hnf_ne]
   rw [hs_sq]; ring
 
-/-- `rawConstTerm_eq_constCoeff_of_seam` (Task R1): raw constant-term matching at the orbit cusp
+/-- `rawConstTerm_eq_constCoeff_of_seam`: raw constant-term matching at the orbit cusp
 representative `pkg.rep q` from convergence of the `seamTheta`-scaled `orbComplexTriv₁` evaluation
 against `Qs`. -/
 theorem rawConstTerm_eq_constCoeff_of_seam

@@ -36,7 +36,7 @@ section Design2ContractDischarge
 
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
 
-/-- **Design 2 `g ≥ 2` Odd-Weight Constant-Term Lifting Theorem (ZERO `CharZeroHodgeKeyProp`):**
+/-- **`g ≥ 2` Odd-Weight Constant-Term Lifting Theorem (ZERO `CharZeroHodgeKeyProp`):**
 discharges the `g ≥ 2` odd-weight constant-term lifting seam directly from
 `Design2NormModelContract` and `hLat : IntegralLatticeFullProp`. -/
 theorem routeCppConstTermLift_ge2_of_design2Contract {p : ℕ} [Fact p.Prime]

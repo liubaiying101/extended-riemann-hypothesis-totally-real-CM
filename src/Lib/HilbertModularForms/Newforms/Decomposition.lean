@@ -278,7 +278,7 @@ private theorem absNorm_lt_of_dvd_of_ne {𝔪 𝔩 : (Ideal (𝓞 F))⁰} (hdiv 
   exact lt_mul_of_one_lt_right h𝔪pos h𝔯1
 
 /-- **Atkin–Lehner–Miyake–Casselman direct-sum decomposition** matching
-`HilbertNewformProp.directSumDecomp` in frozen Wave 0 seam `S-#5` (`Interface/HilbertNewforms.lean`). -/
+`HilbertNewformProp.directSumDecomp` in `Interface/HilbertNewforms.lean`. -/
 theorem directSumDecomp (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     (P : PolarizationData F) (k : ℤ) (hk : 2 ≤ k)
     (𝔫 : (Ideal (𝓞 F))⁰) (χ : NarrowRayClassGroup 𝔫 →* ℂˣ) :

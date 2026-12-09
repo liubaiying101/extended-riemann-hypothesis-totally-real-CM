@@ -7,10 +7,8 @@ import New.Main
 # Main Theorems
 
 The Extended Riemann Hypothesis for all totally real number fields and all CM number fields. The
-proof uses, besides the three standard axioms of Lean, only the two results from the literature
-stated in `Lib.Unformalized`:
-`Lib.Unformalized.stickelberger_annihilates_classGroup_twoPrimary` and
-`Lib.Unformalized.stickelberger_mem_fittingIdeal`.
+proof depends only on the three standard axioms of Lean (`propext`, `Quot.sound`, and
+`Classical.choice`).
 -/
 
 @[expose] public section

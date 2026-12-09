@@ -20,7 +20,7 @@ Constructs the Eisenstein homomorphism `φ : 𝕋̃_𝔐 ↠ W` and assembles `E
 for every situation of `EisensteinCongruenceProp` given `SillimanHMFProp`:
 * `heckeAlgebraOn_preserves_coeffModEq`: every element of `heckeAlgebraOn` preserves `CoeffModEq J`.
 * `heckeCoeffAnnIdeal`: the ideal `I_ann = {t ∈ 𝕋̃_glob | t F_k ≡ 0 (mod x Θ^#)}` realizing
-  `W = 𝕋̃_glob ⧸ I_ann` (DK Thm 8.23, `dk.txt L3519–3534`).
+  `W = 𝕋̃_glob ⧸ I_ann` (DK Thm 8.23).
 * `eisensteinCongruence_of_silliman : SillimanHMFProp → EisensteinCongruenceProp`.
 -/
 

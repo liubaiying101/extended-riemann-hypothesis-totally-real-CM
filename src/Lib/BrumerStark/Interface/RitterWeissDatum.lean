@@ -13,8 +13,7 @@ Defines the odd and dyadic Ritter–Weiss module interfaces following:
 * Dasgupta–Kakde–Silliman–Wang (DKSW), *The Brumer–Stark conjecture over `ℤ`*
   (`arXiv:2310.16399v1`), §2.1 and §4.
 
-This file contains only definitions, structures, and `Prop` statements (no proofs), and does not
-import `Lib.Unformalized`.
+This file contains only definitions, structures, and `Prop` statements (no proofs), and uses only standard Lean axioms.
 
 ## Odd `ℓ` (`RitterWeissDatum`, DK §6 and Appendix A)
 
@@ -93,7 +92,7 @@ def rayClassSModuleClass (S T : Finset (HeightOneSpectrum (𝓞 F)))
 variable (F H) in
 /-- `x ∈ X_{H,Σ}` is the degree-zero divisor `w - c·w` for a finite place `w` of `H` above
 `Σ_fin` and an element `c ∈ Gal(H/F)` (used with `c` the complex conjugation, DK §6.2
-`dk.txt L2294–2298`). -/
+Dasgupta–Kakde (2023)). -/
 def IsPlaceDiff (S_inf : Finset (InfinitePlace F)) (S : Finset (HeightOneSpectrum (𝓞 F)))
     (c : H ≃ₐ[F] H)
     (w : ↥(HeightOneSpectrum.primesAbove (𝓞 F) (𝓞 H) (S : Set (HeightOneSpectrum (𝓞 F)))))
@@ -118,42 +117,40 @@ end Aux
 
 /-! ### Odd `ℓ`: the Ritter–Weiss datum of DK §6 / Appendix A -/
 
-/-- **The odd Ritter–Weiss datum** `∇ = ∇_Σ^{Σ'}(H)` of DK §6 (`dk.txt L2084–2310`) and
-Appendix A (`dk.txt L4253–4875`) for `DKSData` with `Σ = S_∞ ∪ Sram`, `Σ' = T`
+/-- **The odd Ritter–Weiss datum** `∇ = ∇_Σ^{Σ'}(H)` of DK §6 (Dasgupta–Kakde (2023)) and
+Appendix A (Dasgupta–Kakde (2023)) for `DKSData` with `Σ = S_∞ ∪ Sram`, `Σ' = T`
 (`Sram = S_ram(H/F)`, see `RitterWeissProp`). Under `DKSData`, DK's conditions `(A1)`
-(`dk.txt L4508`, `Σ ∪ Σ' ⊇ S_ram`) and `(A2)` (`dk.txt L4582`, `Σ'` unramified) hold. Writing
+(Dasgupta–Kakde (2023), `Σ ∪ Σ' ⊇ S_ram`) and `(A2)` (Dasgupta–Kakde (2023), `Σ'` unramified) hold. Writing
 `R = ℤ_ℓ[G]⁻` (`ellMinusGroupRing F H ℓ`): -/
 structure RitterWeissDatum (ℓ : ℕ) [Fact ℓ.Prime] (F H : Type) [Field F] [NumberField F]
     [NumberField.IsTotallyReal F] [Field H] [NumberField H] [NumberField.IsCMField H]
     [Algebra F H] [IsAbelianGalois F H] (D : DKSData ℓ F H)
     (Sram : Finset (HeightOneSpectrum (𝓞 F))) where
-  /-- The carrier of `∇_Σ^{Σ'}(H)` (DK App. A.1, `dk.txt L4264–4519`). -/
+  /-- The carrier of `∇_Σ^{Σ'}(H)` (DK App. A.1). -/
   Nabla : Type
   [instAddCommGroup : AddCommGroup Nabla]
   [instModule : Module (MonoidAlgebra ℤ (H ≃ₐ[F] H)) Nabla]
-  /-- `∇` is a finitely generated `ℤ[G]`-module (cokernel of `V^θ → B^θ`, DK eq. (151),
-  `dk.txt L4659–4665`). -/
+  /-- `∇` is a finitely generated `ℤ[G]`-module (cokernel of `V^θ → B^θ`, DK eq. (151)). -/
   finite : Module.Finite (MonoidAlgebra ℤ (H ≃ₐ[F] H)) Nabla
-  /-- `(P1)`: the inclusion `Cl_Σ^T(H) → ∇` (DK eq. (77), `dk.txt L2098–2101`). -/
+  /-- `(P1)`: the inclusion `Cl_Σ^T(H) → ∇` (DK eq. (77)). -/
   incl : rayClassSModule F H Sram D.T →ₗ[MonoidAlgebra ℤ (H ≃ₐ[F] H)] Nabla
-  /-- `(P1)`: the projection `∇ → X_{H,Σ}` (DK eq. (77), `dk.txt L2098–2101`). -/
+  /-- `(P1)`: the projection `∇ → X_{H,Σ}` (DK eq. (77)). -/
   proj : Nabla →ₗ[MonoidAlgebra ℤ (H ≃ₐ[F] H)] degreeZeroPlacesModule F H Finset.univ Sram
   incl_injective : Function.Injective incl
   proj_surjective : Function.Surjective proj
   exact : Function.Exact incl proj
   /-- `(P4)`: a quadratic presentation of `∇_ℓ⁻ = R ⊗_{ℤ[G]} ∇` over `R = ℤ_ℓ[G]⁻` (DK
-  `dk.txt L2137–2138`; Lemma A.5 `L4667–4673`, Remark A.7 `L4688–4690`). -/
+  Dasgupta–Kakde (2023); Lemma A.5 `L4667–4673`, Remark A.7 `L4688–4690`). -/
   presentation : QuadraticPresentation (ellMinusGroupRing F H ℓ)
     (ellMinusGroupRing F H ℓ ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] Nabla)
-  /-- `(P3)`: the transpose of `presentation` with respect to `# : σ ↦ σ⁻¹` (DK eqs. (80)–(81),
-  `dk.txt L2165–2177`) is isomorphic to `Sel_Σ^T(H)_ℓ⁻` (DK `L2131–2135`; Lemma A.8
+  /-- `(P3)`: the transpose of `presentation` with respect to `# : σ ↦ σ⁻¹` (DK eqs. (80)–(81)) is isomorphic to `Sel_Σ^T(H)_ℓ⁻` (DK `L2131–2135`; Lemma A.8
   `L4709–4714`). With Lemma 6.1 (`L2183–2188`) this gives DK Cor. 6.2 (`L2192–2197`). -/
   transposeEquiv :
     PresentationTranspose
         (minusGroupRingInvolution ℤ_[ℓ] (H ≃ₐ[F] H) (cmConjAut F H) (cmConjAut_mul_self F H))
         (Matrix.toLin' presentation.rel) ≃ₗ[ellMinusGroupRing F H ℓ]
       ellMinusGroupRing F H ℓ ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] SelmerModule F H Sram D.T
-  /-- `(P2)` in the form consumed by DK Thm 9.8 (`dk.txt L4005–4101`): the extension class of
+  /-- `(P2)` in the form consumed by DK Thm 9.8 (Dasgupta–Kakde (2023)): the extension class of
   `0 → Cl_Σ^T(H)_ℓ⁻ → ∇_ℓ⁻ → (X_{H,Σ})_ℓ⁻ → 0` is the tuple `(λ_v)_{v ∈ Σ}` of DK eq. (82)
   (Lemma 6.4 `L2307–2310` / Lemma A.9 `L4813–4816`) under the isomorphism (83)/(127)
   (`L2277–2289`, `L4049–4053`), made explicit via (84) (`L2293–2303`). Concretely, for every
@@ -212,7 +209,7 @@ structure RitterWeissDatum (ℓ : ℕ) [Fact ℓ.Prime] (F H : Type) [Field F] [
 attribute [instance] RitterWeissDatum.instAddCommGroup RitterWeissDatum.instModule
 
 /-- **`T-RW` output**: every `DKSData` (with `Sram = S_ram(H/F)`) admits an odd Ritter–Weiss
-datum (DK §6 `(P1)–(P4)`, `dk.txt L2098–2138`, constructed in App. A `L4253–4875`). -/
+datum (DK §6 `(P1)–(P4)`, constructed in App. A `L4253–4875`). -/
 def RitterWeissProp : Prop :=
   ∀ (ℓ : ℕ) [Fact ℓ.Prime]
     (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]

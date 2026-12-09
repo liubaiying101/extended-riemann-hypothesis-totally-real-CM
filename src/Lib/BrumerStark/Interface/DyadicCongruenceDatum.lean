@@ -9,8 +9,7 @@ Defines the dyadic Eisenstein-congruence datum `DyadicCongruenceDatum`, the atta
 representation datum `DyadicGaloisRepDatum`, and their existential proposition `DyadicGaloisRepProp`
 (following Dasgupta–Kakde–Silliman–Wang).
 
-This file contains only definitions, two structures, `Prop` statements, and one short implication,
-and does not import `Lib.Unformalized`.
+This file contains only definitions, two structures, `Prop` statements, and one short implication.
 
 ## The congruence datum `DyadicCongruenceDatum`
 

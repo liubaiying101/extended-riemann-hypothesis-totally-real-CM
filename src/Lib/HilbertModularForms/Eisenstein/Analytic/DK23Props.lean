@@ -49,7 +49,7 @@ theorem rayCharLValueST_eq_smoothedLValueT (F H : Type) [Field F] [NumberField F
   · congr 1; refine Finset.prod_congr rfl fun v _ ↦ ?_; rw [hχ_eq]
   · refine Finset.prod_congr rfl fun v _ ↦ ?_; rw [hχ_eq, mul_comm]
 
-/-- Discharges frozen Wave 0 seam `S-#2` (`EisensteinConstTermProp`). -/
+/-- Discharges `EisensteinConstTermProp`. -/
 theorem eisensteinConstTerm : EisensteinConstTermProp where
   hasEisenstein := fun F _ _ _ P k hk 𝔫₁ 𝔫₂ χ₁ χ₂ hsgn hnotex ↦
     hasEisenstein_all (F := F) P k hk 𝔫₁ 𝔫₂ χ₁ χ₂ hsgn hnotex

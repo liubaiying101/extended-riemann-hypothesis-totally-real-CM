@@ -24,7 +24,6 @@ Derives four propositions of `Lib.BrumerStark.Statement.OddTarget` from the resu
 * `lValueBridge : LValueBridgeProp` (Dasgupta–Kakde (2023), §1) from
   `isStickelbergerSharp_iff_isStickelbergerSharpT_singleton`.
 
-This file does not import `Lib.Unformalized`.
 -/
 
 @[expose] public section
@@ -55,7 +54,7 @@ theorem isUnit_two_padicInt {ℓ : ℕ} [Fact ℓ.Prime] (hℓ_odd : ℓ ≠ 2) 
 
 end CoreSelGlue
 
-/-- **`T-SEL` output** (DK Lemma 3.1, `dk.txt L894–928`): the surjection
+/-- **`T-SEL` output** (DK Lemma 3.1): the surjection
 `ℤ_ℓ[G]⁻ ⊗ Sel_Σ^T(H) ↠ ℤ_ℓ[G]⁻ ⊗ Cl^T(H)^∨` and the induced Fitting-ideal inclusion. -/
 theorem selmerToRayDual : SelmerToRayDualProp := by
   intro ℓ _ F H _ _ _ _ _ _ _ _ D Sram _
@@ -63,7 +62,7 @@ theorem selmerToRayDual : SelmerToRayDualProp := by
     (CoreSelGlue.isUnit_two_padicInt D.hℓ_odd)
   exact ⟨⟨_, hsurj⟩, fun _ hx ↦ memFittingIdealZero_of_surjective hsurj hx⟩
 
-/-- **`T-CORE` output** (Euler-factor depletion, DK §1 `dk.txt L124–134`):
+/-- **`T-CORE` output** (Euler-factor depletion, DK §1 Dasgupta–Kakde (2023)):
 `Θ_{S,T}^# = Θ_{Σ,T}^# ∏_{v ∈ S \ Σ} (1 - σ_v)` with `σ_v = arithFrob F H v`. -/
 theorem eulerFactorDepletion : EulerFactorDepletionProp := by
   intro F H _ _ _ _ _ _ S Sig T hSig hunr Θ_S Θ_Sig hΘ_S hΘ_Sig
@@ -78,13 +77,13 @@ theorem eulerFactorDepletion : EulerFactorDepletionProp := by
   · convert stickelbergerSharpT_eq_mul_eulerDepletionFactor hSig hunr hΘ_Sig hΘ_S using 2
     rfl
 
-/-- **`T-CORE` bridge** (DK §1, `dk.txt L145–150`): a Deligne–Ribet prime unramified in `H`
+/-- **`T-CORE` bridge** (DK §1): a Deligne–Ribet prime unramified in `H`
 gives Condition (1) for `T = {q}`. -/
 theorem condOneOfDeligneRibet : CondOneOfDeligneRibetProp := by
   intro F H _ _ _ _ _ q hq_unr hq_DR
   exact isSmoothPrime_of_isDeligneRibetPrime q hq_unr hq_DR
 
-/-- **`T-CORE` bridge** (DK §1, `dk.txt L121–134`): `IsStickelbergerSharp F H S q` implies
+/-- **`T-CORE` bridge** (DK §1): `IsStickelbergerSharp F H S q` implies
 `IsStickelbergerSharpT F H S {q}` when `S ⊇ S_ram` and `q ∉ S`. -/
 theorem lValueBridge : LValueBridgeProp := by
   intro F H _ _ _ _ _ _ _ S hS_ram q hqS Θ_sharp

@@ -14,7 +14,7 @@ import Mathlib.Tactic.Lemma
 # Eisenstein Ideal `I = ker(φ|_𝕋_𝔐)` and Trace Congruence (DK §9.2–§9.3, eq. (117))
 
 Defines the Eisenstein ideals `I_tilde = ker(E.φ)` in `𝕋̃_𝔐` and `I_sub = I_tilde ∩ 𝕋_𝔐` in
-`𝕋_𝔐` (DK §9.3, `dk.txt L3753–3754`), and establishes:
+`𝕋_𝔐` (DK §9.3), and establishes:
 
 * `epsPow_sub_one_mem_span_pow`: `ε_cyc^{k-1}(σ) ≡ 1 (mod ℓ^m)` from `E.k_cong`;
 * `exists_pow_ell_mem_I_sub`: some power `ℓ^M` lies in `I_sub` (since `E.x * Θ^#` is a
@@ -22,9 +22,9 @@ Defines the Eisenstein ideals `I_tilde = ker(E.φ)` in `𝕋̃_𝔐` and `I_sub 
 * `exists_sub_mem_I_sub`: every `t ∈ 𝕋_𝔐` is congruent modulo `I_sub` to an element of `R_Ψ`
   (from `E.φ_Tsub`);
 * `trace_congr_I`: `Tr ρ(σ) ≡ ε_cyc^{k-1}(σ) + ψ(σ) (mod I_sub)` for all `σ ∈ Gal(New.Ω/F)`
-  (DK eq. (117), `dk.txt L3756–3760`);
+  (DK eq. (117));
 * `trace_det_tau_mod_maxIdeal`: for any `τ` restricting to `cmConjAut F H`, `Tr ρ(τ) ≡ 0` and
-  `det ρ(τ) ≡ -1` modulo `𝔪_{𝕋_𝔐}` (DK `dk.txt L3715–3724`).
+  `det ρ(τ) ≡ -1` modulo `𝔪_{𝕋_𝔐}` (DK Dasgupta–Kakde (2023)).
 -/
 
 @[expose] public section
@@ -47,11 +47,11 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   {G' : Subgroup (H ≃ₐ[F] H)} {χ : G' →* Oˣ} {θ : chiComponent O (H ≃ₐ[F] H) G' χ} {m : ℕ}
   (E : EisensteinCongruenceDatum ℓ F H D Sram O G' χ θ m)
 
-/-- The Eisenstein ideal `Ĩ = ker(φ : 𝕋̃_𝔐 → W)` (DK §9.3, `dk.txt L3753`). -/
+/-- The Eisenstein ideal `Ĩ = ker(φ : 𝕋̃_𝔐 → W)` (DK §9.3). -/
 def I_tilde : Ideal E.Ttilde :=
   RingHom.ker E.φ.toRingHom
 
-/-- The restricted Eisenstein ideal `I = Ĩ ∩ 𝕋_𝔐 = ker(φ|_{𝕋_𝔐})` (DK §9.3, `dk.txt L3753–3754`). -/
+/-- The restricted Eisenstein ideal `I = Ĩ ∩ 𝕋_𝔐 = ker(φ|_{𝕋_𝔐})` (DK §9.3). -/
 def I_sub : Ideal E.Tsub :=
   (I_tilde E).comap E.Tsub.val.toRingHom
 
@@ -74,7 +74,7 @@ lemma ofTsubHom_padicIntToTsub [Algebra F New.Ω] (G : OrdinaryHilbertGaloisRepD
   rw [← IsScalarTower.algebraMap_apply O _ E.Ttilde]
 
 /-- Every element of `𝕋_𝔐` is congruent modulo `I_sub` to an element of `R_Ψ`
-(from `E.φ_Tsub`, DK `dk.txt L3952–3954`). -/
+(from `E.φ_Tsub`, DK Dasgupta–Kakde (2023)). -/
 theorem exists_sub_mem_I_sub (t : E.Tsub) :
     ∃ r : trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ,
       t - algebraMap (trivialZeroFreeChiComponent O (H ≃ₐ[F] H) G' χ θ) E.Tsub r ∈ I_sub E := by
@@ -120,7 +120,7 @@ private lemma cyclotomicChar_pow_sub_one_mem_span {ℓ : ℕ} [Fact ℓ.Prime]
     rw [hval, hv_c, Units.val_one, sub_self]
 
 /-- Since `(ℓ - 1) * ℓ^m ∣ E.k - 1`, `ε_cyc^{k-1}(σ) ≡ 1 (mod ℓ^m)` in `ℤ_[ℓ]` for every
-`σ ∈ Gal(New.Ω/F)` (DK §9.3, `dk.txt L3805–3807`). -/
+`σ ∈ Gal(New.Ω/F)` (DK §9.3). -/
 theorem epsPow_sub_one_mem_span_pow [Algebra F New.Ω] (σ : Gal(New.Ω/F)) :
     (epsPow E σ : ℤ_[ℓ]) - 1 ∈ Ideal.span {(ℓ : ℤ_[ℓ]) ^ m} := by
   change (New.cyclotomicChar (Γ := Gal(New.Ω/F)) New.Ω ℓ σ : ℤ_[ℓ]) ^ (E.k - 1) - 1 ∈
@@ -171,7 +171,7 @@ private lemma restrictNormalHom_eq_galFrob_of_isFrob
     rw [hsmul]; simp [map_sub, map_pow]] at hlt
   exact (hu _).mp hlt
 
-/-- **DK eq. (117)** (`dk.txt L3756–3760`): for every `σ ∈ Gal(New.Ω/F)`, `Tr(ρProd σ)` lies in
+/-- **DK eq. (117)** (Dasgupta–Kakde (2023)): for every `σ ∈ Gal(New.Ω/F)`, `Tr(ρProd σ)` lies in
 `𝕋_𝔐` and satisfies `Tr(ρProd σ) ≡ ε_cyc^{k-1}(σ) + ψ(σ) (mod I_sub)`. -/
 theorem trace_congr_I [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]
     [Algebra F New.Ω] [Algebra H New.Ω] [IsScalarTower F H New.Ω]
@@ -328,7 +328,7 @@ theorem trace_congr_I [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite �
   have hcomb := Ideal.add_mem (I_sub E) (Ideal.add_mem (I_sub E) ht_sub_Tv hTv_congr) heps_sub
   rw [hpsi_eq]; convert hcomb using 1; ring
 
-/-- **DK §9.2 (`dk.txt L3715–3724`)**: for any `τ ∈ Gal(New.Ω/F)` restricting to `cmConjAut F H`,
+/-- **DK §9.2 (Dasgupta–Kakde (2023))**: for any `τ ∈ Gal(New.Ω/F)` restricting to `cmConjAut F H`,
 the trace and determinant of `ρProd τ` lie in `𝕋_𝔐` with residues `0` and `-1` modulo
 `IsLocalRing.maximalIdeal E.Tsub` (so `charpoly (ρProd τ) ≡ (X - 1)(X + 1) mod 𝔪_{𝕋_𝔐}`). -/
 theorem trace_det_tau_mod_maxIdeal [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]

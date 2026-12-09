@@ -26,7 +26,7 @@ Module.length O (New.Selmer.shaOdd 2 E O e ν) ≤
 for every CM number field `E` with `[New.CMFieldWithRoot5040 E]`, every `e ≥ 1`, every `ν`, and
 every `[New.PadicIntegerRing O 2]` (`length_shaOdd_dyadic_le_of_dyadicTarget`).
 
-The proof of `length_shaOdd_dyadic_le_of_dyadicTarget` does not use `Lib.Unformalized`;
+The proof of `length_shaOdd_dyadic_le_of_dyadicTarget` is unconditional modulo `DyadicTarget`;
 `length_shaOdd_dyadic_le` instantiates it unconditionally via
 `Lib.BrumerStark.brumerStark_unconditional.2` (`Lib.BrumerStark.Assembly.Unconditional`).
 

@@ -57,8 +57,7 @@ private theorem isUnit_natCast_padicInt_of_coprime {n : ℕ} (hcop : Nat.Coprime
   have hℓn : ℓ ∣ n := (ZMod.natCast_eq_zero_iff n ℓ).mp hval
   exact (Fact.out : ℓ.Prime).not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hℓn dvd_rfl)
 
-/-- **DK §4 reassembly over `O[G]⁻`** (eqs. (49), (55)–(56), `bs-refs/dk.txt` L1432–1434,
-L1612–1635): assuming `FittingInclusionProp`, for any finite `ℤ_[ℓ]`-DVR `O` with enough
+/-- **DK §4 reassembly over `O[G]⁻`** (eqs. (49), (55)–(56)): assuming `FittingInclusionProp`, for any finite `ℤ_[ℓ]`-DVR `O` with enough
 `exponent G`-th roots of unity, `Fitt_{O[G]⁻}(O[G]⁻ ⊗ Sel_{Sram}^T(H)) = (Θ_{Sram,T}^#)`. -/
 theorem minusGroupRing_fittingIdeal_eq
     (hfit : FittingInclusionProp)

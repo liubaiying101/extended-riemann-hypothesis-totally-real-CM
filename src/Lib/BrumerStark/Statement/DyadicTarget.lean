@@ -11,7 +11,7 @@ Defines the dyadic (`ℓ = 2`) Brumer–Stark target statements and component pr
 Dasgupta–Kakde–Silliman–Wang, *The Brumer–Stark conjecture over `ℤ`* (`arXiv:2310.16399v1`).
 
 This file contains only definitions, one structure, and `Prop` statements (no proofs). It does not
-import `Lib.Unformalized`; the proof that `Lib.Unformalized.stickelberger_annihilates_classGroup_twoPrimary`
+depend on external axioms; the proof that the 2-primary Brumer–Stark annihilation theorem (Dasgupta–Kakde–Silliman–Wang 2023, Thm 1.1, eq. (3))
 implies `DyadicTarget` lives in `Lib.BrumerStark.Statement.Reductions`.
 
 ## Contents
@@ -40,7 +40,7 @@ implies `DyadicTarget` lives in `Lib.BrumerStark.Statement.Reductions`.
 * `Θ_sharp ∈ ℤ[G]` with `∑_σ Θ_sharp(σ) χ(σ) = L_{S,T}(χ, 0)` is `Θ_{S,T}^#`; the Stickelberger
   element acting covariantly on class groups and on `∇` is
   `Θ_{S,T} = ∑_σ Θ_sharp(σ) σ⁻¹ = groupRingInvolution ℤ G Θ_sharp`, as in
-  `Lib.Unformalized.stickelberger_annihilates_classGroup_twoPrimary`.
+  the 2-primary Brumer–Stark annihilation theorem (Dasgupta–Kakde–Silliman–Wang 2023, Thm 1.1, eq. (3)).
 * For `τ, c ∈ G`, the coefficient of `σ⁻¹` in `(1 - c)(τ - 1) Θ_{S,T}` is
   `Θ_sharp(σ τ) - Θ_sharp(σ) - Θ_sharp(σ τ c) + Θ_sharp(σ c)`.
 * Given `τ` with `v_2(κ(τ) - 1) = k₁`, the twisted character `ρ = χ^n κ^{-e}` is odd, so

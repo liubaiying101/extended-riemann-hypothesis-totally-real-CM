@@ -23,7 +23,7 @@ open scoped nonZeroDivisors NumberField
 
 namespace Lib.HilbertModularForms
 
-/-- DK23 Prop 8.7 (`dk.txt` L2883–2947, `Change 74`): constant terms of `W_1(ψ_{P_dep}, 1)`. -/
+/-- DK23 Prop 8.7 (Dasgupta–Kakde (2023), `Change 74`): constant terms of `W_1(ψ_{P_dep}, 1)`. -/
 theorem constTerm_analyticWk_eq_one (F : Type) [Field F] [NumberField F]
     [NumberField.IsTotallyReal F] (P : PolarizationData F) (𝔠 : (Ideal (𝓞 F))⁰)
     (T P_dep : Finset (HeightOneSpectrum (𝓞 F))) (ψ : NarrowRayClassGroup 𝔠 →* ℂˣ)
