@@ -109,7 +109,7 @@ private def tensorTopAddEquiv {O G : Type} [CommRing O] [CommGroup G] (χ : G �
     | tmul o m => rfl
     | add _ _ h₁ h₂ => simp [h₁, h₂]
 
-/-- **Dasgupta–Kakde Lemma 5.2** (`bs-refs/dk.txt` L1708–1718).
+/-- **Dasgupta–Kakde Lemma 5.2** (Dasgupta–Kakde (2023)).
 
 Proof sketch: write `N := Gal(H/E) ≤ Gal(H/K)` (`|N|` is a unit in `O` by `hcop`). On `Cl^T`,
 `rayClassNormTower K H E T ∘ rayClassExtTower K H E T = (·)^{|N|}` and

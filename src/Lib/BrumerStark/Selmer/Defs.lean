@@ -295,7 +295,7 @@ def selmerRep (S T : Finset (HeightOneSpectrum (𝓞 F))) :
         simp [mapSmoothUnit, mul_inv_rev])))))
 
 /-- **The Selmer module `Sel_S^T(H)`** as a `MonoidAlgebra ℤ (H ≃ₐ[F] H)`-module
-(Dasgupta–Kakde, *Ann. of Math.* **197** (2023), §3.1, eq. (29), `bs-refs/dk.txt` L874–890). -/
+(Dasgupta–Kakde, *Ann. of Math.* **197** (2023), §3.1, eq. (29)). -/
 abbrev SelmerModule (S T : Finset (HeightOneSpectrum (𝓞 F))) : Type :=
   (selmerRep F H S T).asModule
 

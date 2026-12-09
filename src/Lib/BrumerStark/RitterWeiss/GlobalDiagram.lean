@@ -76,7 +76,7 @@ def smoothSIdelesToIdeleClass (S T : Finset (HeightOneSpectrum (𝓞 F))) :
     idelesToIdeleClass F H
 
 /-- An auxiliary finite set of finite primes `S'` of `F` satisfying the four hypotheses of
-DK Appendix A, §A.1 (`bs-refs/dk.txt` L4267–4277) for `(S, T)`. -/
+DK Appendix A, §A.1 (Dasgupta–Kakde (2023)) for `(S, T)`. -/
 structure AuxiliaryPrimeSet (S T : Finset (HeightOneSpectrum (𝓞 F))) where
   S' : Finset (HeightOneSpectrum (𝓞 F))
   subset : S ⊆ S'

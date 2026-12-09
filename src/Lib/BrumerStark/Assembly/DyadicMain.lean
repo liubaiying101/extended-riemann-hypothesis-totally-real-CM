@@ -13,8 +13,6 @@ component hypotheses taken as explicit arguments:
   `IndistinguishableRibetProp`, `DyadicGaloisRepProp`, and `CondOneOfDeligneRibetProp`
   (shared with `Lib.BrumerStark.Assembly.OddPrimeMain`).
 
-This file does not import `Lib.Unformalized`.
-
 ## Main results
 
 * `dyadicTarget_of_trackProps : … → DyadicTarget`.

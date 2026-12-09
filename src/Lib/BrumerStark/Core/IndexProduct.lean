@@ -102,7 +102,7 @@ theorem subgroupCharSum_zpowers_eq_one_add {c : G} (hc : c * c = 1) (hc_ne : c �
     · simp [hmem, hg1, hgc]
 
 /-- Canonical `O`-algebra isomorphism `minusGroupRing O G c ≃ₐ[O] minusCharGroupRing O G c`
-(Dasgupta–Kakde Lemma 2.2 specialized to `I = ⟨c⟩`, `bs-refs/dk.txt` §2.2). -/
+(Dasgupta–Kakde Lemma 2.2 specialized to `I = ⟨c⟩`). -/
 def minusGroupRingEquivMinusCharGroupRing [Finite G]
     [HasEnoughRootsOfUnity O (Monoid.exponent G)]
     {c : G} (hc : c * c = 1) (hc_ne : c ≠ 1) (h2 : (2 : O) ≠ 0) :
@@ -139,7 +139,7 @@ theorem minusGroupRingEquivMinusCharGroupRing_mk [Finite G]
 
 /-! ### Dasgupta–Kakde Lemmas 2.4–2.5 for `minusGroupRing O G c` -/
 
-/-- **Dasgupta–Kakde Lemma 2.5 for `minusGroupRing O G c`** (`bs-refs/dk.txt` L803–821):
+/-- **Dasgupta–Kakde Lemma 2.5 for `minusGroupRing O G c`** (Dasgupta–Kakde (2023)):
 for any non-zerodivisor `x ∈ minusGroupRing O G c`, the index of `(x)` equals the index of the
 product of odd character evaluations `∏_{ψ odd} ψ(x)` in `O`. -/
 theorem minusGroupRing_card_quotient_span [Finite G]
@@ -172,8 +172,7 @@ theorem minusGroupRing_card_quotient_span [Finite G]
   rw [Nat.card_congr hq.toEquiv]
   exact Set.charGroupRing.card_quotient_span hG hex
 
-/-- **Dasgupta–Kakde Lemmas 2.4–2.5 combined for `minusGroupRing O G c`** (`bs-refs/dk.txt`
-L754–821): over a PID `O` in which `#G ≠ 0` and `O / (#G)` is finite, any quadratically presented
+/-- **Dasgupta–Kakde Lemmas 2.4–2.5 combined for `minusGroupRing O G c`** (Dasgupta–Kakde (2023)): over a PID `O` in which `#G ≠ 0` and `O / (#G)` is finite, any quadratically presented
 `minusGroupRing O G c`-module `N` with `Fitt₀(N) = (x)` (`x` regular) has order
 `Nat.card N = Nat.card (O / (∏_{ψ odd} ψ(x)))`.
 
@@ -241,7 +240,7 @@ theorem minusGroupRing_card_module_of_fittingIdeal_eq_span [IsPrincipalIdealRing
 
 /-! ### Elementary index–unit criterion (DK §2.3) -/
 
-/-- **Elementary equality-from-index criterion** (Dasgupta–Kakde §2.3, `bs-refs/dk.txt` L824–840):
+/-- **Elementary equality-from-index criterion** (Dasgupta–Kakde §2.3):
 over a PID `O` with `#G ≠ 0` and finite `O ⧸ (#G)`, let `N` be a quadratically presented
 `R_Ψ`-module with `Fitt₀(N) = (u * θ)` where `θ ∈ R_Ψ⁰` has finite quotient `R_Ψ ⧸ (θ)`. If
 `Nat.card N = Nat.card (O ⧸ (∏_{ψ ∈ Ψ} θ(ψ)))`, then `u` is a unit in `R_Ψ` and

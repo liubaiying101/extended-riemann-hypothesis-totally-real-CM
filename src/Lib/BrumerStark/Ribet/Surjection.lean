@@ -35,7 +35,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   [Algebra F New.Ω] [Algebra H New.Ω] [IsScalarTower F H New.Ω]
   {G : OrdinaryHilbertGaloisRepDatum E}
 
-/-- **Dasgupta–Kakde Theorem 9.8** (`dk.txt L4005–4101`): combining `exists_alpha`, `exists_gamma`,
+/-- **Dasgupta–Kakde Theorem 9.8** (Dasgupta–Kakde (2023)): combining `exists_alpha`, `exists_gamma`,
 and `RW.extensionClass` yields a surjective `R_Ψ`-linear map `R_Ψ^# ⊗_{ℤ_ℓ[G]⁻} ∇_ℓ⁻ ↠ B^p`. -/
 theorem exists_surj_nabla_to_Bp
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)

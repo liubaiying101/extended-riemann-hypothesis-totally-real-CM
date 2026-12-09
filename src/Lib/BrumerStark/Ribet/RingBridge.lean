@@ -143,7 +143,7 @@ def minusToRΨ (hℓ_odd : ℓ ≠ 2) (hG'_index : ∃ k : ℕ, G'.index = ℓ ^
   (Ideal.Quotient.mk (annihilatorIdeal θ)).comp (minusToChi hℓ_odd hG'_index χ hχ_odd)
 
 /-- The `#`-twisted ring homomorphism `ℤ_ℓ[G]⁻ → R_Ψ` sending `[g] ↦ ψ(g)⁻¹`
-(DK §9.4, `dk.txt L3885–3890`). -/
+(DK §9.4). -/
 def minusToRΨSharp (hℓ_odd : ℓ ≠ 2) (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
     (χ : G' →* Oˣ) (hχ_odd : ∀ g : G', (g : H ≃ₐ[F] H) = cmConjAut F H → χ g = -1)
     (θ : chiComponent O (H ≃ₐ[F] H) G' χ) :

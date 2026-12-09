@@ -29,8 +29,7 @@ open scoped NumberField MonoidAlgebra AlgebraMonoidAlgebra TensorProduct IsMulCo
 
 namespace Lib.BrumerStark.ClassNumber
 
-/-- **Artin formalism for `(∅, T)`-smoothed `L`-values at `0`** (DK Lemma 5.3, `bs-refs/dk.txt`
-L1725–1726, L1755–1759): for a tower `F ⊆ K ⊆ H` (`F, K` totally real, `H` CM, `H / F` abelian)
+/-- **Artin formalism for `(∅, T)`-smoothed `L`-values at `0`** (DK Lemma 5.3): for a tower `F ⊆ K ⊆ H` (`F, K` totally real, `H` CM, `H / F` abelian)
 and `T` unramified in `H / F`, for every character `ρ : Gal(H/K) →* ℂˣ`,
 `L_{∅, T_K}(H/K, ρ, 0) = ∏_{ψ|_{Gal(H/K)} = ρ} L_{∅, T}(H/F, ψ, 0)`. -/
 theorem artinFormalism_smoothedLValueT_empty

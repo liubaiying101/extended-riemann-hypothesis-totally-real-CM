@@ -363,7 +363,7 @@ theorem exists_qExp_eigenform_of_heckeAlgHom
     exact ⟨d, hd_mem, sub_eq_zero.mp hdiff0 ▸ hcℂ_ne, fun v ↦ (sub_eq_zero.mp hdiff0) ▸ hcℂ_eig v⟩
 
 /-- **Eigenform lifting** matching `HilbertNewformProp.exists_eigenform_of_heckeAlgHom` in frozen
-Wave 0 seam `S-#5` (`Interface/HilbertNewforms.lean`). -/
+`Interface/HilbertNewforms.lean`. -/
 theorem exists_eigenform_of_heckeAlgHom
     (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     (P : PolarizationData F) (k : ℤ) (hk : 2 ≤ k) (𝔫 : (Ideal (𝓞 F))⁰)

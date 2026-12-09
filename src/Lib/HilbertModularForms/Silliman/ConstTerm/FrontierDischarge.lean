@@ -138,7 +138,7 @@ section Discharge
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
 
 /-- Assembles `S7DirectRouteCppFrontier` generically from `S7OLevelBoundaryData` and
-`S7OLevelAnalyticFrameInput` (parameterized cleanly on `D`, Design 2 ready). -/
+`S7OLevelAnalyticFrameInput` (parameterized cleanly on `D`). -/
 def s7DirectRouteCppFrontier_of_oLevel {p : ℕ} [Fact p.Prime] {P : PolarizationData F}
     {𝔫 : (Ideal (𝓞 F))⁰} (hg : 2 ≤ Module.finrank ℚ F) (hLat : IntegralLatticeFullProp)
     (T : S7AutCTransportInput p F P 𝔫) (hsqf : PrimeToPSquarefreeProp F p 𝔫)

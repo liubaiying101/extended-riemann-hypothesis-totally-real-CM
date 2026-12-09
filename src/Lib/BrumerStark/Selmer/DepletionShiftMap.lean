@@ -41,7 +41,7 @@ lemma divisorFunctionals_anti_left {S₀ S : Finset (HeightOneSpectrum (𝓞 F))
   · exact Or.inr ⟨v, hS hv, hlo⟩
 
 /-- Canonical `ℤ[G]`-linear surjection `Sel_S^T(H) ↠ Sel_{S₀}^T(H)` for `S₀ ⊆ S`
-(DK Lemma 4.3, `bs-refs/dk.txt` L1595–1605). -/
+(DK Lemma 4.3). -/
 def selmerDepletionMap {S₀ S : Finset (HeightOneSpectrum (𝓞 F))} (hS : S₀ ⊆ S)
     (T : Finset (HeightOneSpectrum (𝓞 F))) :
     SelmerModule F H S T →ₗ[MonoidAlgebra ℤ (H ≃ₐ[F] H)] SelmerModule F H S₀ T := by
@@ -90,7 +90,7 @@ lemma smoothUnits_anti {T₀ T : Finset (HeightOneSpectrum (𝓞 F))} (hT : T₀
   refine ⟨Ideal.congruenceSubgroup_antitone hdvd hx.1, fun _ hw ↦ by simp [smoothingModulusT] at hw⟩
 
 /-- Canonical `ℤ[G]`-linear map `Sel_S^{T₀}(H) → Sel_S^T(H)` for `T₀ ⊆ T`, induced by restricting
-functionals from `H_{T₀}^×` to `H_T^×` (DK Lemma 4.3, `bs-refs/dk.txt` L1571–1578). -/
+functionals from `H_{T₀}^×` to `H_T^×` (DK Lemma 4.3). -/
 def selmerSmoothingMap (S : Finset (HeightOneSpectrum (𝓞 F)))
     {T₀ T : Finset (HeightOneSpectrum (𝓞 F))} (hT : T₀ ⊆ T) :
     SelmerModule F H S T₀ →ₗ[MonoidAlgebra ℤ (H ≃ₐ[F] H)] SelmerModule F H S T := by

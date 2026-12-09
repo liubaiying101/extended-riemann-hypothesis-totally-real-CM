@@ -21,7 +21,7 @@ product and newform implementations.
 
 namespace Lib.HilbertModularForms
 
-/-- Full discharge of frozen Wave 0 seam `S-#5` (`HilbertNewformProp`). -/
+/-- Full discharge of `HilbertNewformProp`. -/
 theorem hilbertNewform : HilbertNewformProp where
   petersson := exists_peterssonData
   strongMultiplicityOne := strongMultiplicityOne

@@ -53,7 +53,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   {E : EisensteinCongruenceDatum ℓ F H D Sram O G' χ θ m}
   [Algebra F New.Ω] [Algebra H New.Ω] [IsScalarTower F H New.Ω]
 
-/-- The bundled global/local basis data of DK §9.1–§9.2 (`dk.txt L3659–3683`, `L3722–3749`):
+/-- The bundled global/local basis data of DK §9.1–§9.2 (Dasgupta–Kakde (2023), `L3722–3749`):
 an element `τ ∈ Gal(New.Ω/F)` restricting to `cmConjAut F H`, Hensel eigenvalues
 `λ₁, λ₂ ∈ 𝕋_𝔐`, a global basis `Q ∈ GL₂(K)` diagonalizing `ρProd(τ)`, and local change-of-basis
 matrices `M_loc v hv ∈ GL₂(K)` for every `v ∣ ℓ` whose `(0, 0)` and `(1, 0)` entries are units
@@ -96,23 +96,23 @@ lemma ρDiag_apply (σ : Gal(New.Ω/F)) :
         (W.Q : Matrix (Fin 2) (Fin 2) (TotalFrac G))) := by
   simp [ρDiag, mul_assoc]
 
-/-- The `(0, 0)` matrix entry `a(σ)` of `ρDiag(σ)` (DK `dk.txt L3730`). -/
+/-- The `(0, 0)` matrix entry `a(σ)` of `ρDiag(σ)` (DK Dasgupta–Kakde (2023)). -/
 def a (σ : Gal(New.Ω/F)) : TotalFrac G :=
   (W.ρDiag σ : Matrix (Fin 2) (Fin 2) (TotalFrac G)) 0 0
 
-/-- The `(0, 1)` matrix entry `b(σ)` of `ρDiag(σ)` (DK `dk.txt L3730`). -/
+/-- The `(0, 1)` matrix entry `b(σ)` of `ρDiag(σ)` (DK Dasgupta–Kakde (2023)). -/
 def b (σ : Gal(New.Ω/F)) : TotalFrac G :=
   (W.ρDiag σ : Matrix (Fin 2) (Fin 2) (TotalFrac G)) 0 1
 
-/-- The `(1, 0)` matrix entry `c(σ)` of `ρDiag(σ)` (DK `dk.txt L3730`). -/
+/-- The `(1, 0)` matrix entry `c(σ)` of `ρDiag(σ)` (DK Dasgupta–Kakde (2023)). -/
 def c (σ : Gal(New.Ω/F)) : TotalFrac G :=
   (W.ρDiag σ : Matrix (Fin 2) (Fin 2) (TotalFrac G)) 1 0
 
-/-- The `(1, 1)` matrix entry `d(σ)` of `ρDiag(σ)` (DK `dk.txt L3730`). -/
+/-- The `(1, 1)` matrix entry `d(σ)` of `ρDiag(σ)` (DK Dasgupta–Kakde (2023)). -/
 def d (σ : Gal(New.Ω/F)) : TotalFrac G :=
   (W.ρDiag σ : Matrix (Fin 2) (Fin 2) (TotalFrac G)) 1 1
 
-/-- The quotient `A_v / C_v ∈ Kˣ` for a prime `v ∣ ℓ` (DK (116), `dk.txt L3744–3748`). -/
+/-- The quotient `A_v / C_v ∈ Kˣ` for a prime `v ∣ ℓ` (DK (116)). -/
 def A_over_C (v : HeightOneSpectrum (𝓞 F)) (hv : (ℓ : 𝓞 F) ∈ v.asIdeal) : TotalFrac G :=
   (W.M_loc v hv : Matrix (Fin 2) (Fin 2) (TotalFrac G)) 0 0 *
     (((W.C_isUnit v hv).unit⁻¹ : (TotalFrac G)ˣ) : TotalFrac G)
@@ -122,12 +122,12 @@ theorem A_over_C_isUnit (v : HeightOneSpectrum (𝓞 F)) (hv : (ℓ : 𝓞 F) �
     IsUnit (W.A_over_C v hv) :=
   (W.A_isUnit v hv).mul (Units.isUnit _)
 
-/-- Multiplicativity formula `b(σ σ') = a(σ) b(σ') + b(σ) d(σ')` (DK `dk.txt L3791`). -/
+/-- Multiplicativity formula `b(σ σ') = a(σ) b(σ') + b(σ) d(σ')` (DK Dasgupta–Kakde (2023)). -/
 theorem b_mul (σ σ' : Gal(New.Ω/F)) :
     W.b (σ * σ') = W.a σ * W.b σ' + W.b σ * W.d σ' := by
   simp only [a, b, d, map_mul, Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
 
-/-- `b(τ) = 0` since `ρDiag(τ)` is diagonal (DK `dk.txt L3944`). -/
+/-- `b(τ) = 0` since `ρDiag(τ)` is diagonal (DK Dasgupta–Kakde (2023)). -/
 theorem b_tau_eq_zero : W.b W.τ = 0 := by
   rw [b, W.ρDiag_apply, W.conj_τ]
   simp
@@ -212,7 +212,7 @@ private lemma not_finiteIndex_stabilizer_of_isIrreducibleOnOpenSubgroups
     exact isClosed_iUnion_of_finite fun q ↦ hclosed.preimage (continuous_const_mul q.1.out⁻¹)
   obtain ⟨g, hg, hnot⟩ := hirr Stab hopen v hv0; exact hnot _ (Submodule.mem_span_singleton.mp (hg v (Submodule.subset_span rfl))).choose_spec.symm
 
-/-- **Dasgupta–Kakde Proposition 9.3** (`dk.txt L3643–3657`): given chosen `ℓ`-ordinary bases
+/-- **Dasgupta–Kakde Proposition 9.3** (Dasgupta–Kakde (2023)): given chosen `ℓ`-ordinary bases
 `M f v hv` at `New.placeOver v` for all `f ∈ Mbar` and `v ∣ ℓ`, there exists `τ ∈ Gal(New.Ω/F)`
 restricting to `cmConjAut F H` such that no line `V_{v,f}` is stabilized by `ρ_f(τ)`. -/
 theorem exists_wrench_element (G : OrdinaryHilbertGaloisRepDatum E)
@@ -272,8 +272,7 @@ private lemma isUnit_sub_of_residues_eq {x y : E.Tsub} (hx : IsLocalRing.residue
   (IsLocalRing.residue_ne_zero_iff_isUnit _).mp fun h0 ↦ (IsLocalRing.residue_ne_zero_iff_isUnit (2 : E.Tsub)).mpr (isUnit_two_Tsub (E := E)) <| by
     let r := IsLocalRing.residue E.Tsub; change r (x - y) = 0 at h0; rw [r.map_sub, hx, hy, sub_neg_eq_add, ← r.map_one, ← r.map_add, one_add_one_eq_two] at h0; exact h0
 
-/-- Existence of the bundled `WrenchData E G` (DK Prop. 9.3 + Hensel diagonalization + eq. (111),
-`dk.txt L3643–3683`, `L3722–3749`). -/
+/-- Existence of the bundled `WrenchData E G` (DK Prop. 9.3 + Hensel diagonalization + eq. (111), `L3722–3749`). -/
 theorem exists_wrenchData [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
     (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
@@ -331,7 +330,7 @@ theorem exists_wrenchData [IsDomain O] [IsDiscreteValuationRing O] [Module.Finit
     M_loc_ordinary := fun v hv f ↦ by rw [show TotalFrac.evalGL f (Q * M_loc v hv) = M_ord f v hv by simp [M_loc, mul_inv_cancel_left]]; exact hM_ord f v hv,
     A_isUnit := fun v hv ↦ (TotalFrac.isUnit_iff _).mpr fun f ↦ (hAC v hv f).1, C_isUnit := fun v hv ↦ (TotalFrac.isUnit_iff _).mpr fun f ↦ (hAC v hv f).2 }⟩
 
-/-- **DK eqs. (118)–(120)** (`dk.txt L3762–3786`): in the Hensel-diagonalized basis `W`,
+/-- **DK eqs. (118)–(120)** (Dasgupta–Kakde (2023)): in the Hensel-diagonalized basis `W`,
 for every `σ ∈ Gal(New.Ω/F)`, the diagonal entries `a(σ)` and `d(σ)` lie in `𝕋_𝔐` and satisfy
 `a(σ) ≡ ε_cyc^{k-1}(σ) (mod I_sub)` and `d(σ) ≡ ψ(σ) (mod I_sub)`. -/
 theorem diag_mem_Tsub_and_congr_I [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]

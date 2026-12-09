@@ -288,7 +288,7 @@ private lemma quadraticallyPresented_selmer_smoothingShift_insert
     rw [P.fittingIdeal_eq, P₀.fittingIdeal_eq, hdetP, hdetv,
       Ideal.span_singleton_mul_span_singleton]⟩
 
-/-- **Dasgupta–Kakde Lemma 4.3 (smoothing shift, `bs-refs/dk.txt` L1552–1593):**
+/-- **Dasgupta–Kakde Lemma 4.3 (smoothing shift):**
 enlarging `T₀ ⊆ T` by primes unramified in `H / F` preserves `QuadraticallyPresented` over any
 flat `minusGroupRing A G c`-algebra `R` (with `Module.Flat ℤ A` and `IsUnit (2 : A)`) and
 multiplies `Fitt₀` by `∏_{v ∈ T \ T₀} (1 - N(v) σ_v)`. -/

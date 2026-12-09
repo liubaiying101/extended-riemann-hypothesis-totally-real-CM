@@ -39,7 +39,7 @@ section PresentationTheorems
 variable (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
 
 /-- Existence of a finite set `S' ⊇ S` disjoint from `T` such that `Cl_{S'}^T(H)` is trivial
-(DK §3.1, `bs-refs/dk.txt` L933–936). -/
+(DK §3.1). -/
 theorem exists_finset_subsingleton_rayClassGroupS (S T : Finset (HeightOneSpectrum (𝓞 F))) (hST : Disjoint S T) :
     ∃ S' : Finset (HeightOneSpectrum (𝓞 F)), S ⊆ S' ∧ Disjoint S' T ∧ Subsingleton (RayClassGroupS F H S' T) := by
   classical
@@ -50,7 +50,7 @@ theorem exists_finset_subsingleton_rayClassGroupS (S T : Finset (HeightOneSpectr
   { suffices htop : ∀ c : RayClassGroup 𝔪, c ∈ rayClassSubgroupS F H S' T from ⟨fun a b ↦ by obtain ⟨ca, rfl⟩ := QuotientGroup.mk_surjective a; obtain ⟨cb, rfl⟩ := QuotientGroup.mk_surjective b; exact (QuotientGroup.eq).mpr (Subgroup.mul_mem _ (Subgroup.inv_mem _ (htop ca)) (htop cb))⟩
     intro c; let P := (Ideal.finite_factors (hrep_ne c)).toFinset; let e (w : HeightOneSpectrum (𝓞 H)) := (Associates.mk w.asIdeal).count (Associates.mk (rep c : Ideal (𝓞 H))).factors; have hprod : ∏ w ∈ P, w.asIdeal ^ e w = (rep c : Ideal (𝓞 H)) := (Finset.prod_coe_sort P _).symm.trans (Ideal.prod_asIdeal_pow_count_eq (hrep_ne c) P fun _ hw ↦ Ideal.count_eq_zero_of_notMem_finite_factors (hrep_ne c) hw); let prodI : integralIdealsPrimeTo 𝔪 := ∏ w ∈ P.attach, (⟨w.1.asIdeal, hw_pt c w.1 w.2⟩ : integralIdealsPrimeTo 𝔪) ^ e w.1; have hrep_eq : rep c = prodI := (Subtype.ext <| by dsimp only [prodI]; rw [← hprod]; push_cast; exact (Finset.prod_attach P (fun w ↦ w.asIdeal ^ e w)).symm); rw [← hrep c, hrep_eq, map_prod]; refine Subgroup.prod_mem _ fun w _ ↦ ?_; rw [map_pow]; refine Subgroup.pow_mem _ ?_ _; exact Subgroup.subset_closure ⟨w.1, hw_pt c w.1 w.2, ⟨w.1.under (𝓞 F), Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨c, Finset.mem_univ _, Finset.mem_image_of_mem _ w.2⟩), ⟨rfl⟩⟩, rfl⟩ }
 
-/-- **Dasgupta–Kakde eq. (31) (`bs-refs/dk.txt` L932–951):**
+/-- **Dasgupta–Kakde eq. (31) (Dasgupta–Kakde (2023)):**
 whenever `S ⊆ S'`, `Disjoint S' T`, and `Cl_{S'}^T(H)` is trivial, `selmerToPresentation` is a
 `ℤ[G]`-linear isomorphism `Sel_S^T(H) ≃ Hom_ℤ(O_{H,S',T}^×, ℤ) / Y_{H, S' \ S}`. -/
 theorem selmerToPresentation_bijective (S S' T : Finset (HeightOneSpectrum (𝓞 F)))
@@ -143,7 +143,7 @@ private lemma descent_of_pres_middle_bijective [Normal F K] [IsAbelianGalois F H
 
 private lemma subsingleton_rayClassGroupS_of_subset {F H : Type} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H] {S₁ S₂ T : Finset (HeightOneSpectrum (𝓞 F))} (h12 : S₁ ⊆ S₂) (h1 : Subsingleton (RayClassGroupS F H S₁ T)) : Subsingleton (RayClassGroupS F H S₂ T) := by have hle : rayClassSubgroupS F H S₁ T ≤ rayClassSubgroupS F H S₂ T := (by rw [rayClassSubgroupS, Subgroup.closure_le]; rintro _ ⟨w, hw, ⟨v, hv, hlo⟩, rfl⟩; exact Subgroup.subset_closure ⟨w, hw, ⟨v, h12 hv, hlo⟩, rfl⟩); refine ⟨fun a b ↦ ?_⟩; obtain ⟨ca, rfl⟩ := QuotientGroup.mk_surjective a; obtain ⟨cb, rfl⟩ := QuotientGroup.mk_surjective b; exact (QuotientGroup.eq).mpr (hle ((QuotientGroup.eq).mp (Subsingleton.elim (QuotientGroup.mk ca) (QuotientGroup.mk cb))))
 
-/-- **Dasgupta–Kakde Lemma 4.2 (`bs-refs/dk.txt` L1488–1533):**
+/-- **Dasgupta–Kakde Lemma 4.2 (Dasgupta–Kakde (2023)):**
 subfield descent `R ⊗ Sel_S^T(H) ≃ R ⊗ Sel_S^T(K)` when `|Gal(H/K)|` is invertible in `R`
 (e.g. `K = H_χ`, `R = R_{Ψ_χ}`), `S ∪ T` contains all primes ramified in `H / F`, and
 `NoRootsOfUnityCongOne F H T`. -/
@@ -226,7 +226,7 @@ private lemma actPlace_stabilizer_self {F K H : Type} [Field F] [NumberField F] 
     (w : HeightOneSpectrum (𝓞 H)) (g : MulAction.stabilizer (H ≃ₐ[K] H) w.asIdeal) : actPlace (g.1.restrictScalars F) w = w :=
   HeightOneSpectrum.ext ((actPlace (g.1.restrictScalars F) w).isMaximal.eq_of_le w.isPrime.ne_top (by rw [asIdeal_actPlace, Ideal.map_le_iff_le_comap]; intro y hy; rw [Ideal.mem_comap, show (RingOfIntegers.mapRingEquiv (g.1.restrictScalars F).toRingEquiv).toRingHom y = g.1 • y from Subtype.ext rfl]; have hmem : g.1 • y ∈ g.1 • w.asIdeal := Ideal.smul_mem_pointwise_smul g.1 y w.asIdeal hy; rwa [MulAction.mem_stabilizer_iff.mp g.2] at hmem))
 
-/-- **Dasgupta–Kakde Lemma 5.4 (`bs-refs/dk.txt` L1845–1852):**
+/-- **Dasgupta–Kakde Lemma 5.4 (Dasgupta–Kakde (2023)):**
 subfield descent `R ⊗ Sel_S^T(H) ≃ R ⊗ Sel_S^T(K)` without requiring `|Gal(H/K)|` to be a unit
 in `R` (e.g. `K = H_ψ`, `R = O_ψ`), assuming `H / F` is unramified outside `S`, `Disjoint S T`,
 and `NoRootsOfUnityCongOne F H T`. -/

@@ -14,8 +14,7 @@ import Mathlib.Tactic.TypeStar
 /-!
 # Unramifiedness, Tame Ramification at `T`, and Admissibility of `L / H` (DK Prop. 9.4–9.5)
 
-Proves the global ramification properties of `κ` (Dasgupta–Kakde Propositions 9.4 and 9.5,
-`dk.txt L3813–3870`) and establishes admissibility of `smoothingModulusT F H D.T` for
+Proves the global ramification properties of `κ` (Dasgupta–Kakde Propositions 9.4 and 9.5) and establishes admissibility of `smoothingModulusT F H D.T` for
 `kappaField / H`:
 
 * `kappa_unramified_outside`: `κ` vanishes on inertia away from `D.T ∪ {v ∣ ℓ}` (DK Prop. 9.4);
@@ -70,7 +69,7 @@ private lemma groupRingSMul_one {M : Type} [AddCommGroup M]
   rw [show (MonoidAlgebra.single (1 : H ≃ₐ[F] H) (1 : ℤ) :
       MonoidAlgebra ℤ (H ≃ₐ[F] H)) = 1 from MonoidAlgebra.one_def.symm, map_one, one_smul]
 
-/-- **DK Proposition 9.4 (unramified outside `𝔫ℓ`)** (`dk.txt L3813–3823`):
+/-- **DK Proposition 9.4 (unramified outside `𝔫ℓ`)** (Dasgupta–Kakde (2023)):
 for `v ∉ D.T` with `(ℓ : 𝓞 F) ∉ v.asIdeal`, any place `A` over `v`, and `σ ∈ inertiaGroup A`,
 `κ(σ) = 0`. -/
 theorem kappa_unramified_outside
@@ -88,7 +87,7 @@ theorem kappa_unramified_outside
   rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   exact (show (⟨u • W.b σ, _⟩ : B_RΨ W hSram) = 0 from by ext; simp [hb]) ▸ (Brel W hSram).zero_mem
 
-/-- **DK Proposition 9.5 (unramified at `P'`)** (`dk.txt L3857–3858`):
+/-- **DK Proposition 9.5 (unramified at `P'`)** (Dasgupta–Kakde (2023)):
 for `v ∈ E.Pprime`, ANY place `A` over `v`, and `σ ∈ inertiaGroup A`, `κ(σ) = 0`. -/
 theorem kappa_unramified_Pprime
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
@@ -146,7 +145,7 @@ theorem kappa_unramified_Pprime
     ← kappa_mul hG'_coprime hG'_index hχ_odd hΘ_not_unit W hSram h h⁻¹,
     mul_inv_cancel, kappa_one]
 
-/-- **DK Proposition 9.5 (completely split at `Sram` over `H`)** (`dk.txt L3860–3870`, `L3916`):
+/-- **DK Proposition 9.5 (completely split at `Sram` over `H`)** (Dasgupta–Kakde (2023), `L3916`):
 for `v ∈ Sram`, any place `A` over `v`, and `σ ∈ decompGroup A` fixing `H`, `κ(σ) = 0`. -/
 theorem kappa_split_Sram
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
@@ -259,7 +258,7 @@ private lemma isPGroup_aut_kappaField :
 end Helpers
 
 /-- **Admissibility of `smoothingModulusT F H D.T` for `kappaField / H`**
-(DK Props. 9.4 & 9.5, `dk.txt L3818–3829`, `L3915–3917`): `kappaField / H` has `ℓ`-power degree,
+(DK Props. 9.4 & 9.5, `L3915–3917`): `kappaField / H` has `ℓ`-power degree,
 is unramified outside `T`, tamely ramified at `T` (so local conductor exponent `≤ 1`), and `H`
 is totally complex (no real places). -/
 theorem isAdmissibleModulus_kappaField
@@ -344,7 +343,7 @@ theorem isAdmissibleModulus_kappaField
     (Ideal.pow_le_pow_right hexp) hy
 
 /-- Since every prime `w` of `H` above `Sram` splits completely in `kappaField / H`,
-`rayClassArtinMap` kills the subgroup `rayClassSubgroupS F H Sram D.T` (DK `dk.txt L3916–3922`). -/
+`rayClassArtinMap` kills the subgroup `rayClassSubgroupS F H Sram D.T` (DK Dasgupta–Kakde (2023)). -/
 theorem rayClassArtinMap_kills_Sram
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
     (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)

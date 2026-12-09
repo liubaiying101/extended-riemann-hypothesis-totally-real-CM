@@ -310,8 +310,7 @@ private lemma exists_split_prime_not_one_mod_of_no_root
 
 end Helpers
 
-/-- **Unconditional Deligne–Ribet / Cassou-Noguès Stickelberger integrality** (DK eq. (2),
-`bs-refs/dk.txt` L151–153): for any totally real `F`, finite abelian extension `H / F`, finite
+/-- **Unconditional Deligne–Ribet / Cassou-Noguès Stickelberger integrality** (DK eq. (2)): for any totally real `F`, finite abelian extension `H / F`, finite
 sets `S, T` of finite primes of `F` with `S ⊇ S_ram(H/F)`, `Disjoint S T`, and
 `NoRootsOfUnityCongOne F H T`, there exists an integral Stickelberger element
 `Θ_sharp ∈ ℤ[Gal(H/F)]` satisfying `IsStickelbergerSharpT F H S T Θ_sharp`. -/

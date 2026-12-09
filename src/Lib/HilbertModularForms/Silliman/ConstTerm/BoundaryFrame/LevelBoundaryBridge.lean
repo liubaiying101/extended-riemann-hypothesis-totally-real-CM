@@ -288,7 +288,7 @@ section Design2Contract
 
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
 
-/-- **Unified Design 2 Norm-Model Contract (`g ≥ 2`, ZERO `CharZeroHodgeKeyProp`):**
+/-- **Unified Norm-Model Contract (`g ≥ 2`, ZERO `CharZeroHodgeKeyProp`):**
 bundles the exact plug-in outputs from Gap 1 (`FullCover`: `levelCover`, `Q`, `hπ_over`, `hodge`),
 Gaps 2–4 (`CuspMap`: multi-cusp `FormalCuspChartData`, `hsec_dia`, `cuspMap`, `hCharts`), and
 Gap 5 (`AnalyticFrame`: `S7OLevelAnalyticFrameInput`) on top of `Design2Setup P p 𝔫`. -/

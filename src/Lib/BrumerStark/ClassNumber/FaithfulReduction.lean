@@ -166,7 +166,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   [Field H] [NumberField H] [NumberField.IsCMField H]
   [Algebra F H] [IsAbelianGalois F H]
 
-/-- **DK §4 reduction to faithful `χ`** (Lemmas 4.2 & 4.3, `bs-refs/dk.txt` L1488–1610):
+/-- **DK §4 reduction to faithful `χ`** (Lemmas 4.2 & 4.3):
 assuming `FittingInclusionProp`, the Fitting-ideal equality `Fitt_R(R ⊗ Sel_{Sram}^T(H)) =
 (Θ_{Sram,T}^#)` holds for **every** odd character `χ : G' →* Oˣ` (without requiring `χ` to be
 faithful). -/

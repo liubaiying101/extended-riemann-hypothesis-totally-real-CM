@@ -22,9 +22,9 @@ proofs and the pillar bridge (`Assembly/Pillars.lean`) to prove:
   (Dasgupta–Kakde (2023), Thm 3.3, Fitting-ideal equality).
 * `oddTarget_of_pillars : SillimanPillar → GaloisPillar → OddTarget`
   (Dasgupta–Kakde (2023), Thm 1.3, eq. (6), matching
-  `Lib.Unformalized.stickelberger_mem_fittingIdeal`).
+  the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6))).
 
-This file does not import `Lib.Unformalized`; all theorems depend only on the standard Lean axioms
+Every theorem here depends strictly on Lean's standard axioms; all theorems depend only on the standard Lean axioms
 `{propext, Classical.choice, Quot.sound}`.
 -/
 
@@ -45,7 +45,7 @@ theorem oddKeystone_of_pillars (hSill : SillimanPillar) (hGal : GaloisPillar) :
   ClassNumber.inclusionImpliesEquality (fittingInclusion_of_pillars hSill hGal)
 
 /-- **Milestone B2 (`OddTarget` from the two Phase II pillars)**: the odd-prime strong
-Brumer–Stark theorem (`OddTarget`, matching `Lib.Unformalized.stickelberger_mem_fittingIdeal`)
+Brumer–Stark theorem (`OddTarget`, matching the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6)))
 follows unconditionally from `SillimanPillar` and `GaloisPillar`. -/
 theorem oddTarget_of_pillars (hSill : SillimanPillar) (hGal : GaloisPillar) : OddTarget :=
   oddTarget_of_trackProps

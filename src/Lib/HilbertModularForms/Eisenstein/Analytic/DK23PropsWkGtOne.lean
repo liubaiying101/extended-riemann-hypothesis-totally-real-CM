@@ -24,7 +24,7 @@ open scoped nonZeroDivisors NumberField
 
 namespace Lib.HilbertModularForms
 
-/-- DK23 Prop 8.6 (`dk.txt` L2835–2847, `Change 76`): constant terms of `W_k(ψ_{P_dep}, 1)` for
+/-- DK23 Prop 8.6 (Dasgupta–Kakde (2023), `Change 76`): constant terms of `W_k(ψ_{P_dep}, 1)` for
 odd `k > 1`. -/
 theorem constTerm_analyticWk_gt_one (F : Type) [Field F] [NumberField F]
     [NumberField.IsTotallyReal F] (P : PolarizationData F) (k : ℤ) (hk : 2 ≤ k) (hodd : Odd k)

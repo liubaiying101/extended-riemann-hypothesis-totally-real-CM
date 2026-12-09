@@ -238,7 +238,7 @@ theorem noRootsOfUnityCongOne_cmMaximalReal (T : Finset (HeightOneSpectrum (𝓞
   exact Units.map_injective hinj h1
 
 /-- Under Condition (1), every `T`-smoothed unit of `H` is real (`U_{H,T} ≤ realUnits H`), as in
-Dasgupta–Kakde §2.1 (`bs-refs/dk.txt` L675–676). -/
+Dasgupta–Kakde §2.1 (Dasgupta–Kakde (2023)). -/
 theorem smoothUnitsT_le_realUnits (T : Finset (HeightOneSpectrum (𝓞 F)))
     (hT : NoRootsOfUnityCongOne F H T) :
     smoothUnitsT F H T ≤ NumberField.IsCMField.realUnits H := by

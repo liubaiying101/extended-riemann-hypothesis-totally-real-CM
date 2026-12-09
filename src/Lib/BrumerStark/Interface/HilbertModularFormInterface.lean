@@ -11,7 +11,7 @@ Defines the Hilbert modular form interface `SillimanHMFProp` over `formsOver`,
 `cuspFormsOverChar`, `QExpansion.CoeffModEq`, `heckeQ`, `heckeQProd`,
 `wkLevel`/`wkChar`/`wkCoeff` (Dasgupta–Kakde (2023), Def. 8.2, Prop. 8.14), and
 `IntegralLatticeFull`. This file contains only definitions, one structure, and `Prop` statements
-(no proofs), and does not import `Lib.Unformalized`.
+(no proofs).
 
 ## Fields
 
@@ -63,7 +63,7 @@ section Vocabulary
 
 variable {F H : Type} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
 
-/-- DK's canonical character `ψ : G_𝔠^+ ↠ G → R^*` (`dk.txt L2545–2551`) for an admissible narrow
+/-- DK's canonical character `ψ : G_𝔠^+ ↠ G → R^*` (Dasgupta–Kakde (2023)) for an admissible narrow
 modulus `𝔠` and a `ℤ[G]`-algebra `R`: the ray-class Artin map followed by `σ ↦ [σ] ∈ R`. -/
 def canonicalHMFChar [IsAbelianGalois F H] {𝔠 : (Ideal (𝓞 F))⁰}
     (hadm : IsAdmissibleModulus F H (narrowRayModulus 𝔠)) (R : Type) [CommRing R]
@@ -104,7 +104,7 @@ end Vocabulary
 /-! ### Shimura rationality -/
 
 /-- **`(a1)` Shimura rationality** (Shimura, *Ann. of Math.* **102** (1975), Thm 7, cited in
-`dk.tex` L1762–1763; `M_k(𝔫, A) = M_k(𝔫, ℤ) ⊗ A`, `dk.txt L2527–2534`): for parallel weight
+`dk.tex` L1762–1763; `M_k(𝔫, A) = M_k(𝔫, ℤ) ⊗ A`): for parallel weight
 `k ≥ 2`, every form in `M_k(K₁(𝔫))` (resp. `S_k(K₁(𝔫))`) has `q`-expansion in the `ℂ`-span of
 integral `q`-expansions of `M_k(K₁(𝔫))` (resp. `S_k(K₁(𝔫))`). With `T-HMF-b`'s saturated
 finite-coordinate retractions this yields the `q`-expansion principle over `R` needed for
@@ -137,7 +137,7 @@ structure OddHMFSetup (ℓ : ℕ) [Fact ℓ.Prime] (F H : Type) [Field F] [Numbe
   χ : G' →* Oˣ
   hχ_faithful : Function.Injective χ
   hχ_odd : ∀ g : G', (g : H ≃ₐ[F] H) = cmConjAut F H → χ g = -1
-  /-- `Θ_sharp = Θ_{Sram,T}^#` (`dk.txt L3292–3294`). -/
+  /-- `Θ_sharp = Θ_{Sram,T}^#` (Dasgupta–Kakde (2023)). -/
   Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H)
   hΘ : IsStickelbergerSharpT F H Sram D.T Θ_sharp
   P : PolarizationData F
@@ -154,7 +154,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] {F H : Type} [Field F] [NumberField F]
   [NumberField.IsTotallyReal F] [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H]
   [IsAbelianGalois F H]
 
-/-- DK's `R = R_Ψ` (`dk.txt L2355–2357`): `trivialZeroFreeChiComponent` at the image of `Θ^#`, as
+/-- DK's `R = R_Ψ` (Dasgupta–Kakde (2023)): `trivialZeroFreeChiComponent` at the image of `Θ^#`, as
 in `EisensteinCongruenceDatum`. -/
 abbrev OddHMFSetup.R (S : OddHMFSetup ℓ F H) : Type :=
   trivialZeroFreeChiComponent S.O (H ≃ₐ[F] H) S.G' S.χ
@@ -173,7 +173,7 @@ end OddSetup
 
 /-! ### Odd-`ℓ` congruences: DK Theorems 8.17 and 8.18 -/
 
-/-- **`(b1)` DK Theorem 8.17** (`dk.txt L3246–3252`, proof `L3254–3278`; congruence form of
+/-- **`(b1)` DK Theorem 8.17** (Dasgupta–Kakde (2023), proof `L3254–3278`; congruence form of
 Rem. 8.20 `L3336–3341`) in Case 1 (`Sram = ∅`, i.e. `gcd(𝔫, ℓ) = 1`): there are `M₀ > 0` and `N`
 such that for every `k > 1` with `k ≡ 1 (mod M₀(ℓ - 1)ℓ^N)` there are a non-zerodivisor `x ∈ R_Ψ`
 (Lemma 8.16 `L3209–3214`) and a cusp form `F̃_k ∈ S_k(𝔫, R_Ψ, ψ)` with
@@ -189,7 +189,7 @@ def EisCuspCongruenceCase1Prop : Prop :=
           (coeffQExp fun 𝔪 ↦ x * wkCoeff 1 S.𝔠 S.D.T ∅ S.ψ .one 𝔪 -
             wkCoeff k S.𝔠 S.D.T ∅ S.ψ .one 𝔪)
 
-/-- **`(b2)` DK Theorem 8.18** (`dk.txt L3282–3289`, proved as Thm 8.17 via Thm 8.15 `L3193–3205`
+/-- **`(b2)` DK Theorem 8.18** (Dasgupta–Kakde (2023), proved as Thm 8.17 via Thm 8.15 `L3193–3205`
 and Prop. 8.12) in Case 2 (`Sram ≠ ∅`, i.e. `𝔓 = gcd(ℓ^∞, 𝔫) ≠ 1`), congruence form of Rem. 8.20:
 there are `M₀ > 0` and `N` such that for every `k > 1` with `k ≡ 1 (mod M₀(ℓ - 1)ℓ^N)` there is
 `F̃_k = e^{ord}_𝔓(W_1(ψ, 1)V_{k-1} - Θ^# H_k) ∈ S_k(𝔫, R_Ψ, ψ)` with
@@ -289,7 +289,7 @@ def SillimanHMFProp : Prop :=
     OrdinaryHeckeReducedDyadicProp
 
 /-- **`T-GRF` track statement** (W3, `M5b`-upper): contract `#7` implies contracts `#4-odd` and
-`#4₂` (DK Lemma 8.22, Thm 8.23 `dk.txt L3459–3557`; BS2 Thm 5.3 `L439–446`). -/
+`#4₂` (DK Lemma 8.22, Thm 8.23 Dasgupta–Kakde (2023); BS2 Thm 5.3 `L439–446`). -/
 def GRFTrackProp : Prop :=
   SillimanHMFProp → EisensteinCongruenceProp ∧ DyadicCongruenceProp
 

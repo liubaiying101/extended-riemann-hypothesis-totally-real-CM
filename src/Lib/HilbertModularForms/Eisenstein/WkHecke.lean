@@ -350,7 +350,7 @@ theorem heckeQ_sub_norm_wkCoeffGen [DecidableEq (HeightOneSpectrum (𝓞 F))]
     primeIdeal0_val, charDeplete_eq_zero_of_mem (Finset.mem_insert_self 𝔭 S₂) _ dvd_rfl, h1, zero_mul, geomSum_succ_right, add_sub_cancel_right, pow_succ',
     Finset.sum_eq_single 0 (fun j _ hne ↦ by rw [zero_pow hne, mul_zero]) (by simp), Nat.sub_zero, pow_zero, mul_one]
 
-/-- Explicit `U_𝔭^n`-splitting identity feeding DK Cor 8.19 Case 1a (`dk.txt L3344–3352`). -/
+/-- Explicit `U_𝔭^n`-splitting identity feeding DK Cor 8.19 Case 1a (Dasgupta–Kakde (2023)). -/
 theorem heckeQ_pow_wkCoeffGen_split [DecidableEq (HeightOneSpectrum (𝓞 F))]
     {A : Type*} [CommRing A] (k : ℤ) (𝔠 𝔫' : (Ideal (𝓞 F))⁰)
     (T S₁ S₂ : Finset (HeightOneSpectrum (𝓞 F)))

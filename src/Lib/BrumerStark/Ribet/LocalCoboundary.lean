@@ -11,10 +11,9 @@ import Mathlib.Tactic.Lemma
 
 Derives the local coboundary formulas at primes above `ℓ` from `b_eq_A_div_C_mul`:
 
-* `ySram`, `local_coboundary_Sram`, and `local_coboundary_Sram_conj` (DK Prop. 9.5 eq. (123),
-  `dk.txt L3860–3870`): at `v ∈ Sram`, `κ|_{G_{F,v}}` is the coboundary of `y_v = -(A_v / C_v)`
+* `ySram`, `local_coboundary_Sram`, and `local_coboundary_Sram_conj` (DK Prop. 9.5 eq. (123)): at `v ∈ Sram`, `κ|_{G_{F,v}}` is the coboundary of `y_v = -(A_v / C_v)`
   in `B^p(ψ⁻¹)`, transported to any conjugate place `h • placeOver v`;
-* `b_inertia_Pprime_mem_I` and `exists_c_Pprime` (DK Thm 9.10, `dk.txt L4140–4170`): at
+* `b_inertia_Pprime_mem_I` and `exists_c_Pprime` (DK Thm 9.10): at
   `v ∈ E.Pprime`, `b(I_v) ⊆ (A_v / C_v) I_sub` and existence of the auxiliary generator
   `c_v = (A_v / C_v) (U_v - ψ(v) + I_sub) ∈ B`.
 -/
@@ -42,7 +41,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   {G : OrdinaryHilbertGaloisRepDatum E}
 
 /-- The local lift `y_v = -(A_v / C_v)` in `B^p(ψ⁻¹)` for `v ∈ Sram`
-(DK Prop. 9.5 eq. (123) and Prop. 9.7, `dk.txt L3868`, `L3968`). -/
+(DK Prop. 9.5 eq. (123) and Prop. 9.7, `L3968`). -/
 def ySram (W : WrenchData E G) (hSram : IsRamifiedPrimeSet F H Sram)
     (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
     (hχ_odd : ∀ g : G', (g : H ≃ₐ[F] H) = cmConjAut F H → χ g = -1)
@@ -139,7 +138,7 @@ private lemma restrictNormal_eq_of_isFrob
     exact NumberField.isArithFrobAt_eq_of_isUnramifiedAt
       (fun x ↦ by rw [hcard]; exact hτ_cong x) hArt
 
-/-- **DK Proposition 9.5 eq. (123)** (`dk.txt L3860–3870`): at `v ∈ Sram`, for every
+/-- **DK Proposition 9.5 eq. (123)** (Dasgupta–Kakde (2023)): at `v ∈ Sram`, for every
 `g ∈ decompGroup (placeOver v)`, `ι(κ(g)) = (ψ(g)⁻¹ - 1) • y_v` in `B^p(ψ⁻¹)`. -/
 theorem local_coboundary_Sram [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
@@ -277,7 +276,7 @@ theorem local_coboundary_Sram_conj [IsDomain O] [IsDiscreteValuationRing O] [Mod
     rw [hlhs, hloc]
     exact sub_eq_iff_eq_add.mpr (by rw [← add_sub_assoc, eq_sub_iff_add_eq', hι_coc])
 
-/-- **DK Thm 9.10 inertia bound** (`dk.txt L4166–4170`): for `v ∈ E.Pprime` and
+/-- **DK Thm 9.10 inertia bound** (Dasgupta–Kakde (2023)): for `v ∈ E.Pprime` and
 `σ ∈ inertiaGroup (placeOver v)`, `b(σ) ∈ (A_v / C_v) · I_sub`. -/
 theorem b_inertia_Pprime_mem_I [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
@@ -304,7 +303,7 @@ theorem b_inertia_Pprime_mem_I [IsDomain O] [IsDiscreteValuationRing O] [Module.
   rw [hb, RingHom.map_neg, RingHom.map_sub, haT_eq, ofTsubHom_padicIntToTsub]
   ring
 
-/-- **DK Thm 9.10 auxiliary generator `c_v`** (`dk.txt L4140–4147`): for `v ∈ E.Pprime`,
+/-- **DK Thm 9.10 auxiliary generator `c_v`** (Dasgupta–Kakde (2023)): for `v ∈ E.Pprime`,
 taking `c_v = ψ(v) ε_cyc^{k-1}(σ_v) b(σ_v⁻¹)` for an arithmetic Frobenius `σ_v` at `placeOver v`
 yields `c_v ∈ B` with `c_v = (A_v / C_v) ((U_v - ψ(v)) + z)` for some `z ∈ I_sub`. -/
 theorem exists_c_Pprime [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite ℤ_[ℓ] O]

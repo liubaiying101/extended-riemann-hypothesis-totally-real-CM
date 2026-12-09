@@ -67,7 +67,7 @@ theorem pPartNorm_mul_primeToPNorm (p : ℕ) (𝔫 : (Ideal (𝓞 F))⁰) :
     pPartNorm p 𝔫 * primeToPNorm p 𝔫 = torsNorm 𝔫 :=
   Nat.ordProj_mul_ordCompl_eq_self (Ideal.absNorm 𝔫.1) p
 
-/-- Design 2 unramified setup over `O_unr` with `m_aux = primeToPNorm p 𝔫`. -/
+/-- Unramified setup over `O_unr` with `m_aux = primeToPNorm p 𝔫`. -/
 abbrev Design2Setup [NumberField.IsTotallyReal F] (P : PolarizationData F) (p : ℕ) [Fact p.Prime]
     (𝔫 : (Ideal (𝓞 F))⁰) : Type 2 :=
   S7CommonUnramifiedSetup P p (primeToPNorm p 𝔫) (not_dvd_primeToPNorm p 𝔫)

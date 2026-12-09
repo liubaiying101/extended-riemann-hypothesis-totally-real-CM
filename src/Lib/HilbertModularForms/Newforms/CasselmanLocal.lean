@@ -212,7 +212,7 @@ private theorem ringHom_injective_of_finite_padicInt
 
 /-- **Casselman's local `GL₂(F_𝔭)` principal-series theorem** for `ℓ`-ordinary eigenforms of
 weight `k ≥ 3`, matching `HilbertNewformProp.casselman_ordinary_principalSeries` in frozen
-Wave 0 seam `S-#5` (`Interface/HilbertNewforms.lean`). -/
+`Interface/HilbertNewforms.lean`. -/
 theorem casselman_ordinary_principalSeries
     (ℓ : ℕ) [Fact ℓ.Prime] (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     (k : ℤ) (hk : 3 ≤ k) (𝔫 : (Ideal (𝓞 F))⁰) (ψ : NarrowRayClassGroup 𝔫 →* ℂˣ)

@@ -44,7 +44,7 @@ theorem pPrimesOfLevel_dvd (p : ℕ) (𝔫 : (Ideal (𝓞 F))⁰) :
   intro v hv
   exact (Modulus.mem_support_iff (narrowRayModulus 𝔫) v).mp (Finset.mem_filter.mp hv).1
 
-/-- **Frozen seam `S-#3`** (`T-ORD`, Phase II Wave 0): DK21 Theorem 5.1 ordinary cuspidality
+/-- DK21 Theorem 5.1 ordinary cuspidality
 criterion for all primes `p` (including `p = 2`) and all totally real fields `F` (`[F : ℚ] ≥ 1`),
 parallel weight `k ≥ 2`. -/
 structure OrdinaryCuspidalityProp : Prop where

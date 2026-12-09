@@ -9,13 +9,13 @@ Defines the odd-prime Brumer–Stark target and component propositions following
 *On the Brumer–Stark conjecture*, *Ann. of Math.* (2) **197** (2023), 289–388 (`arXiv:2010.00657v3`).
 
 This file contains only definitions and `Prop` statements (no proofs). It does not import
-`Lib.Unformalized`; the equivalence `OddTarget = type of Lib.Unformalized.stickelberger_mem_fittingIdeal`
+external axioms; `OddTarget` states the strong Brumer–Stark Fitting-ideal inclusion
 lives in `Lib.BrumerStark.Statement.OddTargetAgreement`, allowing modules to import this file
 without pulling the axiom into their import closure.
 
 ## Contents
 
-* `Lib.BrumerStark.OddTarget`: proposition of `Lib.Unformalized.stickelberger_mem_fittingIdeal`
+* `Lib.BrumerStark.OddTarget`: proposition of the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6))
   (DK Thm 1.3, eq. (6), tensored with `ℤ_ℓ`; `ℓ` odd, `S` above `ℓ`, `T = {q}`).
 * Odd-prime component propositions, quantified over `DKSData` (finite `T`, Condition (1)), which is
   closed under DK §4.2 and Lemma 5.3:
@@ -52,16 +52,15 @@ open scoped NumberField MonoidAlgebra AlgebraMonoidAlgebra TensorProduct IsMulCo
 
 namespace Lib.BrumerStark
 
-/-! ### The odd target (`Lib.Unformalized.stickelberger_mem_fittingIdeal`) -/
+/-! ### The odd target (the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6))) -/
 
 /-- **`OddTarget`**: the exact proposition of the narrowed axiom
-`Lib.Unformalized.stickelberger_mem_fittingIdeal` (`src/Lib/Unformalized.lean L97–115`), with
+the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6)), with
 identical quantifier order, binder types and conclusion: the `ℓ`-part (`ℓ` odd) of the strong
-Brumer–Stark conjecture (DK Thm 1.3, eq. (6), `dk.txt L257–262`) tensored with `ℤ_ℓ`, for
+Brumer–Stark conjecture (DK Thm 1.3, eq. (6)) tensored with `ℤ_ℓ`, for
 `S` above `ℓ` containing `S_ram` and `T = {q}` with `q ∤ ℓ` of residue characteristic
-`> [F : ℚ] + 1` (DK §1, `dk.txt L149–150`). The agreement
-`example : OddTarget := @Lib.Unformalized.stickelberger_mem_fittingIdeal` is checked in
-`Lib.BrumerStark.Statement.OddTargetAgreement`. -/
+`> [F : ℚ] + 1` (DK §1). The agreement
+`OddTarget` matches the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6)).BrumerStark.Statement.OddTargetAgreement`. -/
 def OddTarget : Prop :=
   ∀ (ℓ : ℕ) [Fact ℓ.Prime] (_hℓ_odd : ℓ ≠ 2)
     (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
@@ -88,14 +87,12 @@ section Notation
 
 variable (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
 
-/-- `Sram` is the set `S_ram(H/F)` of finite primes of `F` ramified in `H` (DK §1,
-`dk.txt L142–143`). Under `DKSData.hram` this is DK's `Σ_fin = {v ∈ S_ram : v ∣ ℓ}` of eq. (32)
-(`dk.txt L996`) and eq. (57) (`dk.txt L1657`). -/
+/-- `Sram` is the set `S_ram(H/F)` of finite primes of `F` ramified in `H` (DK §1). Under `DKSData.hram` this is DK's `Σ_fin = {v ∈ S_ram : v ∣ ℓ}` of eq. (32)
+(Dasgupta–Kakde (2023)) and eq. (57) (Dasgupta–Kakde (2023)). -/
 def IsRamifiedPrimeSet (Sram : Finset (HeightOneSpectrum (𝓞 F))) : Prop :=
   ∀ v : HeightOneSpectrum (𝓞 F), v ∈ Sram ↔ ¬ Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal
 
-/-- The `ℓ`-adic minus group ring `ℤ_ℓ[G]⁻ = ℤ_ℓ[G] / (1 + c)` of `G = Gal(H/F)` (DK §3.2,
-`dk.txt L1003–1004`); the coefficient ring of `Lib.Unformalized.stickelberger_mem_fittingIdeal`. -/
+/-- The `ℓ`-adic minus group ring `ℤ_ℓ[G]⁻ = ℤ_ℓ[G] / (1 + c)` of `G = Gal(H/F)` (DK §3.2); the coefficient ring of the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6)). -/
 abbrev ellMinusGroupRing (ℓ : ℕ) [Fact ℓ.Prime] [NumberField.IsTotallyReal F]
     [NumberField.IsCMField H] [IsAbelianGalois F H] : Type :=
   minusGroupRing ℤ_[ℓ] (H ≃ₐ[F] H) (cmConjAut F H)
@@ -104,8 +101,7 @@ end Notation
 
 /-- The `χ`-component `O[G]_χ = O[G] ⊗_{O[G']} O_χ = O[G] / (g - χ(g) : g ∈ G')` of `O[G]` for a
 subgroup `G' ≤ G` and a character `χ : G' →* Oˣ`. When `G'` is the prime-to-`ℓ` part of `G`,
-`G = G_ℓ × G'` and this is DK's connected component `R = O[G_p]_χ` of `O[G]` (DK §4,
-`dk.txt L1430–1431`; §5, `dk.txt L1649–1651`). -/
+`G = G_ℓ × G'` and this is DK's connected component `R = O[G_p]_χ` of `O[G]` (DK §4; §5). -/
 abbrev chiComponent (O G : Type) [CommRing O] [CommGroup G] (G' : Subgroup G) (χ : G' →* Oˣ) :
     Type :=
   MonoidAlgebra O G ⧸ Ideal.span (Set.range fun g : G' ↦
@@ -113,9 +109,9 @@ abbrev chiComponent (O G : Type) [CommRing O] [CommGroup G] (G' : Subgroup G) (�
 
 /-! ### DK Lemma 3.1: Selmer to ray-class dual -/
 
-/-- **DK Lemma 3.1 + Fitting functoriality** (`T-SEL` output; `dk.txt L894–900`, proof
-`L902–928`, eq. (30) `L913–917`; used as in the proof of DK Cor. 3.8, `dk.txt L1111–1112`, and as
-the key point of DK §2, `dk.txt L546`).
+/-- **DK Lemma 3.1 + Fitting functoriality** (`T-SEL` output; Dasgupta–Kakde (2023), proof
+`L902–928`, eq. (30) `L913–917`; used as in the proof of DK Cor. 3.8, and as
+the key point of DK §2).
 
 For every `DKSData` and `Sram = S_ram(H/F)` (so `Σ = S_∞ ∪ Sram`, `Σ' = T`), there is an
 `ℤ_ℓ[G]⁻`-linear surjection `Sel_Σ^T(H)_ℓ⁻ ↠ Cl^T(H)_ℓ^{∨,-}` (the minus part of the canonical
@@ -138,8 +134,8 @@ def SelmerToRayDualProp : Prop :=
 
 /-! ### Euler factors, integrality, and smoothing bridges -/
 
-/-- **Euler-factor depletion** (`T-CORE` output; DK §1 `dk.txt L124–126`, `L134`; DK eq. (51)
-`dk.txt L1545`; DK Remark 3.6 `dk.txt L1065–1068`; DK proof of Cor. 3.8 `dk.txt L1117–1119`;
+/-- **Euler-factor depletion** (`T-CORE` output; DK §1 Dasgupta–Kakde (2023), `L134`; DK eq. (51)
+Dasgupta–Kakde (2023); DK Remark 3.6 Dasgupta–Kakde (2023); DK proof of Cor. 3.8 Dasgupta–Kakde (2023);
 sign convention as in the G0-A report §1.5: arithmetic Frobenius `σ_v`, not `σ_v⁻¹`).
 
 If `Σ ⊆ S` and every `v ∈ S \ Σ` is unramified in `H`, and `Θ_S, Θ_Σ ∈ ℤ[G]` interpolate
@@ -163,7 +159,7 @@ def EulerFactorDepletionProp : Prop :=
         (1 - MonoidAlgebra.single (frob v) (1 : ℤ))
 
 /-- **Integrality of `Θ_{Σ,T}^#`** (`T-CORE`/`T-GRF` output; Deligne–Ribet / Cassou-Noguès,
-DK eq. (2) `dk.txt L151–153`, as used implicitly in DK Thm 3.3, `dk.txt L1010–1012`): for every
+DK eq. (2) Dasgupta–Kakde (2023), as used implicitly in DK Thm 3.3): for every
 `DKSData` (`T` satisfies Condition (1)) and `Σ = S_∞ ∪ S_ram ⊇ S_∞ ∪ S_ram`, there is
 `Θ_{Σ,T}^# ∈ ℤ[G]` with `∑_σ Θ_{Σ,T}^#(σ) χ(σ) = L_{Σ,T}(χ, 0)` for all `χ`. -/
 def StickelbergerIntegralityProp : Prop :=
@@ -175,7 +171,7 @@ def StickelbergerIntegralityProp : Prop :=
     (_hSram : IsRamifiedPrimeSet F H Sram),
     ∃ Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H), IsStickelbergerSharpT F H Sram D.T Θ_sharp
 
-/-- **Condition (1) for a Deligne–Ribet prime** (`T-CORE` bridge; DK §1, `dk.txt L145–150`:
+/-- **Condition (1) for a Deligne–Ribet prime** (`T-CORE` bridge; DK §1:
 "one prime of residue characteristic larger than `[F : ℚ] + 1`"): if `q` is unramified in `H` and
 lies over a rational prime `r > [F : ℚ] + 1`, then `T = {q}` satisfies Condition (1). -/
 def CondOneOfDeligneRibetProp : Prop :=
@@ -184,8 +180,7 @@ def CondOneOfDeligneRibetProp : Prop :=
     (_hq_DR : IsDeligneRibetPrime F q),
     NoRootsOfUnityCongOne F H {q}
 
-/-- **Uniqueness of smoothed `L`-values** (`T-CORE` bridge `LValueUnique`; DK §1,
-`dk.txt L121–134`): if `S ⊇ S_ram` and `q ∉ S`, the trust-boundary interpolation
+/-- **Uniqueness of smoothed `L`-values** (`T-CORE` bridge `LValueUnique`; DK §1): if `S ⊇ S_ram` and `q ∉ S`, the trust-boundary interpolation
 `IsStickelbergerSharp F H S q Θ_sharp` (via `IsSmoothedLValueAtZero`) implies the finite-`T`
 interpolation `IsStickelbergerSharpT F H S {q} Θ_sharp` used by the odd tracks. -/
 def LValueBridgeProp : Prop :=
@@ -199,9 +194,9 @@ def LValueBridgeProp : Prop :=
 
 /-! ### Fitting-ideal inclusion (DK Thm 5.1, eq. (60)) -/
 
-/-- **The inclusion (60)** (`T-RIB` output; DK Thm 5.1 hypothesis, `dk.txt L1664–1673`, eq. (60)
+/-- **The inclusion (60)** (`T-RIB` output; DK Thm 5.1 hypothesis, eq. (60)
 `L1669–1671`, in the setting of eqs. (57)–(59) `L1657–1659` and §4.2 `L1625–1633`; proved in DK
-§§7–9, culminating in Cor. 9.11 `dk.txt L4225–4250`, using Lemma 7.1 `L2333–2354` and Cor. 6.2
+§§7–9, culminating in Cor. 9.11 Dasgupta–Kakde (2023), using Lemma 7.1 `L2333–2354` and Cor. 6.2
 `L2192–2197` for the quadratic presentation).
 
 For every `DKSData` (`Σ = S_∞ ∪ Sram`, `Σ' = T`), every finite extension `O` of `ℤ_ℓ` that is a
@@ -232,7 +227,7 @@ def FittingInclusionProp : Prop :=
 
 /-! ### Inclusion implies equality (DK Thm 5.1 ⟹ Thm 3.3) -/
 
-/-- **DK Theorem 3.3 at `p = ℓ`, Fitting-ideal part** (`dk.txt L1003–1008`, with eq. (32)
+/-- **DK Theorem 3.3 at `p = ℓ`, Fitting-ideal part** (Dasgupta–Kakde (2023), with eq. (32)
 `L996–998`): for every `DKSData` and `Θ_{Σ,T}^# ∈ ℤ[G]`,
 `Fitt_{ℤ_ℓ[G]⁻}(Sel_Σ^T(H)_ℓ⁻) = (Θ_{Σ,T}^#)`. (The quadratic-presentation clause of Thm 3.3 is
 not consumed by `Assembly/OddPrimeMain` and is omitted.) -/
@@ -250,7 +245,7 @@ def OddKeystoneProp : Prop :=
       MemFittingIdealZero R (R ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] SelmerModule F H Sram D.T) x ↔
       x ∈ Ideal.span {algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) R Θ_sharp}
 
-/-- **Inclusion implies equality** (`T-CNF` output; DK Thm 5.1 `dk.txt L1664–1673` via Lemma 5.3
+/-- **Inclusion implies equality** (`T-CNF` output; DK Thm 5.1 Dasgupta–Kakde (2023) via Lemma 5.3
 `L1721–1759` and §5.1–§5.2 `L1761–2074`, then the §4 reductions — Lemma 4.1 `L1444–1482`,
 Lemmas 4.2–4.3 `L1488–1609`, eq. (49) `L1432–1434`, (55)–(56) `L1612–1635` — reassembling the
 `χ`-components into DK Thm 3.3 `L1003–1008`): if the inclusion (60) holds in every situation

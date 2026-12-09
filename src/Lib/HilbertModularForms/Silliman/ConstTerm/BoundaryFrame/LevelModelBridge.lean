@@ -113,7 +113,7 @@ instance instFiniteDimensional_L1Field (U : Design2Setup P p 𝔫) (c : NarrowCl
     FiniteDimensional (K_tame_unr U c) (L1Field U c) :=
   finiteDimensional_L1 U c
 
-/-- Concrete Design 2 normalized scheme `Y₁^p(𝔫)_μ(c) := Y_norm U c (L1 U c)` over `Spec U.S.OUnr`. -/
+/-- Concrete normalized scheme `Y₁^p(𝔫)_μ(c) := Y_norm U c (L1 U c)` over `Spec U.S.OUnr`. -/
 abbrev Y1_norm (U : Design2Setup P p 𝔫) (c : NarrowClassGroup F) : Scheme.{0} :=
   Y_norm U c (L1Field U c)
 

@@ -196,7 +196,7 @@ section SigmaNonempty
 variable {ℓ : ℕ} [Fact ℓ.Prime] (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
   [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
 
-/-- **Dasgupta–Kakde Lemma 5.7** (`bs-refs/dk.txt` L2046–2073): assuming `FittingInclusionProp`,
+/-- **Dasgupta–Kakde Lemma 5.7** (Dasgupta–Kakde (2023)): assuming `FittingInclusionProp`,
 when `Σ_ℓ ≠ ∅` and `I ≠ ⊥` is an `ℓ`-subgroup contained in every inertia group above `Σ_ℓ`,
 we have `Fitt_{R_I}(R_I ⊗ Sel_{Sram}^T(H)) = (Θ_{Sram,T}^#)`. -/
 theorem fittingIdeal_chiComponentModNorm_eq
@@ -281,7 +281,7 @@ theorem fittingIdeal_chiComponentModNorm_eq
   have hmap_back := fittingIdeal_of_ringEquiv eI.toRingEquiv (M := M_Ψ) (fun r m ↦ (IsScalarTower.algebraMap_smul Ψ_I.charGroupRing r m).symm)
   dsimp only; rw [← TauCeti.fittingIdeal_congr eM_RI 0, hmap_back, hfit_Ψ_eq, Ideal.map_span, Set.image_singleton]; congr 2; exact eI.symm_apply_eq.mpr (heI_map Θ_sharp).symm
 
-/-- **Dasgupta–Kakde Theorem 5.1** (`bs-refs/dk.txt` L1664–1673, L1804–2074): assuming
+/-- **Dasgupta–Kakde Theorem 5.1** (Dasgupta–Kakde (2023)): assuming
 `FittingInclusionProp`, for every `DKSData ℓ F H`, finite `ℤ_[ℓ]`-DVR `O` with enough
 `exponent G`-th roots of unity, prime-to-`ℓ` subgroup `G' ≤ Gal(H/F)`, and faithful odd character
 `χ : G' →* Oˣ`, we have `Fitt_R(R ⊗ Sel_{Sram}^T(H)) = (Θ_{Sram,T}^#)`. -/

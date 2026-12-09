@@ -22,7 +22,7 @@ to prove both the odd-prime and dyadic Brumer–Stark targets unconditionally fr
 
 * `oddTarget_of_pillars : SillimanPillar → GaloisPillar → OddTarget`
   (re-exported from `Assembly/OddMain.lean`; exact proposition of
-  `Lib.Unformalized.stickelberger_mem_fittingIdeal`, Dasgupta–Kakde (2023), Thm 1.3, eq. (6)).
+  the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6)), Dasgupta–Kakde (2023), Thm 1.3, eq. (6)).
 * `dyadicTargetOneSubConj_of_pillars : SillimanPillar → GaloisPillar → DyadicTargetOneSubConj`
   (abstract `(1 - c)(τ - 1)`-form of the dyadic target, Dasgupta–Kakde–Silliman–Wang).
 * `dyadicTarget_of_pillars : SillimanPillar → GaloisPillar → DyadicTarget`
@@ -33,7 +33,7 @@ to prove both the odd-prime and dyadic Brumer–Stark targets unconditionally fr
 * `brumerStark_phase1_full : SillimanPillar → GaloisPillar →
     OddTarget ∧ DyadicTargetOneSubConj ∧ DyadicTarget ∧ DyadicTargetCycChar`.
 
-This file does not import `Lib.Unformalized`; every theorem depends strictly on Lean's three
+Every theorem here depends strictly on Lean's standard axioms; every theorem depends strictly on Lean's three
 standard axioms `{propext, Classical.choice, Quot.sound}`.
 -/
 

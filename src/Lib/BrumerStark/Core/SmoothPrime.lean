@@ -158,7 +158,7 @@ private lemma minFac_mem_pow_of_root_sub_one_mem
 
 /-- The Deligne–Ribet residue-characteristic bound on `q` (`∀ r, r.Prime → (r : 𝓞 F) ∈ q.asIdeal →
 [F : ℚ] + 1 < r`), together with `q` being unramified in `H / F`, implies `IsSmoothPrime F H q`
-(Dasgupta–Kakde §1, `bs-refs/dk.txt` L149–150). -/
+(Dasgupta–Kakde §1). -/
 theorem isSmoothPrime_of_deligneRibet
     {F H : Type} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
     (q : HeightOneSpectrum (𝓞 F))
@@ -266,7 +266,7 @@ theorem isSmoothPrime_of_isDeligneRibetPrime
   exact hreq ▸ hr₀_gt
 
 /-- If `T` contains two primes of distinct residue characteristics, then `NoRootsOfUnityCongOne F H T`
-holds (Dasgupta–Kakde §1, `bs-refs/dk.txt` L149). -/
+holds (Dasgupta–Kakde §1). -/
 theorem noRootsOfUnityCongOne_of_two_primes_diff_resChar
     {F H : Type} [Field F] [NumberField F] [Field H] [NumberField H] [Algebra F H]
     {T : Finset (HeightOneSpectrum (𝓞 F))}
@@ -351,7 +351,7 @@ theorem mem_primesAboveFinset {F K : Type} [Field F] [NumberField F] [Field K] [
   simp only [primesAboveFinset, Set.Finite.mem_toFinset, HeightOneSpectrum.mem_primesAbove_iff,
     Finset.mem_coe]
 
-/-- **Base-field ascent** (Dasgupta–Kakde Lemma 5.3, `bs-refs/dk.txt` L1734–1759): for any tower
+/-- **Base-field ascent** (Dasgupta–Kakde Lemma 5.3): for any tower
 `F → K → H` (in particular `K = H_p`), Condition (1) for `(F, H, T)` is equivalent to Condition (1)
 for `(K, H, T_K)`, where `T_K = primesAboveFinset F K T`. -/
 theorem noRootsOfUnityCongOne_base_ascent

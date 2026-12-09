@@ -8,7 +8,7 @@ import Mathlib.Tactic.TypeStar
 # Fourier coefficients of modified Eisenstein series `W_1` and `W_k`
 
 Defines the `T`-smoothing operator and explicit Fourier coefficients `wkCoeff` for all variants of
-`W_k` in DK §8.1, §8.3–8.4 (`dk.txt L2749–2752, L3104–3190, L3320–3401`) and BS2 §5 (`L411–437`):
+`W_k` in DK §8.1, §8.3–8.4 (Dasgupta–Kakde (2023)) and BS2 §5 (`L411–437`):
 `WkVariant`, `wkLevel`, `wkChar`, `smoothCoeff`, `smoothT`, `wkCoeffGen`, `wkCoeff`, normalization
 `wkCoeff_one`, ring-hom functoriality `wkCoeff_map`, and weight-`1` congruences modulo `p^N`.
 -/
@@ -65,7 +65,7 @@ def wkChar {A : Type*} [CommRing A] (𝔠 : (Ideal (𝓞 F))⁰)
     NarrowRayClassGroup (wkLevel 𝔠 T P_dep v) →* Aˣ :=
   ψ.comp (classMap (narrowRayModulus_dvd_wkLevel 𝔠 T P_dep v))
 
-/-- Smoothing weight `μ(𝔪) ψ(𝔪) (N 𝔪)^k` for `𝔪 = ∏_{v ∈ S} v` (DK Def 8.2, `dk.txt L2751`). -/
+/-- Smoothing weight `μ(𝔪) ψ(𝔪) (N 𝔪)^k` for `𝔪 = ∏_{v ∈ S} v` (DK Def 8.2). -/
 def smoothCoeff {A : Type*} [CommRing A] (k : ℤ) {𝔠 : (Ideal (𝓞 F))⁰}
     (ψ : NarrowRayClassGroup 𝔠 →* Aˣ) (S : Finset (HeightOneSpectrum (𝓞 F))) : A :=
   (-1 : A) ^ S.card * ∏ v ∈ S, charOnIdeal ψ v.asIdeal * (Ideal.absNorm v.asIdeal : A) ^ k.toNat

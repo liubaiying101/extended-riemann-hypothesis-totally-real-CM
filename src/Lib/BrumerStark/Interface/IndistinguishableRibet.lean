@@ -9,8 +9,7 @@ Defines the algebraic statement `IndistinguishableRibetProp` of the dyadic resid
 indistinguishable Ribet lemma (following Dasgupta–Kakde–Silliman–Wang), its output datum
 `IndistinguishableRibetDatum`, and the Fitting-ideal implication `DyadicRibetTrackProp`.
 
-This file contains only definitions, a structure, and `Prop` statements (no proofs), and does not
-import `Lib.Unformalized`.
+This file contains only definitions, a structure, and `Prop` statements (no proofs), and uses only standard Lean axioms.
 
 ## Contents
 

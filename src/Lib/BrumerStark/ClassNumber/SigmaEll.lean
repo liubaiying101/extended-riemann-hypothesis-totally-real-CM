@@ -31,8 +31,7 @@ open scoped NumberField MonoidAlgebra AlgebraMonoidAlgebra TensorProduct nonZero
 
 namespace Lib.BrumerStark.ClassNumber
 
-/-- Dasgupta–Kakde's set `Σ_ℓ = {v ∈ Sram | G_v ∩ G' = 1}` (DK eq. (58), `bs-refs/dk.txt`
-L1658–1662) for a faithful character `χ` on the prime-to-`ℓ` subgroup `G' ≤ Gal(H/F)`. -/
+/-- Dasgupta–Kakde's set `Σ_ℓ = {v ∈ Sram | G_v ∩ G' = 1}` (DK eq. (58)) for a faithful character `χ` on the prime-to-`ℓ` subgroup `G' ≤ Gal(H/F)`. -/
 def sigmaEll (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H]
     [Algebra F H] (Sram : Finset (HeightOneSpectrum (𝓞 F)))
     (G' : Subgroup (H ≃ₐ[F] H)) : Finset (HeightOneSpectrum (𝓞 F)) :=

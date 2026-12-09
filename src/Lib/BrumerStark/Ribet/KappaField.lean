@@ -10,7 +10,7 @@ import TauCeti.FieldTheory.Galois.Abelian.Basic
 # The Finite Galois Extension `L = kappaField` and Descended Cocycle `kappaOnField` (DK §9.4)
 
 Constructs the finite Galois extension `L = New.fixedFieldOf kerKappaH` of `F` containing `H`
-(DK `L'` in §9.4, `dk.txt L3915–3917`), its `Algebra H L` and `IsScalarTower` instances, and the
+(DK `L'` in §9.4), its `Algebra H L` and `IsScalarTower` instances, and the
 descended `1`-cocycle `kappaOnField : Gal(L/F) → B⁰(ψ⁻¹)` together with `IsGalois F L` and
 `IsAbelianGalois H L`.
 -/
@@ -39,7 +39,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   {G : OrdinaryHilbertGaloisRepDatum E}
 
 /-- The finite Galois extension `L = fixedFieldOf (kerKappaH W)` of `F` containing `H`
-(DK `L'` in §9.4, `dk.txt L3915–3917`). -/
+(DK `L'` in §9.4). -/
 abbrev kappaField
     (hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
     (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
