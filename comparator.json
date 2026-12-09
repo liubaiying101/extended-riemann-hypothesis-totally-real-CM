@@ -9,9 +9,7 @@
   "permitted_axioms": [
     "propext",
     "Quot.sound",
-    "Classical.choice",
-    "Lib.Unformalized.stickelberger_annihilates_classGroup_twoPrimary",
-    "Lib.Unformalized.stickelberger_mem_fittingIdeal"
+    "Classical.choice"
   ],
   "enable_nanoda": true
 }

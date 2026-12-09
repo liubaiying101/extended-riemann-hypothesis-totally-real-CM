@@ -8,7 +8,7 @@ public import Lib.HilbertModularForms.Silliman.ConstTerm.NormBundlePullback
 public import Lib.HilbertModularForms.Silliman.ConstTerm.OrbitSegreQuotient
 public import Lib.HilbertModularForms.Silliman.IntegralConstTerm.Contracts
 import Mathlib.Tactic.HaveI
-import Lib.BrumerStark.AxiomDefs
+import Lib.BrumerStark.Defs
 
 /-!
 # Isolated Geometric Input Interface `S7GeomInput`

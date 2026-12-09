@@ -10,11 +10,10 @@ public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.Topology.Instances.AddCircle.Defs
 
 /-!
-# Definitions in the statements of the axioms
+# Core Brumer–Stark definitions
 
-The objects that occur in the statements of the two axioms of `Lib.Unformalized`, kept in a small
-file that imports **only Mathlib** (no `TauCeti`, no other project files), so that a reader can
-audit the entire trust boundary against Mathlib alone.
+Core definitions for the Brumer–Stark formalization, kept in a small Mathlib-only module (no
+`TauCeti`, no other project files):
 
 * `Lib.BrumerStark.IsSmoothedLValueAtZero F H S q χ z`: `z = L_{S,{q}}(χ, 0)`, the
   `S`-depleted, `{q}`-smoothed Artin `L`-value of `χ : Gal(H/F) →* ℂˣ` at `s = 0`: the
@@ -172,7 +171,7 @@ def rayClassCon (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H]
           mul_mul_mul_comm]⟩
 
 /-- The ray class monoid modulo `q 𝓞_H` (with trivial infinite part), constructed directly as a
-`Con` quotient of integral ideals so that `AxiomDefs` needs only Mathlib. Every element is in fact
+`Con` quotient of integral ideals so that `Lib.BrumerStark.Defs` needs only Mathlib. Every element is in fact
 invertible, so `RayClassMonoid F H q` is a finite abelian group — canonically isomorphic to
 `TauCeti`'s `RayClassGroup (smoothingModulus F H q)` via `rayClassMonoidEquivRayClassGroup` in
 `Lib.BrumerStark.Stickelberger` — and hence its monoid homomorphisms into `ℚ/ℤ` are exactly its

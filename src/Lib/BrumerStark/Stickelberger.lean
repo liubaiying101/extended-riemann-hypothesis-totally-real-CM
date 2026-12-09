@@ -1,6 +1,6 @@
 module
 
-public import Lib.BrumerStark.AxiomDefs
+public import Lib.BrumerStark.Defs
 public import Lib.LFunctions.Factorization
 public import Lib.LFunctions.Hecke
 public import Lib.BrumerStark.IwasawaStickelberger
@@ -28,12 +28,12 @@ public import TauCeti.RingTheory.FittingIdeal.BaseChange
 * `Lib.BrumerStark.smoothedHeckeLZero`: the `(S, {q})`-smoothed Hecke `L`-value `L_{S,{q}}(χ, 0)`
   built from `New.Tower.heckeLContinued`.
 * `Lib.BrumerStark.isSmoothedLValueAtZero_smoothedHeckeLZero`: `smoothedHeckeLZero F H S q χ`
-  satisfies the Mathlib-only characterization `IsSmoothedLValueAtZero` of `L_{S,{q}}(χ, 0)` used in
-  the axioms of `Lib.Unformalized`, when `S` contains the primes ramified in `H / F` and `q ∉ S`.
+  satisfies the Mathlib-only characterization `IsSmoothedLValueAtZero` of `L_{S,{q}}(χ, 0)` from
+  `Lib.BrumerStark.Defs`, when `S` contains the primes ramified in `H / F` and `q ∉ S`.
 * `Lib.BrumerStark.actPlace` and `Lib.BrumerStark.placeOrd`: covariant Galois action on
   `HeightOneSpectrum (𝓞 H)` and integer valuation order (`ord_w(π) = +1`).
 
-The definitions in the statements of the axioms are in `Lib.BrumerStark.AxiomDefs`.
+The core Brumer–Stark definitions are in `Lib.BrumerStark.Defs`.
 -/
 
 @[expose] public section

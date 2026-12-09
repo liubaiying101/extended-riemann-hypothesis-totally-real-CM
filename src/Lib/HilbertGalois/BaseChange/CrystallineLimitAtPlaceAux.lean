@@ -15,7 +15,7 @@ import Lib.HilbertGalois.Quaternion.Ramification
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import Lib.BrumerStark.AxiomDefs
+import Lib.BrumerStark.Defs
 
 /-!
 # Single-embedding to full `HasJumpsAt` assembly for `CrystallineLimitAtPlace`
