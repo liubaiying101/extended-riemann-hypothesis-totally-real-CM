@@ -14,25 +14,18 @@ A Lean 4 formalization of the Extended Riemann Hypothesis for the Dedekind zeta 
 | `totallyReal_dedekindZeta_zerosOnLine` | `TotallyRealDedekindZetaZerosOnLine`: for every totally real number field `F`, every zero of `ζ_F(s)` with `Re s > 0` has `Re s = 1/2`. |
 | `cm_dedekindZeta_zerosOnLine` | `CMDedekindZetaZerosOnLine`: same, for every CM number field `E`. |
 
-Beyond `propext`, `Quot.sound` and `Classical.choice`, the proof uses exactly two external
-literature axioms (not yet formalized), both in `src/Lib/Unformalized.lean`:
+Both theorems depend **only** on Lean's three standard axioms (`propext`, `Quot.sound`, and
+`Classical.choice`), with zero external literature axioms (`Lib.Unformalized` has been formally
+proved and removed). In particular, the Brumer–Stark inputs are formalized unconditionally inside
+`src/Lib/BrumerStark/`, `src/Lib/HilbertGalois/`, and `src/Lib/HilbertModularForms/`:
 
-- `Lib.Unformalized.stickelberger_annihilates_classGroup_twoPrimary`:
-  - Brumer's conjecture over `ℤ` on the `2`-primary part for CM `2`-extensions `H / F`, unramified outside `2`.
-    - Namely, the Stickelberger element `Θ_{S,{q}}` annihilates every class of `2`-power order in `Cl(H)`.
-  - This is a corollary (via Chebotarev) of:
-    - *The Brumer–Stark conjecture over ℤ* by Samit Dasgupta, Mahesh Kakde, Jesse Silliman, Jiuya Wang
-    - Theorem 1.1, eq. (3)
-    - [arXiv:2310.16399v1](https://arxiv.org/abs/2310.16399v1)
-- `Lib.Unformalized.stickelberger_mem_fittingIdeal`:
-  - *On the Brumer–Stark conjecture* by Samit Dasgupta, Mahesh Kakde
-  - Theorem 1.3, eq. (6)
-  - [*Annals of Mathematics* 197 (2023), 289–388](https://doi.org/10.4007/annals.2023.197.1.5)
-
-The entire trust boundary depends only on Mathlib, as:
-- the objects in the above axioms are defined in `src/Lib/BrumerStark/AxiomDefs.lean`
-- `src/Lib/BrumerStark/AxiomDefs.lean` only imports Mathlib.
-- `src/Lib/Unformalized.lean` only imports `src/Lib/BrumerStark/AxiomDefs.lean` and Mathlib.
+- Brumer's conjecture over `ℤ` on the `2`-primary part for CM `2`-extensions `H / F` unramified
+  outside `2`, following:
+  - *The Brumer–Stark conjecture over ℤ* by Samit Dasgupta, Mahesh Kakde, Jesse Silliman, Jiuya Wang,
+    Theorem 1.1, eq. (3) ([arXiv:2310.16399v1](https://arxiv.org/abs/2310.16399v1))
+- Strong Brumer–Stark at odd primes `ℓ` (`Θ_{S,{q}}^# ∈ Fitt_0(Cl^{q}(H)^∨)`), following:
+  - *On the Brumer–Stark conjecture* by Samit Dasgupta, Mahesh Kakde,
+    Theorem 1.3, eq. (6) ([*Annals of Mathematics* 197 (2023), 289–388](https://doi.org/10.4007/annals.2023.197.1.5))
 
 ## Provenance
 
@@ -72,28 +65,26 @@ Run `lake exe cache get` before editing `src`, `lakefile.toml`, `lake-manifest.j
   theorems and the permitted axioms for
   [Comparator](https://github.com/leanprover/comparator), which checks that both sides state the
   same propositions, that only permitted axioms are used, and that Lean's kernel and nanoda accept
-  the proof. `Challenge.lean`, `src/Statements.lean`, `src/Lib/Unformalized.lean`,
-  `src/Lib/BrumerStark/AxiomDefs.lean` and `comparator.json` define what is proved and what is
-  assumed. These files are the trust boundary: review every change to them.
+  the proof. `Challenge.lean`, `src/Statements.lean`, and `comparator.json` define what is proved
+  and what is assumed. These files are the trust boundary: review every change to them.
 - `python3 scripts/check-axioms.py` (after `lake build` and `lake build Challenge`) checks, from
   `comparator.json` alone, that each theorem is a theorem in both modules' Lean environments and
   depends only on permitted axioms.
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main`, every
   pull request and on demand, on a standard `ubuntu-latest` runner with no secrets: it restores
-  the Mathlib and Tau Ceti caches, then this repository's `.lake/build` from the Actions cache (or,
-  if there is none yet, the community cache, see Build cache below), runs `lake build`, fails on any `sorry`,
-  builds `Challenge`, and runs `scripts/check-axioms.py`. It saves `.lake/build` whenever the run
-  compiled something, even after a failed or timed-out build, so that the next run resumes. Limits: 4 vCPU, 16 GB RAM, 6 h per job,
-  10 GB of Actions cache per repository (oldest entries evicted first;
-  [`.github/workflows/cleanup-pr-cache.yml`](.github/workflows/cleanup-pr-cache.yml) deletes a PR's
-  Actions caches when the PR closes). A cold build of ~800
-  modules takes 1–2 h there; a tree twice that size with most modules changed may need a rerun.
+  the Mathlib and Tau Ceti caches, then this repository's `.lake/build` from the Actions cache
+  (or, when no `v2` entry exists yet, seeds `.lake/build` from the GitHub prerelease archive),
+  runs `lake build`, fails on any `sorry`, builds `Challenge`, and runs `scripts/check-axioms.py`.
+  Whenever the run was seeded or compiled anything (even after a failed or timed-out build, so
+  the next run resumes), it strips `*.setup.json` and saves `.lake/build` to the Actions cache.
+  Limits: 4 vCPU, 16 GB RAM, 6 h per job, 10 GB of Actions cache per repository (oldest entries
+  evicted first; [`.github/workflows/cleanup-pr-cache.yml`](.github/workflows/cleanup-pr-cache.yml)
+  deletes a PR's Actions caches when the PR closes).
 
 ## Layout
 
 - `src/Lib`: background results (known in the literature) that Mathlib lacks; imports nothing from
   `src/New`.
-- `src/Lib/Unformalized.lean`: the unformalized external axioms (cited above), and nothing else.
 - `src/New`: the argument itself.
 - `src/Statements.lean`, `src/Main.lean`, `Challenge.lean`, `comparator.json`: statements, proofs,
   and the Comparator configuration (see above).
@@ -119,20 +110,17 @@ read-only caches. **A cache verifies nothing**: to check the proof, build from s
    `lakefile.toml`) and the oleans of exactly the Tau Ceti modules imported under `src`. After
    adding or changing Tau Ceti imports (committed or not), fetch them with
    `LAKE_CACHE_DIR="$PWD/.lake/cache" python3 scripts/tauceti-cache-get.py`.
-3. **Community riemann-hypothesis**: `scripts/ci-cache-get.py` looks up the record that
-   `leanprover-community/riemann-hypothesis` CI published on `rh-cache.taucetiproject.org` for
-   the exact inputs (Git tree of `src`, SHA-256 of `lakefile.toml` and `lake-manifest.json`,
-   toolchain), downloads its artifacts with SHA-256 checks (`scripts/fetch-artifacts.py`),
-   unpacks them with `leantar`, and requires `lake build --no-build` to succeed. For a tree that
-   upstream never built (anything with changes in `src`), it automatically restores a
-   **baseline** instead (`--baseline HEAD`): the nearest of up to 200 first-parent ancestors of
-   `HEAD` with a record, else the inputs pinned in `scripts/cache-baseline.json` (upstream `main`
-   at `c22e15e`); `lake build` then compiles only what changed. Only candidates with the same
-   `lean-toolchain` and `lake-manifest.json` qualify; with none, it exits 3 and `lake build`
-   compiles everything.
+3. **This repository's `.lake/build` (CI & prerelease seed)**: CI no longer pulls from the
+   upstream `leanprover-community/riemann-hypothesis` cache, since this tree has diverged well
+   beyond the ~800-module upstream baseline. Instead, CI caches `.lake/build` (minus
+   `*.setup.json`) in the GitHub Actions cache and seeds cold misses from the prerelease archive
+   in this repository (`ci-cache-seed-254a97f8bcce`). Locally, `lake exe cache get` still runs
+   `scripts/ci-cache-get.py --baseline HEAD` for the older upstream baseline; to avoid a cold
+   local build of the full tree, download and unpack the prerelease `.tar.zst.part*` files into
+   `.lake/build` after fetching the Mathlib and Tau Ceti caches.
 
-This repository publishes nothing to those caches. Modules new or changed here are cached only for
-CI, in the GitHub Actions cache (see Verification above); locally, Lake compiles them once.
+This repository publishes nothing to the upstream Mathlib, Tau Ceti, or community caches. Modules
+new or changed here are cached for CI in the GitHub Actions cache (see Verification above).
 
 ## Credits, notices, and license
 

@@ -1,0 +1,240 @@
+module
+
+public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.RMKeyFormulaHcovAux
+public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.RMKeyFormulaHfreeAux
+public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.RMKeyFormulaInstDefs
+import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.RMKeyFormulaSectGrp
+import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.RMKeyFormulaSectPull
+import Mathlib.Tactic.Ext
+
+/-!
+# RM Key Formula `hfree` Cohomology Equivalence Helper
+
+* `rm_fiber_cohomology_equiv`: `K`-linear equivalence from `H⁰(A_K, M_K)` to
+  `(X.fiberBundle (x ≫ f)).H0 K` identifying the pulled-back `rmThetaSections` with
+  `coordSection hLfib (rmThetaSectionRep P he hn r j)`.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open AlgebraicGeometry CategoryTheory Limits MonoidalCategory NumberField Opposite
+open TauCeti TauCeti.AlgebraicGeometry
+open Lib.HilbertModularForms Lib.HilbertModularForms.Geometry.RMModuli
+  Lib.HilbertModularForms.Geometry.Engine Lib.HilbertModularForms.Geometry.Engine.GAGA
+  New New.LineBundle New.PointFn New.Variety
+open scoped nonZeroDivisors NumberField
+
+namespace Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula
+
+section CohomologyEquiv
+variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+  {P : (FractionalIdeal (𝓞 F)⁰ F)ˣ} {p0 : ℕ} {e : F} {he : IsOddPolChoice P p0 e}
+  {n r : ℕ} {hn : Odd n} {hr : Odd r} {hr1 : 1 < r} {i : ℕ}
+  [Fintype (RMLevelIndex P e (r * r * n))]
+  [Fintype (RMLevelIndex P e (r ^ i * (r * r * n)))]
+  {O : Type} [CommRing O] [IsNoetherianRing O] [TauCeti.Ring.IsUniversallyJapanese O]
+  {ιO : O →+* ℂ} {C : RMLevelClosure P he hn hr hr1 i ιO} {C0 : RMAugNullClosure P he hn hr hr1 ιO}
+
+/-- `K`-linear equivalence `H⁰(A_K, M_K) ≃ₗ[K] (X.fiberBundle (x ≫ f)).H0 K` matching pulled-back
+`rmThetaSections X f j` with `coordSection hLfib (rmThetaSectionRep P he hn r j)`. -/
+theorem rm_fiber_cohomology_equiv
+    (X : RMConcreteFamily P he hn hr hr1 i ιO C)
+    (C_aug : RMAugLevelClosure C C0) (hA3 : RMBadReductionCuspAug X C_aug)
+    {K : Type} [Field K] (x_pt : Spec (.of K) ⟶ augMinCompactOpenGenFiber X C_aug) :
+    let f := rmGenFiberToAbelian X C_aug hA3
+    let A' := rmAbelianSchemeOver X f
+    let M' := rmThetaSheafOver X f
+    let _ : (A'.baseChange x_pt).toScheme.Over (Spec (.of K)) :=
+      ⟨(A'.baseChange x_pt).toOver.hom⟩
+    let p_x : (A'.baseChange x_pt).toScheme ⟶ A'.toScheme := pullback.fst A'.toOver.hom x_pt
+    let hLfib := X.embeds.isLinearSystem.pull (X.toFamily (x_pt ≫ f)).left
+    ∃ Φ : Scheme.Modules.Cohomology ((Scheme.Modules.pullback p_x).obj M'.obj) 0 ≃ₗ[K]
+        (X.fiberBundle (x_pt ≫ f)).H0 K,
+      ∀ j : Fin (rmThetaSectionCount P he hn r),
+        Φ ((Scheme.Modules.cohomologyZeroEquiv _).symm
+            (p_x.pullbackSections M'.obj ⊤ (rmThetaSections X f j))) =
+          coordSection hLfib (rmThetaSectionRep P he hn r j) := by
+  intro f A' M' _ p_x hLfib
+  let p₁ : A'.toScheme ⟶ X.A_U.left := pullback.fst (rmAbelianScheme X).toOver.hom f
+  let L₁ : LineBundle A'.toScheme (RMLevelIndex P e (r * r * n)) := X.N_U.pull p₁
+  have hL₁ : L₁.IsLinearSystem := X.embeds.isLinearSystem.pull p₁
+  let L_K : LineBundle (A'.baseChange x_pt).toScheme (RMLevelIndex P e (r * r * n)) := L₁.pull p_x
+  have hL_K : L_K.IsLinearSystem := hL₁.pull p_x
+  obtain ⟨e₁, u₁, hu₁⟩ :=
+    exists_iso_pullback_lineBundleToModule_coord X.N_U X.embeds.isLinearSystem p₁
+  obtain ⟨e₂, u₂, hu₂⟩ := exists_iso_pullback_lineBundleToModule_coord L₁ hL₁ p_x
+  let iso₀ : (Scheme.Modules.pullback p₁).obj (lineBundleToModule X.N_U) ≅ M'.obj :=
+    eqToIso (InvertibleSheaf.pullback_obj_obj p₁ (rmThetaInvertibleSheaf X)).symm
+  let e : (Scheme.Modules.pullback p_x).obj M'.obj ≅ lineBundleToModule L_K :=
+    (Scheme.Modules.pullback p_x).mapIso (iso₀.symm ≪≫ e₁) ≪≫ e₂
+  let u_tot : Γ((A'.baseChange x_pt).toScheme, ⊤)ˣ :=
+    Units.map p_x.appTop.hom u₁ * u₂
+  have he_sec (j : Fin (rmThetaSectionCount P he hn r)) :
+      e.hom.app ⊤ (p_x.pullbackSections M'.obj ⊤ (rmThetaSections X f j)) =
+        (u_tot : Γ((A'.baseChange x_pt).toScheme, ⊤)) •
+          lineBundleCoordSection L_K hL_K (rmThetaSectionRep P he hn r j) := by
+    let rep_j := rmThetaSectionRep P he hn r j
+    have hnat₁ : ((Scheme.Modules.pullback p_x).map (iso₀.symm ≪≫ e₁).hom).app ⊤
+          (p_x.pullbackSections M'.obj ⊤ (rmThetaSections X f j)) =
+        p_x.pullbackSections (lineBundleToModule L₁) ⊤
+          ((u₁ : Γ(A'.toScheme, ⊤)) • lineBundleCoordSection L₁ hL₁ rep_j) := by
+      have hn := p_x.pullbackSections_naturality M'.obj ⊤ (iso₀.symm ≪≫ e₁).hom
+        (rmThetaSections X f j)
+      have hsec : (iso₀.symm ≪≫ e₁).hom.app ⊤ (rmThetaSections X f j) =
+          (u₁ : Γ(A'.toScheme, ⊤)) • lineBundleCoordSection L₁ hL₁ rep_j := by
+        let σ0 := p₁.pullbackSections (lineBundleToModule X.N_U) ⊤
+          (lineBundleCoordSection X.N_U X.embeds.isLinearSystem rep_j)
+        have h_iso : iso₀.inv.app ⊤ (rmThetaSections X f j) = σ0 := by
+          change (iso₀.hom ≫ iso₀.inv).app ⊤ σ0 = σ0
+          rw [iso₀.hom_inv_id]; rfl
+        have h_comp : (iso₀.symm ≪≫ e₁).hom.app ⊤ (rmThetaSections X f j) =
+            e₁.hom.app ⊤ (iso₀.inv.app ⊤ (rmThetaSections X f j)) := rfl
+        rw [h_comp, h_iso]
+        exact hu₁ rep_j
+      exact hn.trans (congrArg (p_x.pullbackSections (lineBundleToModule L₁) ⊤) hsec)
+    let m_K : Γ((Scheme.Modules.pullback p_x).obj (lineBundleToModule L₁), ⊤) :=
+      p_x.pullbackSections (lineBundleToModule L₁) ⊤ (lineBundleCoordSection L₁ hL₁ rep_j)
+    have hsmul_pb : p_x.pullbackSections (lineBundleToModule L₁) ⊤
+          ((u₁ : Γ(A'.toScheme, ⊤)) • lineBundleCoordSection L₁ hL₁ rep_j) =
+        (p_x.appTop (u₁ : Γ(A'.toScheme, ⊤))) • m_K := by
+      have h1 := map_smulₛₗ (p_x.pullbackSectionsLE (lineBundleToModule L₁) ⊤ ⊤ le_rfl)
+        (u₁ : Γ(A'.toScheme, ⊤)) (lineBundleCoordSection L₁ hL₁ rep_j)
+      have hself (t : Γ(lineBundleToModule L₁, ⊤)) :
+          p_x.pullbackSectionsLE (lineBundleToModule L₁) ⊤ ⊤ le_rfl t =
+            p_x.pullbackSections (lineBundleToModule L₁) ⊤ t :=
+        Scheme.Hom.pullbackSectionsLE_self p_x (lineBundleToModule L₁) ⊤ t
+      have happ : p_x.appLE ⊤ ⊤ le_rfl (u₁ : Γ(A'.toScheme, ⊤)) =
+          p_x.appTop (u₁ : Γ(A'.toScheme, ⊤)) :=
+        congrArg (fun φ : Γ(A'.toScheme, ⊤) ⟶ Γ((A'.baseChange x_pt).toScheme, ⊤) ↦
+          φ (u₁ : Γ(A'.toScheme, ⊤))) (Scheme.Hom.appLE_eq_app p_x)
+      dsimp only [m_K]
+      rw [← hself, ← hself, ← happ]
+      exact h1
+    have hsmul_e₂ (r : Γ((A'.baseChange x_pt).toScheme, ⊤))
+        (s : Γ((Scheme.Modules.pullback p_x).obj (lineBundleToModule L₁), ⊤)) :
+        e₂.hom.app ⊤ (r • s) = r • e₂.hom.app ⊤ s :=
+      (e₂.hom.val.app (op ⊤)).hom.map_smul r s
+    have hstep : e₂.hom.app ⊤ ((p_x.appTop (u₁ : Γ(A'.toScheme, ⊤))) • m_K) =
+        (u_tot : Γ((A'.baseChange x_pt).toScheme, ⊤)) •
+          lineBundleCoordSection L_K hL_K rep_j := by
+      refine (hsmul_e₂ (p_x.appTop (u₁ : Γ(A'.toScheme, ⊤))) m_K).trans ?_
+      rw [hu₂ rep_j, smul_smul]
+      rfl
+    exact (congrArg (e₂.hom.app ⊤) (hnat₁.trans hsmul_pb)).trans hstep
+  let eMod : Γ((Scheme.Modules.pullback p_x).obj M'.obj, ⊤) ≃ₗ[K] Γ(lineBundleToModule L_K, ⊤) :=
+    { toFun := e.hom.app ⊤
+      invFun := e.inv.app ⊤
+      left_inv := fun s ↦ congrArg (fun α : (Scheme.Modules.pullback p_x).obj M'.obj ⟶
+        (Scheme.Modules.pullback p_x).obj M'.obj ↦ α.app ⊤ s) e.hom_inv_id
+      right_inv := fun s ↦ congrArg (fun α : lineBundleToModule L_K ⟶
+        lineBundleToModule L_K ↦ α.app ⊤ s) e.inv_hom_id
+      map_add' := map_add (e.hom.val.app (op ⊤)).hom
+      map_smul' := fun c s ↦ by
+        rw [RingHom.id_apply, Scheme.Modules.base_smul_globalSections,
+          Scheme.Modules.base_smul_globalSections]
+        exact (e.hom.val.app (op ⊤)).hom.map_smul _ s }
+  let eUnit : Γ(lineBundleToModule L_K, ⊤) ≃ₗ[K] Γ(lineBundleToModule L_K, ⊤) :=
+    { toFun := fun s ↦ ((u_tot⁻¹ : Γ((A'.baseChange x_pt).toScheme, ⊤)ˣ) :
+        Γ((A'.baseChange x_pt).toScheme, ⊤)) • s
+      invFun := fun s ↦ (u_tot : Γ((A'.baseChange x_pt).toScheme, ⊤)) • s
+      left_inv := fun s ↦ by dsimp only; rw [smul_smul, Units.mul_inv, one_smul]
+      right_inv := fun s ↦ by dsimp only; rw [smul_smul, Units.inv_mul, one_smul]
+      map_add' := fun s₁ s₂ ↦ smul_add _ s₁ s₂
+      map_smul' := fun c s ↦ by
+        rw [RingHom.id_apply, Scheme.Modules.base_smul_globalSections,
+          Scheme.Modules.base_smul_globalSections, smul_comm] }
+  let eComp : (A'.baseChange x_pt).toOver ≅ X.fiber (x_pt ≫ f) :=
+    abelianSchemeBaseChangeCompOverIso (rmAbelianScheme X) f x_pt
+  have hcomp : eComp.inv.left ≫ p_x ≫ p₁ = (X.toFamily (x_pt ≫ f)).left := by
+    have hp : p_x ≫ p₁ = eComp.hom.left ≫ (X.toFamily (x_pt ≫ f)).left := by
+      have h1 := abelianSchemeBaseChangeCompOverIso_hom_left_fst (rmAbelianScheme X) f x_pt
+      have h2 := pullback_fst_rmAbelianScheme_eq_toFamily X (x_pt ≫ f)
+      exact h1.symm.trans (congrArg (eComp.hom.left ≫ ·) h2)
+    have hinv : (eComp.inv.left ≫ eComp.hom.left) ≫ (X.toFamily (x_pt ≫ f)).left =
+        (X.toFamily (x_pt ≫ f)).left := by
+      have hid : eComp.inv.left ≫ eComp.hom.left = 𝟙 _ := by
+        rw [← Over.comp_left, eComp.inv_hom_id, Over.id_left]
+      rw [hid]
+      exact Category.id_comp _
+    exact (Category.assoc _ _ _).symm.trans ((congrArg (eComp.inv.left ≫ ·) hp).trans
+      ((Category.assoc _ _ _).symm.trans hinv))
+  have hpull_inv : L_K.pull eComp.inv.left = X.fiberBundle (x_pt ≫ f) := by
+    rw [RMConcreteFamily.fiberBundle, ← LineBundle.pull_comp, ← LineBundle.pull_comp]
+    exact congrArg X.N_U.pull ((Category.assoc _ _ _).trans hcomp)
+  have hpull_hom : (X.fiberBundle (x_pt ≫ f)).pull eComp.hom.left = L_K := by
+    rw [← hpull_inv, ← LineBundle.pull_comp]
+    have hid : eComp.hom.left ≫ eComp.inv.left = 𝟙 _ := by
+      rw [← Over.comp_left, eComp.hom_inv_id, Over.id_left]
+    exact (congrArg L_K.pull hid).trans (LineBundle.pull_id L_K)
+  let pInv : L_K.H0 K →ₗ[K] (X.fiberBundle (x_pt ≫ f)).H0 K :=
+    New.Variety.pullSections (RingHom.id K)
+      (eComp.inv.w.trans (by simp [Spec.map_id])) hpull_inv.symm
+  let pHom : (X.fiberBundle (x_pt ≫ f)).H0 K →ₗ[K] L_K.H0 K :=
+    New.Variety.pullSections (RingHom.id K)
+      (eComp.hom.w.trans (by simp [Spec.map_id])) hpull_hom.symm
+  let eH0 : L_K.H0 K ≃ₗ[K] (X.fiberBundle (x_pt ≫ f)).H0 K :=
+    { toFun := pInv
+      invFun := pHom
+      map_add' := pInv.map_add
+      map_smul' := pInv.map_smul
+      left_inv := fun σ ↦ by
+        ext i B t
+        have hid : eComp.hom.left ≫ eComp.inv.left = 𝟙 _ := by
+          rw [← Over.comp_left, eComp.hom_inv_id, Over.id_left]
+        dsimp only [pInv, pHom]
+        rw [New.Variety.pullSections_apply_coe, New.Variety.pullSections_apply_coe]
+        exact congrArg (σ.val i B) ((Category.assoc t eComp.hom.left eComp.inv.left).trans
+          (by rw [hid, Category.comp_id]))
+      right_inv := fun σ ↦ by
+        ext i B t
+        have hid : eComp.inv.left ≫ eComp.hom.left = 𝟙 _ := by
+          rw [← Over.comp_left, eComp.inv_hom_id, Over.id_left]
+        dsimp only [pInv, pHom]
+        rw [New.Variety.pullSections_apply_coe, New.Variety.pullSections_apply_coe]
+        exact congrArg (σ.val i B) ((Category.assoc t eComp.inv.left eComp.hom.left).trans
+          (by rw [hid, Category.comp_id])) }
+  let Φ : Scheme.Modules.Cohomology ((Scheme.Modules.pullback p_x).obj M'.obj) 0 ≃ₗ[K]
+      (X.fiberBundle (x_pt ≫ f)).H0 K :=
+    ((Scheme.Modules.cohomologyZeroBaseLinearEquiv K (A'.baseChange x_pt).toScheme _).trans
+      eMod).trans (eUnit.trans ((lineBundleH0EquivSections L_K K).symm.trans eH0))
+  refine ⟨Φ, fun j ↦ ?_⟩
+  have hco : (Scheme.Modules.cohomologyZeroBaseLinearEquiv K (A'.baseChange x_pt).toScheme _)
+      ((Scheme.Modules.cohomologyZeroEquiv _).symm
+        (p_x.pullbackSections M'.obj ⊤ (rmThetaSections X f j))) =
+      p_x.pullbackSections M'.obj ⊤ (rmThetaSections X f j) := by
+    rw [Scheme.Modules.cohomologyZeroBaseLinearEquiv_apply]
+    exact AddEquiv.apply_symm_apply _ _
+  have hu_cancel : eUnit (eMod (p_x.pullbackSections M'.obj ⊤ (rmThetaSections X f j))) =
+      lineBundleCoordSection L_K hL_K (rmThetaSectionRep P he hn r j) := by
+    change ((u_tot⁻¹ : Γ((A'.baseChange x_pt).toScheme, ⊤)ˣ) :
+        Γ((A'.baseChange x_pt).toScheme, ⊤)) •
+      (e.hom.app ⊤ (p_x.pullbackSections M'.obj ⊤ (rmThetaSections X f j))) = _
+    rw [he_sec j, smul_smul, Units.inv_mul, one_smul]
+  have hH0_sec : (lineBundleH0EquivSections L_K K).symm
+      (lineBundleCoordSection L_K hL_K (rmThetaSectionRep P he hn r j)) =
+      coordSection hL_K (rmThetaSectionRep P he hn r j) := by
+    apply (lineBundleH0EquivSections L_K K).injective
+    rw [LinearEquiv.apply_symm_apply]
+    exact (lineBundleH0ToSections_coordSection L_K hL_K K _).symm
+  have heH0_sec : eH0 (coordSection hL_K (rmThetaSectionRep P he hn r j)) =
+      coordSection hLfib (rmThetaSectionRep P he hn r j) := by
+    ext k B t
+    change (pInv (coordSection hL_K (rmThetaSectionRep P he hn r j))).val k B t =
+      (coordSection hLfib (rmThetaSectionRep P he hn r j)).val k B t
+    dsimp only [pInv, New.Variety.pullSections_apply_coe, coordSection, LineBundle.pull_transition,
+      PointFn.pull]
+    exact congrArg (fun q : Spec B ⟶ X.A_U.left ↦
+      X.N_U.transition k (rmThetaSectionRep P he hn r j) B q) (by
+      rw [Category.assoc]
+      exact congrArg (t ≫ ·) hcomp)
+  change eH0 ((lineBundleH0EquivSections L_K K).symm (eUnit (eMod
+    ((Scheme.Modules.cohomologyZeroBaseLinearEquiv K (A'.baseChange x_pt).toScheme _)
+      ((Scheme.Modules.cohomologyZeroEquiv _).symm
+        (p_x.pullbackSections M'.obj ⊤ (rmThetaSections X f j))))))) = _
+  rw [hco, hu_cancel, hH0_sec, heH0_sec]
+
+end CohomologyEquiv
+
+end Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula

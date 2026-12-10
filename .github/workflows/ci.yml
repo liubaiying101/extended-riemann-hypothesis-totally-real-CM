@@ -6,24 +6,19 @@ name: CI
 #   1. Mathlib:   `lake exe mathlib/cache get` (cache.mathlib.org).
 #   2. Tau Ceti:  scripts/tauceti-cache-get.py (Tau Ceti's public Lake cache, service
 #                 `tauceti-public` in lakefile.toml), only the Tau Ceti modules imported under src.
-#   3. This repo: `.lake/build` in the GitHub Actions cache (actions/cache), saved by runs that compile,
-#                 restored from the newest entry with the same lean-toolchain, lake-manifest.json
-#                 and lakefile.toml. Lake recompiles only modules whose inputs changed.
-#   4. Community: only when (3) has nothing, scripts/ci-cache-get.py restores the
-#                 leanprover-community/riemann-hypothesis cache (rh-cache.taucetiproject.org) for
-#                 these exact inputs, else for the nearest first-parent ancestor that has one,
-#                 else for scripts/cache-baseline.json.
+#   3. This repo: `.lake/build` from the GitHub Actions cache: the newest entry with the same
+#                 lean-toolchain, lake-manifest.json and lakefile.toml. Lake recompiles only
+#                 modules whose inputs changed.
+#   4. Seed:      only when (3) has no entry, a prebuilt `.lake/build` from a GitHub prerelease.
 #
 # Checks: `lake build` succeeds, no module reports `sorry`, Challenge.lean compiles, and every
 # theorem in comparator.json is a theorem in both the Challenge and Main environments and depends
 # only on comparator.json's permitted axioms (scripts/check-axioms.py).
 #
 # Runner limits (ubuntu-latest, public repo: 4 vCPU, 16 GB RAM, 6 h per job): with a cache hit
-# the job takes minutes. A cold build of the ~800 upstream modules is about 4 CPU-hours (1-2 h
-# here); a tree of ~1600 modules, most of them changed, can approach the 6 h limit. The build
-# step therefore stops at 320 min. The cache is saved last, after the checks, whenever the run
-# compiled something (even if the build failed or timed out, so a rerun resumes) or was seeded
-# from the community cache; a failed save never fails the job.
+# the job takes minutes; the build step stops at 320 min. `.lake/build` is saved last, if the run
+# was seeded or compiled anything (even if the build failed or timed out, so a rerun resumes).
+# A failed save never fails the job.
 
 on:
   push:
@@ -58,8 +53,6 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          # First-parent history for the community-cache baseline (scripts/ci-cache-get.py).
-          fetch-depth: 200
           persist-credentials: false
 
       - name: Install elan
@@ -80,40 +73,38 @@ jobs:
         run: python3 scripts/tauceti-cache-get.py
 
       - name: Restore this repository's build cache
+        # v2: entries older than the seed (v1) never match, so a miss means "not seeded yet".
         id: repo-cache
         uses: actions/cache/restore@v6
         with:
           path: .lake/build
-          key: lake-build-v1-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: lake-build-v2-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            lake-build-v1-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}-
-            lake-build-v1-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
+            lake-build-v2-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}-
+            lake-build-v2-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
 
-      - name: Community riemann-hypothesis cache
+      - name: Seed the build cache from the prerelease
+        id: seed
         if: steps.repo-cache.outputs.cache-matched-key == ''
-        # Exit 0: exact inputs restored. 4: a baseline restored. 3: no record. Anything else is a
-        # failed restore; Lake then compiles what is missing, so the job goes on.
+        env:
+          SEED_URL: https://github.com/liubaiying101/extended-riemann-hypothesis-totally-real-CM/releases/download/ci-cache-seed-254a97f8bcce/ci-cache-seed-254a97f8bcce.tar.zst
         run: |
-          ulimit -Sn "$(ulimit -Hn)"
-          status=0
-          python3 scripts/ci-cache-get.py --baseline HEAD || status=$?
-          case "$status" in
-            0) echo "::notice::Restored the community cache for these exact build inputs." ;;
-            4) echo "::notice::Restored a community baseline cache; lake build compiles what changed since." ;;
-            3) echo "::warning::No community cache record matches; lake build compiles every module." ;;
-            *) echo "::warning::Community cache restore failed (exit $status); lake build compiles what is missing." ;;
-          esac
+          set -o pipefail
+          # Two parts (release assets are capped at 2 GB), 3.4 GB together; unpacks to .lake/build.
+          for part in part00 part01; do
+            curl -fsSL --retry 5 --retry-all-errors "$SEED_URL.$part" -o "$RUNNER_TEMP/seed.$part"
+          done
+          cat "$RUNNER_TEMP/seed.part00" "$RUNNER_TEMP/seed.part01" | tar --zstd -xf -
+          rm "$RUNNER_TEMP/seed.part00" "$RUNNER_TEMP/seed.part01"
 
       - name: lake build
         id: build
         timeout-minutes: 320
         run: |
-          # Marker for "did this run compile anything?" (see check-built below).
-          touch "$RUNNER_TEMP/build-start"
+          touch "$RUNNER_TEMP/build-start"  # oleans newer than this were compiled by this run
           set -o pipefail
           lake build --no-ansi 2>&1 | tee "$RUNNER_TEMP/build.log"
-          # Lake replays the saved messages of modules it did not recompile, so this covers
-          # restored modules too.
+          # Lake replays the messages of modules it did not recompile, so this covers those too.
           if grep -n -e 'declaration uses `sorry`' -e "declaration uses 'sorry'" "$RUNNER_TEMP/build.log"; then
             echo "::error::The build reports declarations that use sorry."
             exit 1
@@ -127,19 +118,18 @@ jobs:
         run: python3 scripts/check-axioms.py
 
       - name: Decide whether to save the build cache
-        # Save if this run compiled any module (also after a failed or timed-out build, so a rerun
-        # resumes), or if .lake/build came from the community cache rather than the Actions cache.
         # Skip no-op runs, so unchanged trees and reruns do not upload multi-GB archives again.
         id: check-built
         if: always() && steps.build.outcome != 'skipped' && steps.build.outcome != ''
         env:
-          SEEDED: ${{ steps.repo-cache.outputs.cache-matched-key == '' }}
+          SEEDED: ${{ steps.seed.outcome == 'success' }}
         run: |
-          if [[ "$SEEDED" == true ]] || [[ -n "$(find .lake/build -newer "$RUNNER_TEMP/build-start" -name '*.olean' -print -quit 2>/dev/null)" ]]; then
+          if [[ "$SEEDED" == true || -n "$(find .lake/build -name '*.olean' -newer "$RUNNER_TEMP/build-start" -print -quit)" ]]; then
+            # Without *.setup.json the cache stays under GitHub's 10 GB limit.
+            find .lake/build -name '*.setup.json' -delete
             echo "save=true" >> "$GITHUB_OUTPUT"
           else
-            echo "save=false" >> "$GITHUB_OUTPUT"
-            echo "No module was compiled; not saving the build cache."
+            echo "Not seeded and no module compiled; not saving the build cache."
           fi
 
       - name: Save this repository's build cache

@@ -19,9 +19,8 @@ Assembles:
   `New.General.Analytic.cmDedekindZetaZerosOnLine_of_enlargement_natOSB`
 
 to prove `TotallyRealDedekindZetaZerosOnLine` and `CMDedekindZetaZerosOnLine` (`Statements.lean`),
-depending only on the three standard axioms of Lean and the two results from the literature in
-`Lib.Unformalized` (`Lib.Unformalized.stickelberger_annihilates_classGroup_twoPrimary` and
-`Lib.Unformalized.stickelberger_mem_fittingIdeal`).
+depending only on the three standard axioms of Lean (`propext`, `Quot.sound`, and
+`Classical.choice`).
 -/
 
 @[expose] public section

@@ -11,8 +11,6 @@ Read [README.md](README.md) first.
 
 - `src/Lib/`: results already in the literature, in math-named subdirectories (upstream style).
   Nothing under `src/Lib/` may import `src/New/`.
-- `src/Lib/Unformalized.lean`: the only file allowed to declare an `axiom`, and only for
-  unformalized statements from the literature, each cited with edition and theorem number.
 - `src/New/`: new proof steps not covered by existing papers, named in upstream style.
 
 ## Rules
@@ -20,8 +18,6 @@ Read [README.md](README.md) first.
 - The trust boundary consists of the files:
   - `Challenge.lean`
   - `src/Statements.lean`
-  - `src/Lib/Unformalized.lean`
-  - `src/Lib/BrumerStark/AxiomDefs.lean`
   - `comparator.json`
 - The trust boundary defines what is proved and what is assumed. Do not modify these files, or add
   or modify any `axiom`, without the maintainer's explicit approval; say so in the PR.

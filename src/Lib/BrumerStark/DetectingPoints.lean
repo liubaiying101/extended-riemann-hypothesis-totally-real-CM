@@ -18,10 +18,13 @@ Provides:
 2. `Lib.BrumerStark.exists_detecting_points_dyadic`: sharpened `ℓ = 2` detecting set of size
    `≤ Nat.log2 (classNumber E) + 3 * [E : ℚ]` (using `K = E` directly).
 3. `Lib.BrumerStark.finite_shaOdd`: unconditional finiteness of `shaOdd ℓ E O e ν`.
-4. `Lib.BrumerStark.exists_layer_unramified_descend`: compactness descent showing there is ONE
-   layer `b ≥ max b₀ ν` on which EVERY `z ∈ shaOdd ℓ E O e ν` (`e ≥ 1`) restricts to a locally
+4. `Lib.BrumerStark.exists_layer_decomp_unramified_descend`: compactness descent showing there is
+   ONE layer `b ≥ max b₀ ν` on which EVERY `z ∈ shaOdd ℓ E O e ν` (`e ≥ 1`) restricts to a locally
    constant, **everywhere-unramified**, `Gal(H_b / F)`-equivariant additive homomorphism
-   `Gal(New.Ω / H_b) →+ QuotSpan (ℓ ^ ν : O)`.
+   `Gal(New.Ω / H_b) →+ QuotSpan (ℓ ^ ν : O)` that moreover vanishes on the whole
+   **decomposition group** of every place of `H_b` above `ℓ`.
+   `Lib.BrumerStark.exists_layer_unramified_descend` is the same statement without the
+   decomposition-group clause.
 5. `Lib.BrumerStark.two_mul_smul_eq_zero_of_layer_ann` and `eq_zero_of_layer_eq_zero_of_odd`:
    lifting annihilation / vanishing from `Gal(New.Ω / H_b)` back to `Gal(New.Ω / E)`.
 -/
@@ -410,8 +413,9 @@ lemma shaOdd_conj_layer (ℓ : ℕ) [Fact ℓ.Prime] {E : Type} [Field E] [Embed
 
 /-- Uniform compactness descent: for `e ≥ 1` and any `b₀`, there exists ONE layer `b ≥ max b₀ ν`
 such that EVERY `z ∈ shaOdd ℓ E O e ν` restricts to a locally constant, **everywhere-unramified**,
-`Gal(H_b / F)`-equivariant additive homomorphism `Gal(Ω / layerField ℓ E b) →+ QuotSpan (ℓ ^ ν : O)`. -/
-theorem exists_layer_unramified_descend
+`Gal(H_b / F)`-equivariant additive homomorphism `Gal(Ω / layerField ℓ E b) →+ QuotSpan (ℓ ^ ν : O)`
+that vanishes on the decomposition group of every place of `layerField ℓ E b` above `ℓ`. -/
+theorem exists_layer_decomp_unramified_descend
     (ℓ : ℕ) [Fact ℓ.Prime] (E : Type) [Field E] [EmbeddedNumberField E] [IsCMField E]
     (O : Type) [CommRing O] [PadicIntegerRing O ℓ] (e ν b₀ : ℕ) (he : 1 ≤ e) :
     ∃ b : ℕ, max b₀ ν ≤ b ∧
@@ -425,7 +429,11 @@ theorem exists_layer_unramified_descend
           x ∈ inertiaGroup Gal(New.Ω/layerField ℓ E b) A → f x = 0) ∧
         (∀ (g : Gal(New.Ω/E)) (x : Gal(New.Ω/layerField ℓ E b)),
           f (conjInLayer ℓ b g x) = (cyclotomicInv ℓ E O g ^ e) • f x) ∧
-        (∀ x : Gal(New.Ω/layerField ℓ E b), f (conjGalLayer ℓ b x) = -(f x)) := by
+        (∀ x : Gal(New.Ω/layerField ℓ E b), f (conjGalLayer ℓ b x) = -(f x)) ∧
+        (∀ (w : FinPlace (layerField ℓ E b)) (A : ClosurePlace), IsPlaceOver A w →
+          w.below E ∈ placesDividing E ℓ →
+          ∀ x : Gal(New.Ω/layerField ℓ E b),
+          x ∈ decompGroup Gal(New.Ω/layerField ℓ E b) A → f x = 0) := by
   classical
   have hℓ : ℓ.Prime := Fact.out
   have : Finite (shaOdd ℓ E O e ν) := finite_shaOdd ℓ E O e ν
@@ -499,6 +507,32 @@ theorem exists_layer_unramified_descend
       funext fun u ↦ nsmul_quot_eq_zero dvd_rfl _
     rw [tateTwist_smul_eq_self_of_cyclotomicCharMod_eq_one ℓ hx1 hy_kill]
     rfl
+  -- Places above `ℓ`: `z` vanishes on the whole decomposition group (conjugate to `placeOver v`)
+  have hdec_ℓ : ∀ (w : FinPlace (layerField ℓ E b)) (A : ClosurePlace), IsPlaceOver A w →
+      w.below E ∈ placesDividing E ℓ → ∀ x : Gal(New.Ω/layerField ℓ E b),
+      x ∈ decompGroup Gal(New.Ω/layerField ℓ E b) A → z.1 (layerGalRestrict ℓ b x) () = 0 := by
+    intro w A hAw hv_mem x hx
+    let v : FinPlace E := w.below E
+    have hv : IsPlaceOver A v := hAw.isPlaceOver_below (K := E)
+    obtain ⟨g, hg⟩ := v.isPlaceOver_placeOver.exists_smul (Γ := Gal(New.Ω/E)) hv
+    let y := conjInLayer ℓ b g⁻¹ x
+    have hy_dec : layerGalRestrict ℓ b y ∈ decompGroup Gal(New.Ω/E) (placeOver v) := by
+      rw [layerGalRestrict_conjInLayer]
+      have hx_dec : layerGalRestrict ℓ b x ∈ decompGroup Gal(New.Ω/E) A := hx
+      have hc := conj_mem_decompGroup_smul (g := g⁻¹) hx_dec
+      rw [← hg, ← mul_smul, inv_mul_cancel, one_smul] at hc
+      exact hc
+    have hy_cyc : cyclotomicCharMod New.Ω (ℓ ^ b_zv z ⟨v, hv_mem⟩) (layerGalRestrict ℓ b y) = 1 := by
+      have hle : b_zv z ⟨v, hv_mem⟩ ≤ b :=
+        le_max_of_le_right (Finset.le_sup (f := fun p : shaOdd ℓ E O e ν × placesDividing E ℓ ↦
+          b_zv p.1 p.2) (Finset.mem_univ (z, ⟨v, hv_mem⟩)))
+      exact cyclotomicCharMod_eq_one_of_dvd (Nat.pow_dvd_pow ℓ hle)
+        ((mem_range_layerGalRestrict_iff ℓ b _).mp ⟨y, rfl⟩)
+    have hy0 : z.1 (layerGalRestrict ℓ b y) = 0 := hb_zv z ⟨v, hv_mem⟩ _ hy_dec hy_cyc
+    have hconj : conjInLayer ℓ b g y = x := by
+      apply layerGalRestrict_injective ℓ b
+      simp [y, mul_assoc]
+    rw [← hconj, shaOdd_conj_layer ℓ hb_ν z.2 g y, hy0, Pi.zero_apply, smul_zero]
   have hunr_all : ∀ (w : FinPlace (layerField ℓ E b)) (A : ClosurePlace), IsPlaceOver A w →
       ∀ x : Gal(New.Ω/layerField ℓ E b),
       x ∈ inertiaGroup Gal(New.Ω/layerField ℓ E b) A → z.1 (layerGalRestrict ℓ b x) () = 0 := by
@@ -506,34 +540,38 @@ theorem exists_layer_unramified_descend
     let v : FinPlace E := w.below E
     have hv : IsPlaceOver A v := hAw.isPlaceOver_below (K := E)
     by_cases hv_mem : v ∈ placesDividing E ℓ
-    · -- Place above `ℓ`: conjugate to `placeOver v`
-      obtain ⟨g, hg⟩ := v.isPlaceOver_placeOver.exists_smul (Γ := Gal(New.Ω/E)) hv
-      let y := conjInLayer ℓ b g⁻¹ x
-      have hy_dec : layerGalRestrict ℓ b y ∈ decompGroup Gal(New.Ω/E) (placeOver v) := by
-        rw [layerGalRestrict_conjInLayer]
-        have hx_dec : layerGalRestrict ℓ b x ∈ decompGroup Gal(New.Ω/E) A := hx.mem_decompGroup
-        have hc := conj_mem_decompGroup_smul (g := g⁻¹) hx_dec
-        rw [← hg, ← mul_smul, inv_mul_cancel, one_smul] at hc
-        exact hc
-      have hy_cyc : cyclotomicCharMod New.Ω (ℓ ^ b_zv z ⟨v, hv_mem⟩) (layerGalRestrict ℓ b y) = 1 := by
-        have hle : b_zv z ⟨v, hv_mem⟩ ≤ b :=
-          le_max_of_le_right (Finset.le_sup (f := fun p : shaOdd ℓ E O e ν × placesDividing E ℓ ↦
-            b_zv p.1 p.2) (Finset.mem_univ (z, ⟨v, hv_mem⟩)))
-        exact cyclotomicCharMod_eq_one_of_dvd (Nat.pow_dvd_pow ℓ hle)
-          ((mem_range_layerGalRestrict_iff ℓ b _).mp ⟨y, rfl⟩)
-      have hy0 : z.1 (layerGalRestrict ℓ b y) = 0 := hb_zv z ⟨v, hv_mem⟩ _ hy_dec hy_cyc
-      have hconj : conjInLayer ℓ b g y = x := by
-        apply layerGalRestrict_injective ℓ b
-        simp [y, mul_assoc]
-      rw [← hconj, shaOdd_conj_layer ℓ hb_ν z.2 g y, hy0, Pi.zero_apply, smul_zero]
+    · -- Place above `ℓ`: inertia lies in the decomposition group
+      exact hdec_ℓ w A hAw hv_mem x hx.mem_decompGroup
     · -- Place away from `ℓ`: `z` is already unramified outside `placesDividing E ℓ`
       have h0 : z.1 (layerGalRestrict ℓ b x) = 0 :=
         h_unr (layerGalRestrict ℓ b x) ⟨v, hv_mem, A, hv, hx⟩
       rw [h0]; rfl
-  refine ⟨hlc_f, hmul_f, hunr_all, fun g x ↦ shaOdd_conj_layer ℓ hb_ν z.2 g x, fun x ↦ ?_⟩
+  refine ⟨hlc_f, hmul_f, hunr_all, fun g x ↦ shaOdd_conj_layer ℓ hb_ν z.2 g x, fun x ↦ ?_, hdec_ℓ⟩
   dsimp only
   rw [layerGalRestrict_conjGalLayer, hodd_z (by omega)]
   rfl
+
+/-- Uniform compactness descent: for `e ≥ 1` and any `b₀`, there exists ONE layer `b ≥ max b₀ ν`
+such that EVERY `z ∈ shaOdd ℓ E O e ν` restricts to a locally constant, **everywhere-unramified**,
+`Gal(H_b / F)`-equivariant additive homomorphism `Gal(Ω / layerField ℓ E b) →+ QuotSpan (ℓ ^ ν : O)`.
+This is `exists_layer_decomp_unramified_descend` without its decomposition-group clause. -/
+theorem exists_layer_unramified_descend
+    (ℓ : ℕ) [Fact ℓ.Prime] (E : Type) [Field E] [EmbeddedNumberField E] [IsCMField E]
+    (O : Type) [CommRing O] [PadicIntegerRing O ℓ] (e ν b₀ : ℕ) (he : 1 ≤ e) :
+    ∃ b : ℕ, max b₀ ν ≤ b ∧
+      ∀ z : shaOdd ℓ E O e ν,
+        let f : Gal(New.Ω/layerField ℓ E b) → QuotSpan ((ℓ : O) ^ ν) :=
+          fun x ↦ z.1 (layerGalRestrict ℓ b x) ()
+        IsLocallyConstant f ∧
+        (∀ x y, f (x * y) = f x + f y) ∧
+        (∀ (w : FinPlace (layerField ℓ E b)) (A : ClosurePlace), IsPlaceOver A w →
+          ∀ x : Gal(New.Ω/layerField ℓ E b),
+          x ∈ inertiaGroup Gal(New.Ω/layerField ℓ E b) A → f x = 0) ∧
+        (∀ (g : Gal(New.Ω/E)) (x : Gal(New.Ω/layerField ℓ E b)),
+          f (conjInLayer ℓ b g x) = (cyclotomicInv ℓ E O g ^ e) • f x) ∧
+        (∀ x : Gal(New.Ω/layerField ℓ E b), f (conjGalLayer ℓ b x) = -(f x)) := by
+  obtain ⟨b, hb, h⟩ := exists_layer_decomp_unramified_descend ℓ E O e ν b₀ he
+  exact ⟨b, hb, fun z ↦ ⟨(h z).1, (h z).2.1, (h z).2.2.1, (h z).2.2.2.1, (h z).2.2.2.2.1⟩⟩
 
 /-! ### Part 5: Lifting annihilation / vanishing from `Gal(Ω/H_b)` to `Gal(Ω/E)` -/
 
