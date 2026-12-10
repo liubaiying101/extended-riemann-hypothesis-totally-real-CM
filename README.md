@@ -72,14 +72,14 @@ Run `lake exe cache get` before editing `src`, `lakefile.toml`, `lake-manifest.j
   depends only on permitted axioms.
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main`, every
   pull request and on demand, on a standard `ubuntu-latest` runner with no secrets: it restores
-  the Mathlib and Tau Ceti caches, then this repository's `.lake/build` from the Actions cache (or,
-  if there is none yet, the community cache, see Build cache below), runs `lake build`, fails on any `sorry`,
-  builds `Challenge`, and runs `scripts/check-axioms.py`. It saves `.lake/build` whenever the run
-  compiled something, even after a failed or timed-out build, so that the next run resumes. Limits: 4 vCPU, 16 GB RAM, 6 h per job,
-  10 GB of Actions cache per repository (oldest entries evicted first;
-  [`.github/workflows/cleanup-pr-cache.yml`](.github/workflows/cleanup-pr-cache.yml) deletes a PR's
-  Actions caches when the PR closes). A cold build of ~800
-  modules takes 1–2 h there; a tree twice that size with most modules changed may need a rerun.
+  the Mathlib and Tau Ceti caches, then this repository's `.lake/build` from the Actions cache
+  (or, when no `v2` entry exists yet, seeds `.lake/build` from the GitHub prerelease archive),
+  runs `lake build`, fails on any `sorry`, builds `Challenge`, and runs `scripts/check-axioms.py`.
+  Whenever the run was seeded or compiled anything (even after a failed or timed-out build, so
+  the next run resumes), it strips `*.setup.json` and saves `.lake/build` to the Actions cache.
+  Limits: 4 vCPU, 16 GB RAM, 6 h per job, 10 GB of Actions cache per repository (oldest entries
+  evicted first; [`.github/workflows/cleanup-pr-cache.yml`](.github/workflows/cleanup-pr-cache.yml)
+  deletes a PR's Actions caches when the PR closes).
 
 ## Layout
 
@@ -110,20 +110,17 @@ read-only caches. **A cache verifies nothing**: to check the proof, build from s
    `lakefile.toml`) and the oleans of exactly the Tau Ceti modules imported under `src`. After
    adding or changing Tau Ceti imports (committed or not), fetch them with
    `LAKE_CACHE_DIR="$PWD/.lake/cache" python3 scripts/tauceti-cache-get.py`.
-3. **Community riemann-hypothesis**: `scripts/ci-cache-get.py` looks up the record that
-   `leanprover-community/riemann-hypothesis` CI published on `rh-cache.taucetiproject.org` for
-   the exact inputs (Git tree of `src`, SHA-256 of `lakefile.toml` and `lake-manifest.json`,
-   toolchain), downloads its artifacts with SHA-256 checks (`scripts/fetch-artifacts.py`),
-   unpacks them with `leantar`, and requires `lake build --no-build` to succeed. For a tree that
-   upstream never built (anything with changes in `src`), it automatically restores a
-   **baseline** instead (`--baseline HEAD`): the nearest of up to 200 first-parent ancestors of
-   `HEAD` with a record, else the inputs pinned in `scripts/cache-baseline.json` (upstream `main`
-   at `c22e15e`); `lake build` then compiles only what changed. Only candidates with the same
-   `lean-toolchain` and `lake-manifest.json` qualify; with none, it exits 3 and `lake build`
-   compiles everything.
+3. **This repository's `.lake/build` (CI & prerelease seed)**: CI no longer pulls from the
+   upstream `leanprover-community/riemann-hypothesis` cache, since this tree has diverged well
+   beyond the ~800-module upstream baseline. Instead, CI caches `.lake/build` (minus
+   `*.setup.json`) in the GitHub Actions cache and seeds cold misses from the prerelease archive
+   in this repository (`ci-cache-seed-254a97f8bcce`). Locally, `lake exe cache get` still runs
+   `scripts/ci-cache-get.py --baseline HEAD` for the older upstream baseline; to avoid a cold
+   local build of the full tree, download and unpack the prerelease `.tar.zst.part*` files into
+   `.lake/build` after fetching the Mathlib and Tau Ceti caches.
 
-This repository publishes nothing to those caches. Modules new or changed here are cached only for
-CI, in the GitHub Actions cache (see Verification above); locally, Lake compiles them once.
+This repository publishes nothing to the upstream Mathlib, Tau Ceti, or community caches. Modules
+new or changed here are cached for CI in the GitHub Actions cache (see Verification above).
 
 ## Credits, notices, and license
 
