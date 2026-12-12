@@ -10,7 +10,7 @@ fi
 RH_CACHE_ROOT="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RH_CACHE_ROOT"
 
-# scripts/ci-cache-get.py needs Python 3.11 for tomllib. Say so before downloading anything.
+# Check the Python 3.11 requirement (README.md) before running scripts/tauceti-cache-get.py and scripts/seed-cache-get.py.
 if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
   RH_CACHE_PYTHON="$(command -v python3 >/dev/null && python3 --version 2>&1 || echo none)"
   echo "lake exe cache get needs Python 3.11 or newer as python3; found: $RH_CACHE_PYTHON" >&2
@@ -44,16 +44,14 @@ export LAKE_CACHE_DIR="$RH_CACHE_ROOT/.lake/cache"
 printf 'Fetching Tau Ceti cache...\n'
 python3 scripts/tauceti-cache-get.py
 
-# ci-cache-get.py registers the map, downloads and checks the artifacts (500 parallel transfers),
-# unpacks them with one leantar process, then checks with `lake build --no-build`. With
-# --baseline HEAD, inputs that upstream never built (src changed here) restore the nearest
-# first-parent ancestor with a record, else scripts/cache-baseline.json (exit 4); `lake build`
-# then compiles only what changed.
+# seed-cache-get.py discovers the best pin-compatible ci-cache-seed-* GitHub prerelease
+# (exact HEAD, nearest ancestor, or newest compatible), verifies part checksums, and unpacks
+# .lake/build; exit 3 means no compatible seed exists yet.
+printf 'Fetching repository seed cache...\n'
 RH_CI_CACHE_STATUS=0
-python3 scripts/ci-cache-get.py --baseline HEAD || RH_CI_CACHE_STATUS=$?
+python3 scripts/seed-cache-get.py || RH_CI_CACHE_STATUS=$?
 case "$RH_CI_CACHE_STATUS" in
-  4) echo 'Restored a baseline cache; lake build compiles the modules changed since.'
+  3) echo 'No compatible seed cache matches these build pins; use lake build.' >&2
      RH_CI_CACHE_STATUS=0 ;;
-  3) echo 'No validated cache matches these build inputs or any baseline; use lake build.' >&2 ;;
 esac
 exit "$RH_CI_CACHE_STATUS"

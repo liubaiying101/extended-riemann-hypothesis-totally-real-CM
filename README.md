@@ -72,11 +72,12 @@ Run `lake exe cache get` before editing `src`, `lakefile.toml`, `lake-manifest.j
   depends only on permitted axioms.
 - CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main`, every
   pull request and on demand, on a standard `ubuntu-latest` runner with no secrets: it restores
-  the Mathlib and Tau Ceti caches, then this repository's `.lake/build` from the Actions cache
-  (or, when no `v2` entry exists yet, seeds `.lake/build` from the GitHub prerelease archive),
-  runs `lake build`, fails on any `sorry`, builds `Challenge`, and runs `scripts/check-axioms.py`.
-  Whenever the run was seeded or compiled anything (even after a failed or timed-out build, so
-  the next run resumes), it strips `*.setup.json` and saves `.lake/build` to the Actions cache.
+  the Mathlib and Tau Ceti caches, then `.lake/build` from the `lake-build-v2` Actions cache and
+  pin-compatible `ci-cache-seed-*` GitHub prereleases, runs `lake build`, fails on any `sorry`,
+  builds `Challenge`, and runs `scripts/check-axioms.py` plus the script unit tests. Whenever the
+  run was seeded or compiled anything (even after a failed or timed-out build, so the next run
+  resumes), it strips `*.setup.json` and saves `.lake/build` to the Actions cache; on pushes to
+  `main`, `publish-seed` publishes rolling prerelease seeds.
   Limits: 4 vCPU, 16 GB RAM, 6 h per job, 10 GB of Actions cache per repository (oldest entries
   evicted first; [`.github/workflows/cleanup-pr-cache.yml`](.github/workflows/cleanup-pr-cache.yml)
   deletes a PR's Actions caches when the PR closes).
@@ -89,8 +90,8 @@ Run `lake exe cache get` before editing `src`, `lakefile.toml`, `lake-manifest.j
 - `src/Statements.lean`, `src/Main.lean`, `Challenge.lean`, `comparator.json`: statements, proofs,
   and the Comparator configuration (see above).
 - `scripts/`: cache tools (`Cache.lean`, `lake-cache-get.sh`, `tauceti-cache-get.py`,
-  `ci-cache-get.py`, `fetch-artifacts.py`, `cache-baseline.json`) and checks (`check-axioms.py`,
-  `PrintAxioms.lean`).
+  `seed-cache-get.py`, `publish-seed.py`, `ci-cache-get.py`, `fetch-artifacts.py`,
+  `cache-baseline.json`) and checks (`check-axioms.py`, `PrintAxioms.lean`).
 
 Upstream's reading guide, file index, results index and checked references (`GUIDE.md`,
 `CONTENTS.md`, `INDEX.md`, `REFERENCES.md`) describe the upstream tree and are not kept here; see
@@ -110,17 +111,14 @@ read-only caches. **A cache verifies nothing**: to check the proof, build from s
    `lakefile.toml`) and the oleans of exactly the Tau Ceti modules imported under `src`. After
    adding or changing Tau Ceti imports (committed or not), fetch them with
    `LAKE_CACHE_DIR="$PWD/.lake/cache" python3 scripts/tauceti-cache-get.py`.
-3. **This repository's `.lake/build` (CI & prerelease seed)**: CI no longer pulls from the
-   upstream `leanprover-community/riemann-hypothesis` cache, since this tree has diverged well
-   beyond the ~800-module upstream baseline. Instead, CI caches `.lake/build` (minus
-   `*.setup.json`) in the GitHub Actions cache and seeds cold misses from the prerelease archive
-   in this repository (`ci-cache-seed-254a97f8bcce`). Locally, `lake exe cache get` still runs
-   `scripts/ci-cache-get.py --baseline HEAD` for the older upstream baseline; to avoid a cold
-   local build of the full tree, download and unpack the prerelease `.tar.zst.part*` files into
-   `.lake/build` after fetching the Mathlib and Tau Ceti caches.
+3. **This repository's `.lake/build`**: `scripts/seed-cache-get.py` fetches a pin-compatible
+   `ci-cache-seed-<sha12>` prerelease (exact commit, nearest ancestor, or newest), verifies part
+   SHA-256 checksums, and unpacks `.lake/build` (pass `--force` to overwrite a warm build); see
+   [`.github/workflows/ci.yml`](.github/workflows/ci.yml) for CI's 4-tier restore.
 
 This repository publishes nothing to the upstream Mathlib, Tau Ceti, or community caches. Modules
-new or changed here are cached for CI in the GitHub Actions cache (see Verification above).
+new or changed here are cached in the GitHub Actions cache, and the `publish-seed` job
+(`scripts/publish-seed.py`) publishes rolling prereleases on `main`.
 
 ## Credits, notices, and license
 
