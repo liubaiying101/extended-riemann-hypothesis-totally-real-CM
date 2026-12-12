@@ -13,6 +13,20 @@ For `5 ∣ M'` and a base scheme `B` on which `M'` is invertible, constructs
 (`P ↦ P ^ (M' / 5)`) and proves it is both `IsFinite` and `Etale` by realizing
 `Y₁(M')_B` as a clopen subscheme inside the finite étale `M'`-exact-order locus
 on the universal curve over `Y₁(5)_B`.
+
+## Proof outline
+
+Let `E` be the universal curve over `Y₁(5)_B`, with its point `R` of order `5`, and let `Z` be
+the scheme of points of exact order `M'` of `E`, with its universal point `P`. It is finite étale
+over `Y₁(5)_B`, and so is the equalizer `W` of the two `Z`-points `(M' / 5) • P` and `R` of `E`:
+both have exact order `5`, so they agree on an open and closed subscheme of `Z`
+(`isFinite_and_etale_equalizer_baseChangePointsEquiv`).
+
+The pair of the universal curve and `P` over `W` is classified by an arrow to `Y₁(M')_B` lying
+over `Y₁(5)_B` (`exists_hom_yOne_comp_yOneForgetFiveObj`). Conversely the universal point of
+order `M'` over `Y₁(M')_B` defines a morphism `Y₁(M')_B ⟶ W`. The two are mutually inverse
+(`left_comp_base_of_classifies` and `base_comp_left_of_classifies`), so `yOneForgetFive` is the
+composite of an isomorphism and the finite étale morphism `W ⟶ Y₁(5)_B`.
 -/
 
 @[expose] public section
@@ -24,6 +38,142 @@ open AlgebraicGeometry CategoryTheory Limits MonoidalCategory TauCeti
 open scoped CategoryTheory.MonObj
 
 namespace Lib.HilbertModularForms.Geometry.Classical.X1
+
+/-! ### Pullback of points along arrows of `Ell/B` -/
+
+section Pullback
+
+variable {B : Scheme.{0}}
+
+/-- The group of points of the elliptic curve of an object `X = (E/S)` of `Ell/B`. -/
+private abbrev Pt (X : EllObj B) : Type :=
+  𝟙_ (Over X.base) ⟶ Over.mk X.curve.structureMap
+
+/-- Pullback of points of elliptic curves along an arrow `φ` of `Ell/B`. -/
+private abbrev pullPoint {X Y : EllObj B} (φ : X ⟶ Y) : Pt Y →* Pt X :=
+  EllipticCurveGeom.pointsPullback φ.isPullback φ.zero_total
+
+/-- Pullback of points along a composite arrow of `Ell/B` is the composite of the pullbacks. -/
+private lemma pullPoint_comp {X Y W : EllObj B} (φ : X ⟶ Y) (ψ : Y ⟶ W) (R : Pt W) :
+    pullPoint (φ ≫ ψ) R = pullPoint φ (pullPoint ψ R) :=
+  EllipticCurveGeom.pointsPullback_comp ψ.isPullback ψ.zero_total φ.isPullback φ.zero_total R
+
+/-- For `N ≥ 4`, two arrows to `Y₁(N)_B` pulling its universal point back to the same point are
+equal. -/
+private lemma hom_yOne_ext {N : ℕ} [NeZero N] (h4 : 4 ≤ N) {Y : EllObj B}
+    {f g : Y ⟶ EllObj.yOne B N}
+    (h : pullPoint f EllObj.yOnePoint = pullPoint g EllObj.yOnePoint) : f = g := by
+  refine (EllObj.existsUnique_hom_yOne h4 (isOfNaiveExactOrder_pointsPullback_self g.isPullback
+    g.zero_total EllObj.isOfNaiveExactOrder_yOnePoint)).unique ?_ ?_
+  · rw [pullPoint_comp, yOnePoint_def_eq h4, h]
+  · rw [pullPoint_comp, yOnePoint_def_eq h4]
+
+/-- A morphism `a : T ⟶ Z` over the base of `X = (E/S)` equalizes the `Z`-points `m • P` and `R`
+of `E`, for a point `P` of `E_Z` and a point `R` of `E`, exactly when `m • a^* P` is the base
+change of `R` to `T`. -/
+private lemma comp_baseChangePointsEquiv_pow_eq_iff (X : EllObj B) {T Z : Over X.base}
+    (a : T ⟶ Z) (P : Pt (X.baseChangeFunctor.obj Z)) (R : Pt X) (m : ℕ) :
+    a ≫ X.baseChangePointsEquiv Z (P ^ m) =
+        a ≫ X.baseChangePointsEquiv Z (pullPoint (X.baseChangeFunctorHom Z) R) ↔
+      pullPoint (X.baseChangeFunctor.map a) P ^ m = pullPoint (X.baseChangeFunctorHom T) R := by
+  rw [← EllObj.baseChangePointsEquiv_pointsPullback,
+    ← EllObj.baseChangePointsEquiv_pointsPullback, EmbeddingLike.apply_eq_iff_eq, map_pow,
+    ← pullPoint_comp, EllObj.baseChangeFunctor_map_baseChangeFunctorHom]
+
+end Pullback
+
+/-! ### Points of exact order `N` of a base change -/
+
+section ExactOrder
+
+variable {B : Scheme.{0}} (X : EllObj B) (T : Over X.base) (N : ℕ)
+
+/-- For an object `X = (E/S)` of `Ell/B` and a scheme `T` over `S`, the `T`-points of exact order
+`N` of the base change `E_T` are the morphisms from `T` to the exact-order scheme of `E`. -/
+private def baseChangeExactOrderEquiv :
+    {P : Pt (X.baseChangeFunctor.obj T) // (X.baseChangeFunctor.obj T).curve.IsOfExactOrder P N} ≃
+      (T ⟶ X.curve.exactOrderScheme N) :=
+  EllipticCurveGeom.exactOrderPointsEquivOfIsPullback (E' := X.curve.baseChange T.hom) N
+    (X.curve.isPullback_baseChange T.hom)
+    (by simp only [EllipticCurveGeom.zero_baseChangeIso_hom_assoc, pullbackSection_fst])
+
+variable {X T N}
+
+/-- The morphism to the exact-order scheme of a point `P` of exact order `N` of `E_T`, followed
+by the inclusion in `E`, is `P` viewed as a `T`-point of `E`. -/
+private lemma baseChangeExactOrderEquiv_apply_comp
+    (P : {P : Pt (X.baseChangeFunctor.obj T) //
+      (X.baseChangeFunctor.obj T).curve.IsOfExactOrder P N}) :
+    baseChangeExactOrderEquiv X T N P ≫ X.curve.exactOrderSchemeι N =
+      X.baseChangePointsEquiv T P.val := by
+  ext1
+  rw [Over.comp_left, EllipticCurveGeom.exactOrderSchemeι_left,
+    EllObj.baseChangePointsEquiv_apply_left, EllObj.baseChangeFunctorHom_total]
+  exact EllipticCurveGeom.exactOrderPointsEquivOfIsPullback_apply_left_comp _ _ P
+
+/-- The point of exact order `N` of `E_T` attached to a morphism `y` from `T` to the exact-order
+scheme is `y` followed by the inclusion in `E`, viewed as a `T`-point of `E`. -/
+private lemma baseChangePointsEquiv_baseChangeExactOrderEquiv_symm
+    (y : T ⟶ X.curve.exactOrderScheme N) :
+    X.baseChangePointsEquiv T ((baseChangeExactOrderEquiv X T N).symm y).val =
+      y ≫ X.curve.exactOrderSchemeι N := by
+  rw [← baseChangeExactOrderEquiv_apply_comp, Equiv.apply_symm_apply]
+
+end ExactOrder
+
+/-! ### Equalizers of points of exact order `n` -/
+
+/-- The equalizer of two morphisms over `S` that factor through a monomorphism from a scheme
+étale over `S` is an open subscheme of their source: it is the equalizer of the two
+factorisations, a base change of the diagonal of the étale scheme. -/
+private lemma isOpenImmersion_equalizer_ι_left_of_factors_etale {S : Scheme.{0}}
+    {Z E₅ Y : Over S} (f₁ f₂ : Z ⟶ Y) (q₁ q₂ : Z ⟶ E₅) (i : E₅ ⟶ Y)
+    [Mono i] [Etale E₅.hom] (hq₁ : q₁ ≫ i = f₁) (hq₂ : q₂ ≫ i = f₂) :
+    IsOpenImmersion (equalizer.ι f₁ f₂).left := by
+  subst hq₁ hq₂
+  -- as `i` is a monomorphism, the equalizer of `q₁ ≫ i` and `q₂ ≫ i` is that of `q₁` and `q₂`
+  let e := (isEqualizerCompMono (equalizerIsEqualizer q₁ q₂) i).conePointUniqueUpToIso
+    (equalizerIsEqualizer (q₁ ≫ i) (q₂ ≫ i))
+  have he : e.hom ≫ equalizer.ι (q₁ ≫ i) (q₂ ≫ i) = equalizer.ι q₁ q₂ :=
+    IsLimit.conePointUniqueUpToIso_hom_comp _ _ WalkingParallelPair.zero
+  rw [← MorphismProperty.cancel_left_of_respectsIso @IsOpenImmersion e.hom.left,
+    ← Over.comp_left, he]
+  -- the equalizer of `q₁` and `q₂` is a base change of the diagonal of `E₅ ⟶ S`
+  have : IsOpenImmersion (pullback.diagonal E₅.hom) :=
+    FormallyUnramified.isOpenImmersion_diagonal E₅.hom
+  refine MorphismProperty.of_isPullback
+    ((isPullback_equalizer_prod q₁ q₂).map (Over.forget _)).flip ?_
+  rw [← MorphismProperty.cancel_right_of_respectsIso @IsOpenImmersion _
+    (Over.prodLeftIsoPullback E₅ E₅).hom]
+  convert! (inferInstance : IsOpenImmersion (pullback.diagonal E₅.hom))
+  ext1 <;> simp only [Over.forget_obj, Over.forget_map, Category.assoc, ← Over.comp_left,
+    Over.prodLeftIsoPullback_hom_fst, Over.prodLeftIsoPullback_hom_snd, limit.lift_π,
+    BinaryFan.mk_pt, BinaryFan.mk_fst, BinaryFan.mk_snd, Over.id_left, pullback.diagonal_fst,
+    pullback.diagonal_snd]
+
+/-- Let `X = (E/S)` be an object of `Ell/B` with `n` invertible on `S`, and let `Z` be finite
+étale over `S`. Two points of exact order `n` of `E_Z` agree on an open and closed subscheme of
+`Z`: their equalizer, as `Z`-points of `E`, is finite étale over `S`. -/
+private lemma isFinite_and_etale_equalizer_baseChangePointsEquiv {B : Scheme.{0}} (X : EllObj B)
+    {Z : Over X.base} [IsFinite Z.hom] [Etale Z.hom] {n : ℕ}
+    (hn : ∀ s : X.base, ((n : ℕ) : X.base.residueField s) ≠ 0)
+    {Q₁ Q₂ : Pt (X.baseChangeFunctor.obj Z)}
+    (hQ₁ : (X.baseChangeFunctor.obj Z).curve.IsOfExactOrder Q₁ n)
+    (hQ₂ : (X.baseChangeFunctor.obj Z).curve.IsOfExactOrder Q₂ n) :
+    IsFinite (equalizer (X.baseChangePointsEquiv Z Q₁) (X.baseChangePointsEquiv Z Q₂)).hom ∧
+      Etale (equalizer (X.baseChangePointsEquiv Z Q₁) (X.baseChangePointsEquiv Z Q₂)).hom := by
+  have : Etale (X.curve.exactOrderScheme n).hom := X.curve.etale_exactOrderScheme_hom n hn
+  have : IsSeparated (Over.mk X.curve.structureMap).hom :=
+    inferInstanceAs (IsSeparated X.curve.structureMap)
+  have := isOpenImmersion_equalizer_ι_left_of_factors_etale _ _ _ _ (X.curve.exactOrderSchemeι n)
+    (baseChangeExactOrderEquiv_apply_comp ⟨Q₁, hQ₁⟩)
+    (baseChangeExactOrderEquiv_apply_comp ⟨Q₂, hQ₂⟩)
+  have := isClosedImmersion_equalizer_ι_left (X.baseChangePointsEquiv Z Q₁)
+    (X.baseChangePointsEquiv Z Q₂)
+  rw [← Over.w (equalizer.ι (X.baseChangePointsEquiv Z Q₁) (X.baseChangePointsEquiv Z Q₂))]
+  exact ⟨inferInstance, inferInstance⟩
+
+/-! ### The forgetful morphism -/
 
 lemma isOfNaiveExactOrder_pow_div_five {S : Scheme.{0}} {E : EllipticCurveGeom S}
     {M' : ℕ} [NeZero M'] (h5M : 5 ∣ M')
@@ -63,331 +213,161 @@ abbrev yOneForgetFive (B : Scheme.{0}) {M' : ℕ} [NeZero M'] (h5M : 5 ∣ M') :
     (EllObj.yOne B M').base ⟶ (EllObj.yOne B 5).base :=
   (yOneForgetFiveObj B h5M).base
 
+/-! ### `Y₁(M')_B` as a scheme of points of exact order `M'` over `Y₁(5)_B` -/
+
+section Inverse
+
+variable {B : Scheme.{0}} {M' : ℕ} [NeZero M']
+
+/-- The forgetful arrow pulls the universal point of order `5` back to `M' / 5` times the
+universal point of order `M'`. -/
+private lemma pullPoint_yOneForgetFiveObj (h5M : 5 ∣ M') :
+    pullPoint (yOneForgetFiveObj B h5M) EllObj.yOnePoint =
+      (EllObj.yOnePoint (B := B) (N := M')) ^ (M' / 5) := by
+  rw [← yOneForgetFiveObj_pullback B h5M, pullPoint_comp, yOnePoint_def_eq (by omega)]
+
+/-- **The modular interpretation of `Y₁(M')_B` over `Y₁(5)_B`.** Let `T` be a scheme over
+`Y₁(5)_B` and `P` a point of naive exact order `M'` of the base change `E_T` of the universal
+curve such that `(M' / 5) • P` is the base change of the universal point of order `5`. Then
+`(E_T, P)` is classified by an arrow to `Y₁(M')_B` lying over `Y₁(5)_B`. -/
+private lemma exists_hom_yOne_comp_yOneForgetFiveObj (h5M : 5 ∣ M')
+    {T : Over (EllObj.yOne B 5).base} {P : Pt ((EllObj.yOne B 5).baseChangeFunctor.obj T)}
+    (hP : ((EllObj.yOne B 5).baseChangeFunctor.obj T).curve.IsOfNaiveExactOrder P M')
+    (hP5 : P ^ (M' / 5) =
+      pullPoint ((EllObj.yOne B 5).baseChangeFunctorHom T) EllObj.yOnePoint) :
+    ∃ k : (EllObj.yOne B 5).baseChangeFunctor.obj T ⟶ EllObj.yOne B M',
+      pullPoint k EllObj.yOnePoint = P ∧
+        k ≫ yOneForgetFiveObj B h5M = (EllObj.yOne B 5).baseChangeFunctorHom T := by
+  have hM'4 : 4 ≤ M' := by have := Nat.le_of_dvd (NeZero.pos M') h5M; omega
+  obtain ⟨k, hk, -⟩ := EllObj.existsUnique_hom_yOne (B := B) hM'4 hP
+  rw [pullPoint_comp, yOnePoint_def_eq hM'4] at hk
+  refine ⟨k, hk, hom_yOne_ext (by omega) ?_⟩
+  rw [pullPoint_comp, pullPoint_yOneForgetFiveObj, map_pow, hk, hP5]
+
+/-- Let `k₅ : Y₁(N)_B ⟶ X₅` be an arrow of `Ell/B`, and let `j : W ⟶ Z` be a morphism of schemes
+over the base of `X₅ = (E/S)`, with a point `P` of `E_Z`. If the arrow `k` classifies the point
+`j^* P` of `E_W` and the morphism `t : Y₁(N)_B ⟶ W` pulls `j^* P` back to the universal point,
+then `k` after `t` is the identity of `Y₁(N)_B`: it classifies the universal point. -/
+private lemma left_comp_base_of_classifies {N : ℕ} [NeZero N] (h4 : 4 ≤ N) {X₅ : EllObj B}
+    (k₅ : EllObj.yOne B N ⟶ X₅) {Z W : Over X₅.base} (P : Pt (X₅.baseChangeFunctor.obj Z))
+    (j : W ⟶ Z) (k : X₅.baseChangeFunctor.obj W ⟶ EllObj.yOne B N)
+    (hk_pt : pullPoint k EllObj.yOnePoint = pullPoint (X₅.baseChangeFunctor.map j) P)
+    (t : Over.mk k₅.base ⟶ W)
+    (ht : pullPoint (X₅.baseChangeFunctor.map (t ≫ j)) P =
+      pullPoint (EllObj.isoBaseChange k₅).inv EllObj.yOnePoint) :
+    t.left ≫ k.base = 𝟙 (EllObj.yOne B N).base := by
+  have hg : (EllObj.isoBaseChange k₅).hom ≫ X₅.baseChangeFunctor.map t ≫ k = 𝟙 _ := by
+    refine hom_yOne_ext h4 ?_
+    rw [pullPoint_comp, pullPoint_comp, hk_pt, ← pullPoint_comp (X₅.baseChangeFunctor.map t),
+      ← Functor.map_comp, ht, ← pullPoint_comp, Iso.hom_inv_id]
+  have hb := congrArg EllObj.Hom.base hg
+  rw [EllObj.comp_base, EllObj.comp_base, EllObj.isoBaseChange_hom_base,
+    EllObj.baseChangeFunctor_map_base, EllObj.id_base] at hb
+  exact (Category.id_comp _).symm.trans hb
+
+/-- In the situation of `left_comp_base_of_classifies`, if moreover `k` lies over `X₅` and
+`j^* P` determines the points of `W`, in that `j` followed by `P`, as a `Z`-point of `E`, is a
+monomorphism, then `t` after `k` is the identity of `W`. -/
+private lemma base_comp_left_of_classifies {N : ℕ} [NeZero N] {X₅ : EllObj B}
+    (k₅ : EllObj.yOne B N ⟶ X₅) {Z W : Over X₅.base} (P : Pt (X₅.baseChangeFunctor.obj Z))
+    (j : W ⟶ Z) [Mono (j ≫ X₅.baseChangePointsEquiv Z P)]
+    (k : X₅.baseChangeFunctor.obj W ⟶ EllObj.yOne B N)
+    (hk_pt : pullPoint k EllObj.yOnePoint = pullPoint (X₅.baseChangeFunctor.map j) P)
+    (hk : k ≫ k₅ = X₅.baseChangeFunctorHom W) (t : Over.mk k₅.base ⟶ W)
+    (ht : pullPoint (X₅.baseChangeFunctor.map (t ≫ j)) P =
+      pullPoint (EllObj.isoBaseChange k₅).inv EllObj.yOnePoint) :
+    k.base ≫ t.left = 𝟙 W.left := by
+  -- `k` is the base change of its morphism of bases, a morphism `kO` over the base of `X₅`
+  have hkb : k.base ≫ k₅.base = W.hom := by
+    rw [← EllObj.comp_base, hk, EllObj.baseChangeFunctorHom_base]
+  obtain ⟨kO, hkO_left⟩ : ∃ kO : W ⟶ Over.mk k₅.base, kO.left = k.base :=
+    ⟨Over.homMk k.base hkb, rfl⟩
+  have hkO : X₅.baseChangeFunctor.map kO ≫ (EllObj.isoBaseChange k₅).inv = k := by
+    rw [Iso.comp_inv_eq]
+    refine EllObj.hom_ext_of_comp (X₅.baseChangeFunctorHom _) ?_ ?_
+    · rw [EllObj.baseChangeFunctor_map_baseChangeFunctorHom, Category.assoc,
+        EllObj.isoBaseChange_hom_comp, hk]
+    · rw [EllObj.baseChangeFunctor_map_base, hkO_left, EllObj.comp_base,
+        EllObj.isoBaseChange_hom_base]
+      exact (Category.comp_id _).symm
+  -- so `kO ≫ t` and the identity of `W` pull `j^* P` back to the same point
+  have h : kO ≫ t = 𝟙 W := by
+    rw [← cancel_mono (j ≫ X₅.baseChangePointsEquiv Z P), Category.id_comp]
+    calc (kO ≫ t) ≫ j ≫ X₅.baseChangePointsEquiv Z P
+      _ = kO ≫ X₅.baseChangePointsEquiv (Over.mk k₅.base)
+            (pullPoint (X₅.baseChangeFunctor.map (t ≫ j)) P) := by
+        rw [EllObj.baseChangePointsEquiv_pointsPullback, Category.assoc, Category.assoc]
+      _ = X₅.baseChangePointsEquiv W (pullPoint
+            (X₅.baseChangeFunctor.map kO ≫ (EllObj.isoBaseChange k₅).inv) EllObj.yOnePoint) := by
+        rw [ht, ← EllObj.baseChangePointsEquiv_pointsPullback, ← pullPoint_comp]
+      _ = j ≫ X₅.baseChangePointsEquiv Z P := by
+        rw [hkO, hk_pt, EllObj.baseChangePointsEquiv_pointsPullback]
+  have hl := congrArg Over.Hom.left h
+  rwa [Over.comp_left, hkO_left, Over.id_left] at hl
+
+end Inverse
+
 /-- `yOneForgetFive B h5M` is finite and étale whenever `M'` is invertible on `B`. -/
 theorem isFinite_and_etale_yOneForgetFive (B : Scheme.{0}) {M' : ℕ} [NeZero M']
     (h5M : 5 ∣ M') (hM' : ∀ b : B, ((M' : ℕ) : B.residueField b) ≠ 0) :
     IsFinite (yOneForgetFive B h5M) ∧ Etale (yOneForgetFive B h5M) := by
   have hM'4 : 4 ≤ M' := by have := Nat.le_of_dvd (NeZero.pos M') h5M; omega
+  have h5 := residueField_five_ne_zero h5M hM'
   let X₅ := EllObj.yOne B 5
-  let X := EllObj.yOne B M'
   let k₅ := yOneForgetFiveObj B h5M
-  have h5res := residueField_five_ne_zero h5M hM'
-  have hresX₅_5 := residueField_nat_ne_zero_of_hom X₅.structureMap h5res
-  have hresX₅_M' := residueField_nat_ne_zero_of_hom X₅.structureMap hM'
+  have hres {n : ℕ} (hn : ∀ b : B, ((n : ℕ) : B.residueField b) ≠ 0) (T : Over X₅.base) :=
+    residueField_nat_ne_zero_of_hom (X₅.baseChangeFunctor.obj T).structureMap hn
+  -- The scheme `Z` of points of exact order `M'` of the universal curve over `Y₁(5)_B`, with
+  -- its universal point `P`.
   let Z : Over X₅.base := X₅.curve.exactOrderScheme M'
-  have hZ_fin : IsFinite Z.hom := EllipticCurveGeom.isFinite_exactOrderScheme_hom X₅.curve M'
-  have hZ_et : Etale Z.hom := EllipticCurveGeom.etale_exactOrderScheme_hom X₅.curve M' hresX₅_M'
-  have hresZ_5 := residueField_nat_ne_zero_of_hom ((X₅.baseChangeFunctorHom Z).base ≫ X₅.structureMap) h5res
-  have hresZ_M' := residueField_nat_ne_zero_of_hom ((X₅.baseChangeFunctorHom Z).base ≫ X₅.structureMap) hM'
-  let eZ := baseChangeOverIso X₅ Z
-  let P_Z_sub := (X₅.curve.exactOrderPointsEquivOfIsPullback M'
-    (X₅.baseChangeFunctorHom Z).isPullback (X₅.baseChangeFunctorHom Z).zero_total).symm eZ.hom
-  let P_Z := P_Z_sub.val
-  have hP_Z_ord : (X₅.baseChangeFunctor.obj Z).curve.IsOfNaiveExactOrder P_Z M' :=
-    isOfExactOrder_to_naive hresZ_M' P_Z_sub.property
-  let Q₁ := P_Z ^ (M' / 5)
-  let Q₂ := EllipticCurveGeom.pointsPullback
-    (X₅.baseChangeFunctorHom Z).isPullback (X₅.baseChangeFunctorHom Z).zero_total EllObj.yOnePoint
-  have hQ₁_ord : (X₅.baseChangeFunctor.obj Z).curve.IsOfNaiveExactOrder Q₁ 5 :=
-    isOfNaiveExactOrder_pow_div_five h5M hP_Z_ord
-  have hQ₂_ord : (X₅.baseChangeFunctor.obj Z).curve.IsOfNaiveExactOrder Q₂ 5 :=
+  have : Etale Z.hom := X₅.curve.etale_exactOrderScheme_hom M'
+    (residueField_nat_ne_zero_of_hom X₅.structureMap hM')
+  let P := (baseChangeExactOrderEquiv X₅ Z M').symm (𝟙 Z)
+  have hP : X₅.baseChangePointsEquiv Z P.val = X₅.curve.exactOrderSchemeι M' := by
+    rw [baseChangePointsEquiv_baseChangeExactOrderEquiv_symm, Category.id_comp]
+  have hP_ord := isOfExactOrder_to_naive (hres hM' Z) P.property
+  -- The subscheme `W` of `Z` on which `(M' / 5) • P` is the universal point of order `5` is
+  -- finite étale over `Y₁(5)_B`.
+  let f₁ := X₅.baseChangePointsEquiv Z (P.val ^ (M' / 5))
+  let f₂ := X₅.baseChangePointsEquiv Z (pullPoint (X₅.baseChangeFunctorHom Z) EllObj.yOnePoint)
+  obtain ⟨hW_fin, hW_et⟩ : IsFinite (equalizer f₁ f₂).hom ∧ Etale (equalizer f₁ f₂).hom :=
+    isFinite_and_etale_equalizer_baseChangePointsEquiv X₅
+      (residueField_nat_ne_zero_of_hom X₅.structureMap h5)
+      ((isOfNaiveExactOrder_pow_div_five h5M hP_ord).isOfExactOrder (hres h5 Z))
+      ((isOfNaiveExactOrder_pointsPullback_self _ _
+        EllObj.isOfNaiveExactOrder_yOnePoint).isOfExactOrder (hres h5 Z))
+  -- Over `W`, the point `P` is classified by an arrow `k` to `Y₁(M')_B` lying over `Y₁(5)_B`.
+  obtain ⟨k, hk_pt, hk⟩ := exists_hom_yOne_comp_yOneForgetFiveObj h5M
+    (isOfNaiveExactOrder_pointsPullback_self _ _ hP_ord)
+    ((comp_baseChangePointsEquiv_pow_eq_iff X₅ (equalizer.ι f₁ f₂) P.val EllObj.yOnePoint _).mp
+      (equalizer.condition f₁ f₂))
+  -- Conversely the universal point `Q` of order `M'` over `Y₁(M')_B`, a scheme over `Y₁(5)_B`
+  -- through `k₅`, defines a morphism `a : Y₁(M')_B ⟶ Z`, which factors through `W`.
+  let Q := pullPoint (EllObj.isoBaseChange k₅).inv EllObj.yOnePoint
+  have hQ_ord : (X₅.baseChangeFunctor.obj (Over.mk k₅.base)).curve.IsOfNaiveExactOrder Q M' :=
     isOfNaiveExactOrder_pointsPullback_self _ _ EllObj.isOfNaiveExactOrder_yOnePoint
-  let f₁ : Z ⟶ Over.mk X₅.curve.structureMap := X₅.baseChangePointsEquiv Z Q₁
-  let f₂ : Z ⟶ Over.mk X₅.curve.structureMap := X₅.baseChangePointsEquiv Z Q₂
-  let Eq : Over X₅.base := Limits.equalizer f₁ f₂
-  let ιEq : Eq.left ⟶ Z.left := (Limits.equalizer.ι f₁ f₂).left
-  have : IsSeparated (Over.mk X₅.curve.structureMap).hom :=
-    inferInstanceAs (IsSeparated X₅.curve.structureMap)
-  have hι_cl : IsClosedImmersion ιEq := isClosedImmersion_equalizer_ι_left f₁ f₂
-  have hι_op : IsOpenImmersion ιEq := by
-    let E₅ := X₅.curve.exactOrderScheme 5
-    have hE₅_et : Etale E₅.hom := EllipticCurveGeom.etale_exactOrderScheme_hom X₅.curve 5 hresX₅_5
-    have : IsOpenImmersion (Limits.pullback.diagonal E₅.hom) :=
-      FormallyUnramified.isOpenImmersion_diagonal E₅.hom
-    let qOf (Q : _) (hQ : (X₅.baseChangeFunctor.obj Z).curve.IsOfExactOrder Q 5) : Z ⟶ E₅ :=
-      eZ.inv ≫ X₅.curve.exactOrderPointsEquivOfIsPullback 5
-        (X₅.baseChangeFunctorHom Z).isPullback (X₅.baseChangeFunctorHom Z).zero_total ⟨Q, hQ⟩
-    have hqOf (Q : _) (hQ : _) :
-        qOf Q hQ ≫ X₅.curve.exactOrderSchemeι 5 = X₅.baseChangePointsEquiv Z Q := by
-      ext1
-      have h1 := X₅.curve.exactOrderPointsEquivOfIsPullback_apply_left_comp (N := 5)
-        (T := Over.mk (X₅.baseChangeFunctorHom Z).base)
-        (X₅.baseChangeFunctorHom Z).isPullback (X₅.baseChangeFunctorHom Z).zero_total ⟨Q, hQ⟩
-      simp only [qOf, Over.comp_left, EllipticCurveGeom.exactOrderSchemeι_left,
-        EllObj.baseChangePointsEquiv_apply_left, Category.assoc]
-      rw [h1, EllObj.baseChangeFunctorHom_total]; rfl
-    let q₁ := qOf Q₁ (hQ₁_ord.isOfExactOrder hresZ_5)
-    let q₂ := qOf Q₂ (hQ₂_ord.isOfExactOrder hresZ_5)
-    have hq₁ : q₁ ≫ X₅.curve.exactOrderSchemeι 5 = f₁ := hqOf Q₁ _
-    have hq₂ : q₂ ≫ X₅.curve.exactOrderSchemeι 5 = f₂ := hqOf Q₂ _
-    let diagMap : Z.left ⟶ Limits.pullback E₅.hom E₅.hom :=
-      Limits.pullback.lift q₁.left q₂.left (q₁.w.trans q₂.w.symm)
-    have hpb : IsPullback (ιEq ≫ q₁.left) ιEq (Limits.pullback.diagonal E₅.hom) diagMap := by
-      refine IsPullback.of_isLimit' ?_ ?_
-      · have hcomp : Limits.equalizer.ι f₁ f₂ ≫ q₁ = Limits.equalizer.ι f₁ f₂ ≫ q₂ := by
-          rw [← cancel_mono (X₅.curve.exactOrderSchemeι 5)]
-          have hcond : Limits.equalizer.ι f₁ f₂ ≫ (q₁ ≫ X₅.curve.exactOrderSchemeι 5) =
-              Limits.equalizer.ι f₁ f₂ ≫ (q₂ ≫ X₅.curve.exactOrderSchemeι 5) := by
-            rw [hq₁, hq₂]; exact Limits.equalizer.condition f₁ f₂
-          simpa only [Category.assoc] using hcond
-        refine ⟨Limits.pullback.hom_ext ?_ ?_⟩
-        · simp [diagMap, Limits.pullback.diagonal_fst]
-        · simp only [diagMap, Category.assoc, Limits.pullback.lift_snd,
-            Limits.pullback.diagonal_snd, Category.comp_id]
-          exact congrArg Over.Hom.left hcomp
-      · let sHom (s : Limits.PullbackCone (Limits.pullback.diagonal E₅.hom) diagMap) :
-            Over.mk (s.snd ≫ Z.hom) ⟶ Z := Over.homMk s.snd rfl
-        have hs_f : ∀ s, sHom s ≫ f₁ = sHom s ≫ f₂ := by
-          intro s
-          have h1 := congrArg (· ≫ Limits.pullback.fst E₅.hom E₅.hom) s.condition
-          have h2 := congrArg (· ≫ Limits.pullback.snd E₅.hom E₅.hom) s.condition
-          simp only [diagMap, Category.assoc, Limits.pullback.diagonal_fst, Category.comp_id,
-            Limits.pullback.lift_fst, Limits.pullback.diagonal_snd,
-            Limits.pullback.lift_snd] at h1 h2
-          rw [← hq₁, ← hq₂, ← Category.assoc, ← Category.assoc]
-          exact congrArg (· ≫ X₅.curve.exactOrderSchemeι 5)
-            (Over.OverMorphism.ext (show (sHom s ≫ q₁).left = (sHom s ≫ q₂).left from
-              h1.symm.trans h2))
-        refine Limits.PullbackCone.IsLimit.mk _
-          (fun s ↦ (Limits.equalizer.lift (sHom s) (hs_f s)).left) ?_ ?_ ?_
-        · intro s
-          have h1 := congrArg (· ≫ Limits.pullback.fst E₅.hom E₅.hom) s.condition
-          simp only [diagMap, Category.assoc, Limits.pullback.diagonal_fst, Category.comp_id,
-            Limits.pullback.lift_fst] at h1
-          have h2 := congrArg (· ≫ q₁.left)
-            (congrArg Over.Hom.left (Limits.equalizer.lift_ι (sHom s) (hs_f s)))
-          exact (Category.assoc _ _ _).symm.trans (h2.trans h1.symm)
-        · intro s; exact congrArg Over.Hom.left (Limits.equalizer.lift_ι (sHom s) (hs_f s))
-        · intro s m _ hm2; rw [← cancel_mono ιEq]; exact hm2.trans (congrArg Over.Hom.left
-            (Limits.equalizer.lift_ι (sHom s) (hs_f s))).symm
-    exact MorphismProperty.of_isPullback hpb inferInstance
-  have hEq_fin : IsFinite Eq.hom := by
-    have : IsFinite ιEq := inferInstance
-    rw [show Eq.hom = ιEq ≫ Z.hom from (Limits.equalizer.ι f₁ f₂).w.symm]
-    exact MorphismProperty.comp_mem _ _ _ inferInstance hZ_fin
-  have hEq_et : Etale Eq.hom := by
-    have : Etale ιEq := inferInstance
-    rw [show Eq.hom = ιEq ≫ Z.hom from (Limits.equalizer.ι f₁ f₂).w.symm]
-    exact MorphismProperty.comp_mem _ _ _ inferInstance hZ_et
-  -- Build `k_Eq : E_Eq ⟶ X` over `X₅.base`.
-  let E_Eq := X₅.baseChangeFunctor.obj Eq
-  let hι_hom := X₅.baseChangeFunctor.map (Limits.equalizer.ι f₁ f₂)
-  let Q_Eq := EllipticCurveGeom.pointsPullback hι_hom.isPullback hι_hom.zero_total P_Z
-  have hQ_Eq_ord : E_Eq.curve.IsOfNaiveExactOrder Q_Eq M' :=
-    isOfNaiveExactOrder_pointsPullback_self hι_hom.isPullback hι_hom.zero_total hP_Z_ord
-  let k_Eq : E_Eq ⟶ X :=
-    Classical.choose (EllObj.existsUnique_hom_yOne (B := B) (N := M') hM'4 hQ_Eq_ord)
-  have hk_Eq_pt :
-      EllipticCurveGeom.pointsPullback (k_Eq ≫ EllObj.yOneι B M').isPullback
-        (k_Eq ≫ EllObj.yOneι B M').zero_total (EllObj.universalTatePoint B) = Q_Eq :=
-    (Classical.choose_spec (EllObj.existsUnique_hom_yOne (B := B) (N := M') hM'4 hQ_Eq_ord)).1
-  have hk_Eq_over : k_Eq ≫ k₅ = X₅.baseChangeFunctorHom Eq := by
-    refine (EllObj.existsUnique_hom_yOne (B := B) (N := 5) (by omega)
-      (isOfNaiveExactOrder_pow_div_five h5M hQ_Eq_ord)).unique ?_ ?_
-    · rw [Category.assoc, EllipticCurveGeom.pointsPullback_comp
-        (k₅ ≫ EllObj.yOneι B 5).isPullback (k₅ ≫ EllObj.yOneι B 5).zero_total
-        k_Eq.isPullback k_Eq.zero_total (EllObj.universalTatePoint B),
-        yOneForgetFiveObj_pullback,
-        (EllipticCurveGeom.pointsPullback k_Eq.isPullback k_Eq.zero_total).map_pow,
-        ← yOnePoint_def_eq hM'4,
-        ← EllipticCurveGeom.pointsPullback_comp
-          (EllObj.yOneι B M').isPullback (EllObj.yOneι B M').zero_total
-          k_Eq.isPullback k_Eq.zero_total (EllObj.universalTatePoint B), hk_Eq_pt]
-    · have hEq_eq : Q_Eq ^ (M' / 5) = EllipticCurveGeom.pointsPullback
-          hι_hom.isPullback hι_hom.zero_total Q₂ := by
-        apply (X₅.baseChangePointsEquiv Eq).injective
-        rw [show Q_Eq ^ (M' / 5) = EllipticCurveGeom.pointsPullback
-            hι_hom.isPullback hι_hom.zero_total Q₁ from
-          ((EllipticCurveGeom.pointsPullback hι_hom.isPullback hι_hom.zero_total).map_pow P_Z _).symm,
-          baseChangePointsEquiv_pullback_map X₅ (Limits.equalizer.ι f₁ f₂) Q₁,
-          baseChangePointsEquiv_pullback_map X₅ (Limits.equalizer.ι f₁ f₂) Q₂,
-          Limits.equalizer.condition f₁ f₂]
-      rw [EllipticCurveGeom.pointsPullback_comp
-        (EllObj.yOneι B 5).isPullback (EllObj.yOneι B 5).zero_total
-        (X₅.baseChangeFunctorHom Eq).isPullback (X₅.baseChangeFunctorHom Eq).zero_total
-        (EllObj.universalTatePoint B), yOnePoint_def_eq (by omega)]
-      rw [← pointsPullback_eq_of_hom_eq (baseChangeFunctor_map_comp_hom X₅ (Limits.equalizer.ι f₁ f₂)) _,
-        EllipticCurveGeom.pointsPullback_comp
-          (X₅.baseChangeFunctorHom Z).isPullback (X₅.baseChangeFunctorHom Z).zero_total
-          hι_hom.isPullback hι_hom.zero_total (EllObj.yOnePoint (B := B) (N := 5))]
-      exact hEq_eq.symm
-  -- Reverse direction: `X.base ⟶ Eq.left` over `X₅.base`.
-  obtain ⟨eX, heX_comp, heX_base⟩ := ellObj_iso_baseChange_of_hom k₅
-  let T_X : Over X₅.base := Over.mk k₅.base
-  let P_T := EllipticCurveGeom.pointsPullback eX.inv.isPullback eX.inv.zero_total EllObj.yOnePoint
-  have hPT_ord : (X₅.baseChangeFunctor.obj T_X).curve.IsOfNaiveExactOrder P_T M' :=
-    isOfNaiveExactOrder_pointsPullback_self _ _ EllObj.isOfNaiveExactOrder_yOnePoint
-  have hresX_M' := residueField_nat_ne_zero_of_hom
-    ((X₅.baseChangeFunctorHom T_X).base ≫ X₅.structureMap) hM'
-  let eTX := baseChangeOverIso X₅ T_X
-  let a_Z : T_X ⟶ Z := eTX.inv ≫ X₅.curve.exactOrderPointsEquivOfIsPullback M'
-    (X₅.baseChangeFunctorHom T_X).isPullback (X₅.baseChangeFunctorHom T_X).zero_total
-    ⟨P_T, hPT_ord.isOfExactOrder hresX_M'⟩
-  let ha_hom := X₅.baseChangeFunctor.map a_Z
-  have hP_Z_L : P_Z.left ≫ (X₅.baseChangeFunctorHom Z).total =
-      (X₅.curve.exactOrderLocus M').subschemeι := by
-    have h1 := X₅.curve.exactOrderPointsEquivOfIsPullback_apply_left_comp (N := M')
-      (T := Over.mk (X₅.baseChangeFunctorHom Z).base)
-      (X₅.baseChangeFunctorHom Z).isPullback (X₅.baseChangeFunctorHom Z).zero_total P_Z_sub
-    have hid := (X₅.curve.exactOrderPointsEquivOfIsPullback M'
-      (X₅.baseChangeFunctorHom Z).isPullback (X₅.baseChangeFunctorHom Z).zero_total).apply_symm_apply eZ.hom
-    rw [hid] at h1
-    change eZ.hom.left ≫ (X₅.curve.exactOrderLocus M').subschemeι = _ at h1
-    have h1' : (X₅.curve.exactOrderLocus M').subschemeι =
-        P_Z.left ≫ (X₅.baseChangeFunctorHom Z).total := by
-      rw [← h1]
-      exact (Category.id_comp _).symm
-    exact h1'.symm
-  have ha_Z_pb : EllipticCurveGeom.pointsPullback ha_hom.isPullback ha_hom.zero_total P_Z = P_T := by
-    apply (X₅.baseChangePointsEquiv T_X).injective
-    rw [baseChangePointsEquiv_pullback_map X₅ a_Z P_Z]
-    have h2 := X₅.curve.exactOrderPointsEquivOfIsPullback_apply_left_comp (N := M')
-      (T := Over.mk (X₅.baseChangeFunctorHom T_X).base)
-      (X₅.baseChangeFunctorHom T_X).isPullback (X₅.baseChangeFunctorHom T_X).zero_total
-      ⟨P_T, hPT_ord.isOfExactOrder hresX_M'⟩
-    ext1
-    simp only [Over.comp_left, EllObj.baseChangePointsEquiv_apply_left, a_Z, Category.assoc]
-    rw [hP_Z_L, h2, EllObj.baseChangeFunctorHom_total]
-    rfl
-  have ha_Z_eq : a_Z ≫ f₁ = a_Z ≫ f₂ := by
-    rw [← baseChangePointsEquiv_pullback_map X₅ a_Z Q₁,
-      ← baseChangePointsEquiv_pullback_map X₅ a_Z Q₂]
-    congr 1
-    have hL : EllipticCurveGeom.pointsPullback ha_hom.isPullback ha_hom.zero_total Q₁ =
-        P_T ^ (M' / 5) := by
-      rw [show Q₁ = P_Z ^ (M' / 5) from rfl,
-        (EllipticCurveGeom.pointsPullback ha_hom.isPullback ha_hom.zero_total).map_pow, ha_Z_pb]
-    have hR : EllipticCurveGeom.pointsPullback ha_hom.isPullback ha_hom.zero_total Q₂ =
-        EllipticCurveGeom.pointsPullback
-          (X₅.baseChangeFunctorHom T_X).isPullback (X₅.baseChangeFunctorHom T_X).zero_total
-          EllObj.yOnePoint := by
-      rw [← EllipticCurveGeom.pointsPullback_comp
-        (X₅.baseChangeFunctorHom Z).isPullback (X₅.baseChangeFunctorHom Z).zero_total
-        ha_hom.isPullback ha_hom.zero_total (EllObj.yOnePoint (B := B) (N := 5))]
-      exact pointsPullback_eq_of_hom_eq (baseChangeFunctor_map_comp_hom X₅ a_Z) _
-    rw [hL, hR]
-    dsimp [P_T]
-    rw [← (EllipticCurveGeom.pointsPullback eX.inv.isPullback eX.inv.zero_total).map_pow,
-      ← yOneForgetFiveObj_pullback B h5M,
-      ← EllipticCurveGeom.pointsPullback_comp (k₅ ≫ EllObj.yOneι B 5).isPullback
-        (k₅ ≫ EllObj.yOneι B 5).zero_total eX.inv.isPullback eX.inv.zero_total _,
-      ← yOnePoint_def_eq (by omega),
-      ← EllipticCurveGeom.pointsPullback_comp (EllObj.yOneι B 5).isPullback
-        (EllObj.yOneι B 5).zero_total (X₅.baseChangeFunctorHom T_X).isPullback
-        (X₅.baseChangeFunctorHom T_X).zero_total _]
-    have heqv : eX.inv ≫ (k₅ ≫ EllObj.yOneι B 5) =
-        X₅.baseChangeFunctorHom T_X ≫ EllObj.yOneι B 5 := by
-      rw [← Category.assoc, show eX.inv ≫ k₅ = X₅.baseChangeFunctorHom T_X from
-        by rw [Iso.inv_comp_eq, heX_comp]]
-    exact pointsPullback_eq_of_hom_eq heqv _
-  let to_Eq : T_X ⟶ Eq := Limits.equalizer.lift a_Z ha_Z_eq
-  have hcomp₁ : to_Eq.left ≫ k_Eq.base = 𝟙 X.base := by
-    let g_id : X ⟶ X := eX.hom ≫ X₅.baseChangeFunctor.map to_Eq ≫ k_Eq
-    have hg_eq : g_id = 𝟙 X := by
-      refine (EllObj.existsUnique_hom_yOne (B := B) (N := M') hM'4
-        EllObj.isOfNaiveExactOrder_yOnePoint).unique ?_ (by
-          rw [← yOnePoint_def_eq hM'4]; exact pointsPullback_eq_of_hom_eq (Category.id_comp _) _)
-      have hg_eq' : g_id ≫ EllObj.yOneι B M' =
-          (eX.hom ≫ X₅.baseChangeFunctor.map to_Eq) ≫ (k_Eq ≫ EllObj.yOneι B M') := by
-        simp [g_id, Category.assoc]
-      rw [pointsPullback_eq_of_hom_eq hg_eq' _,
-        EllipticCurveGeom.pointsPullback_comp (k_Eq ≫ EllObj.yOneι B M').isPullback
-          (k_Eq ≫ EllObj.yOneι B M').zero_total (eX.hom ≫ X₅.baseChangeFunctor.map to_Eq).isPullback
-          (eX.hom ≫ X₅.baseChangeFunctor.map to_Eq).zero_total _, hk_Eq_pt,
-        EllipticCurveGeom.pointsPullback_comp (X₅.baseChangeFunctor.map to_Eq).isPullback
-          (X₅.baseChangeFunctor.map to_Eq).zero_total eX.hom.isPullback eX.hom.zero_total _]
-      have hto : X₅.baseChangeFunctor.map to_Eq ≫ hι_hom = ha_hom := by
-        simp [hι_hom, ha_hom, ← Functor.map_comp, to_Eq]
-      have hQ_to : EllipticCurveGeom.pointsPullback
-          (X₅.baseChangeFunctor.map to_Eq).isPullback
-          (X₅.baseChangeFunctor.map to_Eq).zero_total Q_Eq = P_T := by
-        rw [← ha_Z_pb, ← EllipticCurveGeom.pointsPullback_comp hι_hom.isPullback hι_hom.zero_total
-          (X₅.baseChangeFunctor.map to_Eq).isPullback (X₅.baseChangeFunctor.map to_Eq).zero_total]
-        exact pointsPullback_eq_of_hom_eq hto P_Z
-      rw [hQ_to, ← EllipticCurveGeom.pointsPullback_comp eX.inv.isPullback eX.inv.zero_total
-        eX.hom.isPullback eX.hom.zero_total]
-      exact (pointsPullback_eq_of_hom_eq eX.hom_inv_id EllObj.yOnePoint).trans
-        (EllipticCurveGeom.pointsPullback_id EllObj.yOnePoint)
-    have hb : g_id.base = (𝟙 X : X ⟶ X).base := congrArg EllObj.Hom.base hg_eq
-    have h1 : g_id.base = (𝟙 X.base : X.base ⟶ T_X.left) ≫ to_Eq.left ≫ k_Eq.base := by
-      change eX.hom.base ≫ (X₅.baseChangeFunctor.map to_Eq).base ≫ k_Eq.base = _
-      rw [heX_base, EllObj.baseChangeFunctor_map_base]
-      rfl
-    rw [h1] at hb
-    exact (Category.id_comp _).symm.trans hb
-  have hk_Eq_b : (k_Eq.base : Eq.left ⟶ X.base) ≫ k₅.base = Eq.hom := by
-    have hb := congrArg EllObj.Hom.base hk_Eq_over
-    simpa [EllObj.baseChangeFunctorHom_base] using hb
-  let kb : Eq.left ⟶ X.base :=
-    eqToHom (EllObj.baseChangeFunctor_obj_base X₅ Eq).symm ≫ k_Eq.base
-  have hk_b' : kb ≫ k₅.base = Eq.hom := by
-    rw [show kb ≫ k₅.base = k_Eq.base ≫ k₅.base from rfl]; exact hk_Eq_b
-  have hcomp₁' : to_Eq.left ≫ kb = 𝟙 X.base := by
-    rw [show to_Eq.left ≫ kb = to_Eq.left ≫ k_Eq.base from rfl]; exact hcomp₁
-  have hcomp₂ : kb ≫ to_Eq.left = 𝟙 Eq.left := by
-    rw [← cancel_mono ιEq]
-    have hEqOver : (Over.homMk kb hk_b' : Eq ⟶ T_X) ≫ a_Z = Limits.equalizer.ι f₁ f₂ := by
-      rw [← cancel_mono (X₅.curve.exactOrderSchemeι M')]
-      ext1
-      simp only [Over.comp_left, Over.homMk_left, a_Z, Category.assoc,
-        EllipticCurveGeom.exactOrderSchemeι_left]
-      have h2 := X₅.curve.exactOrderPointsEquivOfIsPullback_apply_left_comp (N := M')
-        (T := Over.mk (X₅.baseChangeFunctorHom T_X).base)
-        (X₅.baseChangeFunctorHom T_X).isPullback (X₅.baseChangeFunctorHom T_X).zero_total
-        ⟨P_T, hPT_ord.isOfExactOrder hresX_M'⟩
-      have heTXl_comp : eTX.inv.left ≫ P_T.left ≫ (X₅.baseChangeFunctorHom T_X).total =
-          P_T.left ≫ (X₅.baseChangeFunctorHom T_X).total := by rfl
-      rw [h2, heTXl_comp]
-      have heqv : eX.inv ≫ k₅ = X₅.baseChangeFunctorHom T_X := by rw [Iso.inv_comp_eq, heX_comp]
-      rw [← heqv]
-      have hP_T_L := EllipticCurveGeom.pointsPullback_left_comp eX.inv.isPullback
-        eX.inv.zero_total (EllObj.yOnePoint (B := B) (N := M'))
-      have hk_Eq_pt' : EllipticCurveGeom.pointsPullback k_Eq.isPullback k_Eq.zero_total
-          EllObj.yOnePoint = Q_Eq := by
-        rw [← hk_Eq_pt, ← yOnePoint_def_eq hM'4]
-        exact (EllipticCurveGeom.pointsPullback_comp (EllObj.yOneι B M').isPullback
-          (EllObj.yOneι B M').zero_total k_Eq.isPullback k_Eq.zero_total
-          (EllObj.universalTatePoint B)).symm
-      have hk_Eq_L := EllipticCurveGeom.pointsPullback_left_comp k_Eq.isPullback
-        k_Eq.zero_total (EllObj.yOnePoint (B := B) (N := M'))
-      rw [hk_Eq_pt'] at hk_Eq_L
-      have heX_inv_b : eX.inv.base = (𝟙 X.base : T_X.left ⟶ X.base) := by
-        have hb' := congrArg EllObj.Hom.base eX.inv_hom_id
-        change eX.inv.base ≫ eX.hom.base = 𝟙 _ at hb'
-        rw [heX_base] at hb'
-        erw [Category.comp_id] at hb'
-        exact hb'
-      have hpt_eq : P_T.left ≫ (eX.inv ≫ k₅).total =
-          ((eX.inv.base : (X₅.baseChangeFunctor.obj T_X).base ⟶ X.base) ≫
-            (EllObj.yOnePoint (B := B) (N := M')).left) ≫ k₅.total := by
-        change P_T.left ≫ eX.inv.total ≫ k₅.total = _
-        rw [← Category.assoc, hP_T_L]
-      rw [hpt_eq]
-      erw [heX_inv_b, Category.id_comp]
-      change kb ≫ (EllObj.yOnePoint (B := B) (N := M')).left ≫ k₅.total = _
-      have hke : kb ≫ (EllObj.yOnePoint (B := B) (N := M')).left = Q_Eq.left ≫ k_Eq.total := by
-        rw [show kb ≫ (EllObj.yOnePoint (B := B) (N := M')).left =
-          k_Eq.base ≫ (EllObj.yOnePoint (B := B) (N := M')).left from rfl]
-        exact hk_Eq_L.symm
-      have hktot : k_Eq.total ≫ k₅.total = (X₅.baseChangeFunctorHom Eq).total :=
-        congrArg EllObj.Hom.total hk_Eq_over
-      have htot := congrArg EllObj.Hom.total (baseChangeFunctor_map_comp_hom X₅ (Limits.equalizer.ι f₁ f₂))
-      rw [← Category.assoc, hke]
-      erw [Category.assoc, hktot, ← htot, ← Category.assoc,
-        EllipticCurveGeom.pointsPullback_left_comp hι_hom.isPullback hι_hom.zero_total P_Z,
-        Category.assoc, hP_Z_L]
-      rfl
-    have hto_l : to_Eq.left ≫ ιEq = a_Z.left :=
-      congrArg Over.Hom.left (Limits.equalizer.lift_ι a_Z ha_Z_eq)
-    rw [Category.assoc, hto_l]
-    exact congrArg Over.Hom.left hEqOver
-  let k_iso : Eq.left ≅ X.base := ⟨kb, to_Eq.left, hcomp₂, hcomp₁'⟩
-  have : IsIso k_iso.inv := Iso.isIso_inv k_iso
-  have hfac : yOneForgetFive B h5M = k_iso.inv ≫ Eq.hom := by
-    rw [Iso.eq_inv_comp]
-    exact hk_b'
+  have hQ5 : Q ^ (M' / 5) =
+      pullPoint (X₅.baseChangeFunctorHom (Over.mk k₅.base)) EllObj.yOnePoint := by
+    rw [← map_pow, ← pullPoint_yOneForgetFiveObj h5M, ← pullPoint_comp,
+      EllObj.isoBaseChange_inv_comp]
+  let a : Over.mk k₅.base ⟶ Z :=
+    baseChangeExactOrderEquiv X₅ _ M' ⟨Q, hQ_ord.isOfExactOrder (hres hM' _)⟩
+  have ha : pullPoint (X₅.baseChangeFunctor.map a) P.val = Q := by
+    apply (X₅.baseChangePointsEquiv _).injective
+    rw [EllObj.baseChangePointsEquiv_pointsPullback, hP, baseChangeExactOrderEquiv_apply_comp]
+  let t : Over.mk k₅.base ⟶ equalizer f₁ f₂ := equalizer.lift a
+    ((comp_baseChangePointsEquiv_pow_eq_iff X₅ a P.val EllObj.yOnePoint _).mpr (by rw [ha, hQ5]))
+  have ht : pullPoint (X₅.baseChangeFunctor.map (t ≫ equalizer.ι f₁ f₂)) P.val = Q := by
+    rw [equalizer.lift_ι, ha]
+  -- The morphisms of bases of `k` and `t` are mutually inverse, so `yOneForgetFive` is the
+  -- isomorphism `Y₁(M')_B ⟶ W` followed by the finite étale morphism `W ⟶ Y₁(5)_B`.
+  have : Mono (equalizer.ι f₁ f₂ ≫ X₅.baseChangePointsEquiv Z P.val) := by
+    rw [hP]
+    infer_instance
+  have : IsIso t.left := ⟨k.base, left_comp_base_of_classifies hM'4 k₅ P.val _ k hk_pt t ht,
+    base_comp_left_of_classifies k₅ P.val _ k hk_pt hk t ht⟩
+  have hfac : yOneForgetFive B h5M = t.left ≫ (equalizer f₁ f₂).hom := (Over.w t).symm
   rw [hfac]
-  exact ⟨MorphismProperty.comp_mem _ _ _ inferInstance hEq_fin,
-    MorphismProperty.comp_mem _ _ _ inferInstance hEq_et⟩
+  exact ⟨inferInstance, inferInstance⟩
 
 end Lib.HilbertModularForms.Geometry.Classical.X1

@@ -1,0 +1,68 @@
+# data/leanchecker_allowlist.txt
+# Temporary allowlist for P2 rewrite/delete Lib.* modules failing E0 Sweep 2.
+# Policy: shrink-only (PR 1B enforces failure on stale entries; target = 0 in P3).
+# Excluded by policy: 0 New.* modules, 0 keep/split Lib.* modules.
+# Total: 39 modules (19 MEMCAP, 20 TIMEOUT).
+#
+# Format: <module>  # <cluster> | <action> | <E0 status> (<elapsed>s, rss=<MB>MB, anon=<MB>MB)
+
+# --- Lib/AlgebraicGeometry (12: rewrite, P2/P3 Lever 2.4) ---
+Lib.AlgebraicGeometry.AbelianVariety.HilbertPoly  # AlgGeom | rewrite | TIMEOUT (601.0s, rss=10391.4MB, anon=8459.8MB)
+Lib.AlgebraicGeometry.AlgebraicGroup.Commutative.Chevalley.ChevalleyDescentAux  # AlgGeom | rewrite | TIMEOUT (600.6s, rss=6841.6MB, anon=4677.1MB)
+Lib.AlgebraicGeometry.Degeneration.FormalTorusLift  # AlgGeom | rewrite | MEMCAP (216.5s, rss=16415.6MB, anon=14391.2MB)
+Lib.AlgebraicGeometry.Degeneration.FormalTorusLiftOpen  # AlgGeom | rewrite | MEMCAP (205.6s, rss=16401.3MB, anon=14379.2MB)
+Lib.AlgebraicGeometry.Degeneration.FourierAlgebraic  # AlgGeom | rewrite | TIMEOUT (600.5s, rss=10747.8MB, anon=8187.3MB)
+Lib.AlgebraicGeometry.Degeneration.FourierAlgebraicCoverBase  # AlgGeom | rewrite | MEMCAP (233.5s, rss=16424.3MB, anon=14225.4MB)
+Lib.AlgebraicGeometry.Degeneration.UniformizationCore  # AlgGeom | rewrite | MEMCAP (208.0s, rss=16384.9MB, anon=13779.9MB)
+Lib.AlgebraicGeometry.Degeneration.UniformizationCoreHelpers  # AlgGeom | rewrite | MEMCAP (130.5s, rss=16441.8MB, anon=13855.6MB)
+Lib.AlgebraicGeometry.Neron.Existence.NeronAbelianCriterion  # AlgGeom | rewrite | MEMCAP (258.2s, rss=16404.0MB, anon=14049.8MB)
+Lib.AlgebraicGeometry.Neron.Existence.SpreadOut  # AlgGeom | rewrite | TIMEOUT (600.6s, rss=9120.6MB, anon=6921.3MB)
+Lib.AlgebraicGeometry.Neron.Existence.SpreadOutModel  # AlgGeom | rewrite | TIMEOUT (600.6s, rss=4924.7MB, anon=2723.5MB)
+Lib.AlgebraicGeometry.Neron.Existence.SpreadOutNeighbourhood  # AlgGeom | rewrite | TIMEOUT (600.5s, rss=6365.8MB, anon=4165.9MB)
+
+# --- Lib/BrumerStark/DyadicRibet (3: rewrite, P2 Lever 5) ---
+Lib.BrumerStark.DyadicRibet.ComplexAcyclicityHelper5  # DyadicRibet | rewrite | MEMCAP (477.8s, rss=16448.6MB, anon=12657.9MB)
+Lib.BrumerStark.DyadicRibet.ComplexAcyclicityHelper6  # DyadicRibet | rewrite | MEMCAP (481.6s, rss=16452.3MB, anon=12659.7MB)
+Lib.BrumerStark.DyadicRibet.FormalMatricesHelper7  # DyadicRibet | rewrite | MEMCAP (560.9s, rss=16385.7MB, anon=12602.7MB)
+
+# --- Lib/NumberTheory/SemistableReduction (1: rewrite, P2/P3 Lever 2.4) ---
+Lib.NumberTheory.SemistableReduction.RMDichotomy  # SemistableReduction | rewrite | MEMCAP (144.6s, rss=16435.7MB, anon=13320.4MB)
+
+# --- Lib/General/Groups/RationalGL2 (1: rewrite, P2 Lever 5) ---
+Lib.General.Groups.RationalGL2.RPolyDef  # RationalGL2 | rewrite | TIMEOUT (600.7s, rss=14405.4MB, anon=12298.2MB)
+
+# --- Lib/HilbertGalois/BaseChange (1: rewrite, P2 Lever 4) ---
+Lib.HilbertGalois.BaseChange.V0CyclicBaseChangeElimAux  # BaseChange | rewrite | MEMCAP (564.8s, rss=16393.8MB, anon=14678.9MB)
+
+# --- Lib/HilbertGalois/Carayol (2: rewrite, P2 Lever 3) ---
+Lib.HilbertGalois.Carayol.CarayolKugaSatoGaloisStarComm  # Carayol | rewrite | TIMEOUT (600.9s, rss=8501.8MB, anon=4544.0MB)
+Lib.HilbertGalois.Carayol.CarayolKugaSatoLocalEqAux1  # Carayol | rewrite | MEMCAP (153.6s, rss=16421.7MB, anon=13621.1MB)
+
+# --- Lib/HilbertGalois/Quaternion (2: delete, U1/P2 Lever 1) ---
+Lib.HilbertGalois.Quaternion.QuadBaseChangeRamMatchP55  # QuadBaseChange | delete | TIMEOUT (600.2s, rss=9258.6MB, anon=6815.5MB)
+Lib.HilbertGalois.Quaternion.QuadBaseChangeTraceFactorTwistedLoc  # QuadBaseChange | delete | TIMEOUT (600.4s, rss=6987.0MB, anon=3109.4MB)
+
+# --- Lib/HilbertModularForms/Geometry/Engine/Compactification (2: rewrite, P2 Lever 2.2) ---
+Lib.HilbertModularForms.Geometry.Engine.Compactification.NeronMappingDescent  # Compactification | rewrite | MEMCAP (265.2s, rss=16392.6MB, anon=13308.9MB)
+Lib.HilbertModularForms.Geometry.Engine.Compactification.PolRangeExt  # Compactification | rewrite | MEMCAP (166.0s, rss=16430.2MB, anon=13275.9MB)
+
+# --- Lib/HilbertModularForms/Geometry/AbelianScheme/KeyFormula (1: rewrite, P2 Lever 2.3) ---
+Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.HodgeLineLocalModel  # KeyFormula | rewrite | TIMEOUT (600.3s, rss=10590.3MB, anon=8389.8MB)
+
+# --- Lib/HilbertModularForms/Silliman/ConstTerm (13: rewrite, P2 Lever 2.2) ---
+Lib.HilbertModularForms.Silliman.ConstTerm.CommonFrontier  # ConstTerm | rewrite | TIMEOUT (602.0s, rss=15084.7MB, anon=10562.6MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.DirectAnalyticBridge  # ConstTerm | rewrite | TIMEOUT (601.1s, rss=14967.5MB, anon=10455.5MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.DisjointLinearization  # ConstTerm | rewrite | TIMEOUT (600.9s, rss=6826.9MB, anon=2344.1MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.EtaleCover.EtaleHodgeIsoPull  # ConstTerm | rewrite | TIMEOUT (600.5s, rss=7203.3MB, anon=5050.4MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.FrontierDischarge  # ConstTerm | rewrite | MEMCAP (272.6s, rss=16400.9MB, anon=11792.5MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.GeneralCuspSiegel.ExactStabAndBundle  # ConstTerm | rewrite | TIMEOUT (601.3s, rss=9475.5MB, anon=4601.0MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.HodgeLinearization.SpreadOut  # ConstTerm | rewrite | MEMCAP (462.3s, rss=16396.1MB, anon=14003.4MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.OLevelCuspSplit  # ConstTerm | rewrite | MEMCAP (269.1s, rss=16398.1MB, anon=11849.2MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.OrbitQExp.CanonYTameUnrQExp  # ConstTerm | rewrite | MEMCAP (459.0s, rss=16390.8MB, anon=11823.4MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.SiegelOrbitChart.CanonCuspChartComp  # ConstTerm | rewrite | TIMEOUT (602.1s, rss=10641.3MB, anon=5902.2MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.TateEval.CuspStalkTriv  # ConstTerm | rewrite | TIMEOUT (601.1s, rss=11177.0MB, anon=6498.4MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.TateEval.CuspStalkTrivSmul  # ConstTerm | rewrite | TIMEOUT (600.9s, rss=11800.7MB, anon=7128.4MB)
+Lib.HilbertModularForms.Silliman.ConstTerm.TateEval.TrivEquivariance  # ConstTerm | rewrite | TIMEOUT (600.8s, rss=12893.2MB, anon=8208.6MB)
+
+# --- Lib/HilbertModularForms/Silliman/DegreeOne (1: delete, U1/P2 Lever 1) ---
+Lib.HilbertModularForms.Silliman.DegreeOne.CuspSheavesTwistColimEquiv  # DegreeOne | delete | MEMCAP (237.3s, rss=16406.0MB, anon=11823.5MB)

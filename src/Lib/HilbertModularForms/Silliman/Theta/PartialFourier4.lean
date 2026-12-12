@@ -119,6 +119,26 @@ private theorem flipGL_mulVec (F : Type) [Field F] [NumberField F] (x : Fin 8 �
   · simp only [Pi.neg_apply, neg_mul, one_mul]
     congr 2; exact Fin.ext (by simp; omega)
 
+private theorem join8_castAdd {α : Type*} (u₁ u₂ : Fin 4 → α) (j : Fin 4) :
+    join8 u₁ u₂ (Fin.castAdd 4 j) = u₁ j := by
+  simp [join8, Fin.castAdd]
+
+private theorem join8_natAdd {α : Type*} (u₁ u₂ : Fin 4 → α) (j : Fin 4) :
+    join8 u₁ u₂ (Fin.natAdd 4 j) = u₂ j := by
+  simp [join8, Fin.natAdd]
+
+private theorem boxIndicator_join8 (I : (FractionalIdeal (𝓞 F)⁰ F)ˣ) (b : Fin 8 → F)
+    (u₁ u₂ : Fin 4 → 𝔸ᶠ[𝓞 F, F]) :
+    boxIndicator I b (join8 u₁ u₂) =
+      (∏ j : Fin 4, (finiteAdelicIdeal I : Set 𝔸ᶠ[𝓞 F, F]).indicator (1 : 𝔸ᶠ[𝓞 F, F] → ℂ)
+        (u₁ j - algebraMap F 𝔸ᶠ[𝓞 F, F] (b (Fin.castAdd 4 j)))) *
+      (∏ j : Fin 4, (finiteAdelicIdeal I : Set 𝔸ᶠ[𝓞 F, F]).indicator (1 : 𝔸ᶠ[𝓞 F, F] → ℂ)
+        (u₂ j - algebraMap F 𝔸ᶠ[𝓞 F, F] (b (Fin.natAdd 4 j)))) := by
+  rw [boxIndicator, Fin.prod_univ_add (a := 4) (b := 4)]
+  refine congrArg₂ (· * ·)
+    (Finset.prod_congr rfl fun j _ ↦ by rw [join8_castAdd])
+    (Finset.prod_congr rfl fun j _ ↦ by rw [join8_natAdd])
+
 theorem partialFourier4_boxIndicator (I : (FractionalIdeal (𝓞 F)⁰ F)ˣ) (b : Fin 8 → F) :
     partialFourier4 (boxIndicator I b) =
       fun x ↦
@@ -131,14 +151,6 @@ theorem partialFourier4_boxIndicator (I : (FractionalIdeal (𝓞 F)⁰ F)ˣ) (b 
   refine funext fun x ↦ ?_
   let f₁ : ℂ := ∏ j : Fin 4, (finiteAdelicIdeal I : Set 𝔸ᶠ[𝓞 F, F]).indicator (1 : 𝔸ᶠ[𝓞 F, F] → ℂ)
     ((split8 x).1 j - algebraMap F 𝔸ᶠ[𝓞 F, F] (b (Fin.castAdd 4 j)))
-  have hsplit_box : ∀ u₂ : Fin 4 → 𝔸ᶠ[𝓞 F, F],
-      boxIndicator I b (join8 (split8 x).1 u₂) =
-        f₁ * ∏ j : Fin 4, (finiteAdelicIdeal I : Set 𝔸ᶠ[𝓞 F, F]).indicator (1 : 𝔸ᶠ[𝓞 F, F] → ℂ)
-          (u₂ j - algebraMap F 𝔸ᶠ[𝓞 F, F] (b (Fin.natAdd 4 j))) := fun u₂ ↦ by
-    dsimp [boxIndicator, f₁]
-    change (∏ i : Fin (4 + 4), _) = _
-    rw [Fin.prod_univ_add]
-    congr 1
   have hchar : ∀ u₂ : Fin 4 → 𝔸ᶠ[𝓞 F, F],
       (finiteAdeleAddChar F (-(dot4 u₂ (split8 x).2)) : ℂ) =
         ∏ j : Fin 4, (finiteAdeleAddChar F (-(u₂ j * (split8 x).2 j)) : ℂ) := fun u₂ ↦ by
@@ -152,12 +164,12 @@ theorem partialFourier4_boxIndicator (I : (FractionalIdeal (𝓞 F)⁰ F)ˣ) (b 
         boxIndicator I b (join8 (split8 x).1 u₂)) =
       fun u₂ ↦ f₁ * ∏ j : Fin 4, g j (u₂ j) := by
     refine funext fun u₂ ↦ ?_
-    rw [hchar u₂, hsplit_box u₂, mul_left_comm _ f₁, ← Finset.prod_mul_distrib]
+    rw [hchar u₂, boxIndicator_join8 I b (split8 x).1 u₂, mul_left_comm _ f₁,
+      ← Finset.prod_mul_distrib]
   dsimp [partialFourier4]
   rw [hfun, integral_const_mul, integral_muVec_pi_mul g]
-  · congr 1
-    refine Finset.prod_congr rfl fun j _ ↦ ?_
-    simp [g, finiteAdeleFourier_apply, Circle.smul_def]
+  · refine congrArg (f₁ * ·) (Finset.prod_congr rfl fun j _ ↦ ?_)
+    simp only [g, finiteAdeleFourier_apply, Circle.smul_def, smul_eq_mul]
   · intro j
     have hloc : IsLocallyConstant (g j) :=
       (isLocallyConstant_finiteAdeleAddChar.comp_continuous
@@ -272,8 +284,8 @@ private theorem partialFourier4Inv_partialFourier4_box (I : (FractionalIdeal (�
         finiteAdeleFourier_finiteAdeleFourier
           (isLocallyConstant_finiteAdelicIdeal_indicator I _)
           (hasCompactSupport_finiteAdelicIdeal_indicator_sub I _) (-(split8 x).2 j)
-      simpa [h_integrand, finiteAdeleFourier_apply, Circle.smul_def, Complex.real_smul,
-        neg_neg] using hff
+      rw [finiteAdeleFourier_apply, Complex.real_smul, neg_neg] at hff
+      simpa only [h_integrand, Circle.smul_def, smul_eq_mul] using hff
     simp_rw [hinv, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     have hd_ne : dF ≠ 0 :=
       abs_ne_zero.mpr (Int.cast_ne_zero.mpr (NumberField.discr_ne_zero F))
@@ -286,20 +298,30 @@ private theorem partialFourier4Inv_partialFourier4_box (I : (FractionalIdeal (�
             (f₁ * ∏ j : Fin 4, g j ((split8 x).2 j)) := by ring
         _ = _ := by rw [hc, one_mul]
     rw [hd_cancel]
-    dsimp [f₁, g, boxIndicator]
-    change _ = ∏ i : Fin (4 + 4), _
-    rw [Fin.prod_univ_add]
-    congr 1
+    exact (boxIndicator_join8 I b (split8 x).1 (split8 x).2).symm
   · intro j
     have hloc : IsLocallyConstant (h_integrand j) :=
       (isLocallyConstant_finiteAdeleAddChar.comp_continuous
         (Continuous.neg (continuous_id.mul continuous_const))).mul
-        (isLocallyConstant_finiteAdeleFourier (hasCompactSupport_finiteAdelicIdeal_indicator_sub I _))
+        (isLocallyConstant_finiteAdeleFourier
+          (hasCompactSupport_finiteAdelicIdeal_indicator_sub I _))
     have hcs : HasCompactSupport (h_integrand j) :=
       (hasCompactSupport_finiteAdeleFourier
         (isLocallyConstant_finiteAdelicIdeal_indicator I _)
         (hasCompactSupport_finiteAdelicIdeal_indicator_sub I _)).mul_left
     exact hloc.continuous.integrable_of_hasCompactSupport hcs
+
+private theorem partialFourier4Inv_add {Ψ₁ Ψ₂ : (Fin 8 → 𝔸ᶠ[𝓞 F, F]) → ℂ}
+    (h₁ : Ψ₁ ∈ TestFn F 8) (h₂ : Ψ₂ ∈ TestFn F 8) :
+    partialFourier4Inv (Ψ₁ + Ψ₂) = partialFourier4Inv Ψ₁ + partialFourier4Inv Ψ₂ := by
+  funext x
+  simp only [partialFourier4Inv, partialFourier4_add h₁ h₂, Pi.add_apply, mul_add]
+
+private theorem partialFourier4Inv_smul (c : ℂ) (Ψ : (Fin 8 → 𝔸ᶠ[𝓞 F, F]) → ℂ) :
+    partialFourier4Inv (c • Ψ) = c • partialFourier4Inv Ψ := by
+  funext x
+  simp only [partialFourier4Inv, partialFourier4_smul, Pi.smul_apply, smul_eq_mul]
+  exact mul_left_comm _ c _
 
 theorem partialFourier4Inv_partialFourier4 {Ψ : (Fin 8 → 𝔸ᶠ[𝓞 F, F]) → ℂ} (hΨ : Ψ ∈ TestFn F 8) :
     partialFourier4Inv (partialFourier4 Ψ) = Ψ := by
@@ -317,24 +339,10 @@ theorem partialFourier4Inv_partialFourier4 {Ψ : (Fin 8 → 𝔸ᶠ[𝓞 F, F]) 
       (TestFn F 8).sum_mem fun b' _ ↦ (TestFn F 8).smul_mem _ (boxIndicator_mem_TestFn I b')
     have hmem_b : c b • boxIndicator I b ∈ TestFn F 8 :=
       (TestFn F 8).smul_mem _ (boxIndicator_mem_TestFn I b)
-    rw [Finset.sum_insert hb, partialFourier4_add hmem_b hmem_s]
-    have hpf_b : partialFourier4 (c b • boxIndicator I b) ∈ TestFn F 8 :=
-      partialFourier4_mem_TestFn hmem_b
-    have hpf_s : partialFourier4 (∑ b' ∈ s, c b' • boxIndicator I b') ∈ TestFn F 8 :=
-      partialFourier4_mem_TestFn hmem_s
-    have hinv_add : partialFourier4Inv (partialFourier4 (c b • boxIndicator I b) +
-          partialFourier4 (∑ b' ∈ s, c b' • boxIndicator I b')) =
-        partialFourier4Inv (partialFourier4 (c b • boxIndicator I b)) +
-          partialFourier4Inv (partialFourier4 (∑ b' ∈ s, c b' • boxIndicator I b')) := by
-      funext x
-      simp only [partialFourier4Inv, partialFourier4_add hpf_b hpf_s, Pi.add_apply, mul_add]
-    rw [hinv_add, ih]
-    congr 1
-    funext x
-    simp only [partialFourier4Inv, partialFourier4_smul, Pi.smul_apply, smul_eq_mul]
-    rw [← mul_assoc, mul_comm _ (c b), mul_assoc]
-    congr 1
-    exact congrFun (partialFourier4Inv_partialFourier4_box I b) x
+    rw [Finset.sum_insert hb, partialFourier4_add hmem_b hmem_s,
+      partialFourier4Inv_add (partialFourier4_mem_TestFn hmem_b)
+        (partialFourier4_mem_TestFn hmem_s),
+      partialFourier4_smul, partialFourier4Inv_smul, partialFourier4Inv_partialFourier4_box, ih]
 
 theorem partialFourier4_partialFourier4Inv {Ψ : (Fin 8 → 𝔸ᶠ[𝓞 F, F]) → ℂ} (hΨ : Ψ ∈ TestFn F 8) :
     partialFourier4 (partialFourier4Inv Ψ) = Ψ := by

@@ -146,6 +146,14 @@ jobs:
       - name: Script unit tests
         run: python3 -m unittest discover -s scripts/tests
 
+      - name: leanchecker on changed modules
+        run: |
+          python3 scripts/leanchecker-sweep.py \
+            --changed-since "$RUNNER_TEMP/build-start" \
+            --jobs 2 \
+            --no-ledger \
+            --allowlist data/leanchecker_allowlist.txt
+
       - name: Decide whether to save the build cache
         # Skip no-op runs, so unchanged trees and reruns do not upload multi-GB archives again.
         id: check-built
