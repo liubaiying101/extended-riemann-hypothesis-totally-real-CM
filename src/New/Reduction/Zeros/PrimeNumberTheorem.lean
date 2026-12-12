@@ -17,7 +17,7 @@ to `q` its absolute value is at most `(log y) ^ (-B)` for all large `y`, for eve
 Notions from other files:
 * `lambdaKResidueClass d q n` is `λ(n) = Λ(n) (1 - (n/d))` for `n ≡ 1` mod `q`, and `0` for other
   `n`.
-* `entireL ψ` is `L(s, ψ)`, multiplied by `s - 1` if `ψ` is principal; `quadTwist ψ d` is the
+* `entireL ψ` is `L(s, ψ)`, multiplied by `s - 1` if `ψ` is principal; `ψ.legendreTwist d` is the
   product of `ψ` and the Legendre symbol `(·/d)`.
 * `logDerivMean d q` is the function `G_q` that continues `∑ λ(n) n ^ (-s) - s / (φ(q) (s - 1))`
   when `d` is odd and prime to `q`.
@@ -129,16 +129,45 @@ lemma abs_primeRemainder_exp_sub_le {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
     (abs_primeRemainder_sub_le_log (d := d) (q := q) (one_le_exp hu) (exp_le_exp.2 huv))
 
 /-- For a character `ψ` mod `q` let `L_ψ = entireL ψ` be `L(s, ψ)`, times `s - 1` if `ψ` is
-principal, and let `ψ' = quadTwist ψ d` be `ψ (·/d)`. If all `logDeriv L_ψ` and `logDeriv L_ψ'` have
-norm at most `C` at `s`, then `logDerivMean d q = (∑_ψ (logDeriv L_ψ' - logDeriv L_ψ) - 1) / φ(q)`
-has norm at most `2 C + 1` at `s`, since there are `φ(q)` characters mod `q`. -/
+principal, and let `ψ' = ψ.legendreTwist d` be `ψ (·/d)`. If all `logDeriv L_ψ` and
+`logDeriv L_ψ'` have norm at most `C` at `s`, then
+`logDerivMean d q = (∑_ψ (logDeriv L_ψ' - logDeriv L_ψ) - 1) / φ(q)` has norm at most `2 C + 1` at
+`s`, since there are `φ(q)` characters mod `q`. -/
 lemma norm_logDerivMean_le {s : ℂ} {C : ℝ}
     (h_char : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL ψ) s‖ ≤ C)
-    (h_twist : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL (quadTwist ψ d)) s‖ ≤ C) :
+    (h_twist : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL (ψ.legendreTwist d)) s‖ ≤ C) :
     ‖logDerivMean d q s‖ ≤ 2 * C + 1 := by
   simpa only [logDerivMean, two_mul] using
     norm_sum_dirichletCharacter_sub_one_div_totient_le
       (fun ψ ↦ norm_sub_le_of_le (h_twist ψ) (h_char ψ))
+
+/-- For `10 ≤ l` and `s` with `1 - 1 / l ^ 26 ≤ s.re`, if every character `ψ` mod `q` and its
+Legendre twist `ψ.legendreTwist d` satisfy `entireL · s ≠ 0` and
+`‖logDeriv (entireL ·) s‖ ≤ 2 * l ^ 25`, then `z ↦ logDerivMean d q z / z` is differentiable at `s`
+with norm at most `l ^ 26`. -/
+private lemma differentiableAt_and_norm_logDerivMean_div_le {l : ℝ} (hl : 10 ≤ l) {s : ℂ}
+    (h_re : 1 - 1 / l ^ 26 ≤ s.re)
+    (h_char : ∀ ψ : DirichletCharacter ℂ q,
+      entireL ψ s ≠ 0 ∧ ‖logDeriv (entireL ψ) s‖ ≤ 2 * l ^ 25)
+    (h_twist : ∀ ψ : DirichletCharacter ℂ q,
+      entireL (ψ.legendreTwist d) s ≠ 0 ∧
+        ‖logDeriv (entireL (ψ.legendreTwist d)) s‖ ≤ 2 * l ^ 25) :
+    DifferentiableAt ℂ (fun z : ℂ ↦ logDerivMean d q z / z) s ∧
+      ‖logDerivMean d q s / s‖ ≤ l ^ 26 := by
+  have hl_two : 2 ≤ l := by linarith
+  have hl_one : 1 ≤ l := one_le_two.trans hl_two
+  have h_half : 1 / 2 ≤ s.re := by
+    have h_pow : 2 ≤ l ^ 26 := hl_two.trans (le_self_pow₀ hl_one (by simp))
+    linarith [one_div_le_one_div_of_le two_pos h_pow]
+  obtain ⟨h_char_ne, h_char_le⟩ := forall_and.1 h_char
+  obtain ⟨h_twist_ne, h_twist_le⟩ := forall_and.1 h_twist
+  constructor
+  · exact (analyticAt_logDerivMean_div (ne_zero_of_re_pos (by linarith))
+      h_char_ne h_twist_ne).differentiableAt
+  · calc ‖logDerivMean d q s / s‖ ≤ (2 * (2 * l ^ 25) + 1) / (1 / 2) := by
+          grw [norm_div, norm_logDerivMean_le h_char_le h_twist_le, ← re_le_norm s, ← h_half]
+      _ ≤ 10 * l ^ 25 := by linarith [one_le_pow₀ hl_one (n := 25)]
+      _ ≤ l ^ 26 := by grw [hl, pow_succ' l 25]
 
 /-- Let `d` be a prime and `q ≠ 0`. Let `G_q = logDerivMean d q` be the mean over the characters `ψ`
 mod `q` of the logarithmic derivatives of `L(s, ψ (·/d)) / L(s, ψ)`, less `1 / φ(q)`; here the
@@ -162,28 +191,18 @@ lemma eventually_norm_logDerivMean_div_le : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ
       simpa only [h_entireL] using ψ.eventually_entireLFunction_ne_zero_and_norm_logDeriv_le
   have h_twist : ∀ᶠ l : ℝ in atTop, ∀ (ψ : DirichletCharacter ℂ q) (s : ℂ),
       1 - 1 / l ^ 25 ≤ s.re → ‖s‖ ≤ rexp l →
-        entireL (quadTwist ψ d) s ≠ 0 ∧ ‖logDeriv (entireL (quadTwist ψ d)) s‖ ≤ 2 * l ^ 25 :=
+        entireL (ψ.legendreTwist d) s ≠ 0 ∧
+          ‖logDeriv (entireL (ψ.legendreTwist d)) s‖ ≤ 2 * l ^ 25 :=
     eventually_all.2 fun ψ ↦ by
       simpa only [h_entireL] using
-        (quadTwist ψ d).eventually_entireLFunction_ne_zero_and_norm_logDeriv_le
+        (ψ.legendreTwist d).eventually_entireLFunction_ne_zero_and_norm_logDeriv_le
   filter_upwards [h_char, h_twist, eventually_ge_atTop (10 : ℝ)]
     with l hl_char hl_twist hl s h_re h_norm
-  have hl_two : 2 ≤ l := by linarith
-  have hl_one : 1 ≤ l := one_le_two.trans hl_two
   have h_re' : 1 - 1 / l ^ 25 ≤ s.re := by
-    linarith [one_div_pow_le_one_div_pow_of_le hl_one (show 25 ≤ 26 by norm_num)]
-  have h_half : 1 / 2 ≤ s.re := by
-    have h_pow : 2 ≤ l ^ 25 := hl_two.trans (le_self_pow₀ hl_one (by simp))
-    linarith [one_div_le_one_div_of_le two_pos h_pow]
-  obtain ⟨h_char_ne, h_char_le⟩ := forall_and.1 fun ψ ↦ hl_char ψ s h_re' h_norm
-  obtain ⟨h_twist_ne, h_twist_le⟩ := forall_and.1 fun ψ ↦ hl_twist ψ s h_re' h_norm
-  constructor
-  · exact (analyticAt_logDerivMean_div (ne_zero_of_re_pos (by linarith))
-      h_char_ne h_twist_ne).differentiableAt
-  · calc ‖logDerivMean d q s / s‖ ≤ (2 * (2 * l ^ 25) + 1) / (1 / 2) := by
-          grw [norm_div, norm_logDerivMean_le h_char_le h_twist_le, ← re_le_norm s, ← h_half]
-      _ ≤ 10 * l ^ 25 := by linarith [one_le_pow₀ hl_one (n := 25)]
-      _ ≤ l ^ 26 := by grw [hl, pow_succ' l 25]
+    linarith [one_div_pow_le_one_div_pow_of_le (by linarith : (1 : ℝ) ≤ l)
+      (show 25 ≤ 26 by norm_num)]
+  exact differentiableAt_and_norm_logDerivMean_div_le hl h_re
+    (fun ψ ↦ hl_char ψ s h_re' h_norm) (fun ψ ↦ hl_twist ψ s h_re' h_norm)
 
 /-- **Prime number theorem** in the class `1` mod `q`, with weights `λ(n) = Λ(n) (1 - (n/d))`. Let
 `d` be an odd prime and `q` prime to `d`. For every natural number `B`, the remainder `R_q(exp v)`
@@ -196,7 +215,8 @@ theorem eventually_abs_primeRemainder_exp_le_inv_pow (hd : d ≠ 2) (h_cop : q.C
   let F : ℂ → ℂ := fun s ↦ logDerivMean d q s / s
   have h_transform (s : ℂ) (hs : 2 < s.re) : (F s - F 1) / (s - 1) =
       ∫ v : ℝ in Set.Ioi 0, (primeRemainder d q (rexp v) : ℂ) * cexp ((1 - s) * v) := by
-    simp [F, integral_primeRemainder hd h_cop hs, ofReal_re_logDerivMean_one hd h_cop]
+    simp [F, integral_primeRemainder hd h_cop (one_lt_two.trans hs),
+      ofReal_re_logDerivMean_one hd h_cop]
   exact eventually_abs_le_inv_pow_of_transform (by fun_prop [primeRemainder, lambdaKSum])
     (fun _ _ hu huv _ ↦ abs_primeRemainder_exp_sub_le hu huv)
     h_transform eventually_norm_logDerivMean_div_le B

@@ -57,15 +57,24 @@ noncomputable def hilbertSchmidtVector : (S →ₗ[ℂ] T) →ₗ[ℂ] PiLp 2 fu
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-/-- The Hilbert–Schmidt norm of a linear map. -/
-noncomputable def hilbertSchmidtNorm (A : S →ₗ[ℂ] T) : ℝ := ‖hilbertSchmidtVector A‖
+open TauCeti.UnitarilyInvariantSeminorm
+
+/-- The Hilbert–Schmidt norm of a linear map, given by Tau Ceti's Frobenius seminorm. -/
+noncomputable def hilbertSchmidtNorm (A : S →ₗ[ℂ] T) : ℝ :=
+  TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ S T A
 
 private lemma hilbertSchmidtNorm_eq_frobenius (A : S →ₗ[ℂ] T) :
-    hilbertSchmidtNorm A = frobenius ℂ S T A := by
-  change ‖WithLp.toLp 2 fun i ↦ A (stdOrthonormalBasis ℂ S i)‖ = frobenius ℂ S T A
-  rw [PiLp.norm_eq_of_L2, frobenius_apply (stdOrthonormalBasis ℂ S)]
+    hilbertSchmidtNorm A = frobenius ℂ S T A := rfl
 
-lemma hilbertSchmidtNorm_nonneg (A : S →ₗ[ℂ] T) : 0 ≤ hilbertSchmidtNorm A := norm_nonneg _
+/-- The Hilbert–Schmidt norm is nonnegative. -/
+lemma hilbertSchmidtNorm_nonneg (A : S →ₗ[ℂ] T) : 0 ≤ hilbertSchmidtNorm A :=
+  apply_nonneg (frobenius ℂ S T) A
+
+/-- The norm of the vector of basis values is the Hilbert–Schmidt norm of the map. -/
+lemma norm_hilbertSchmidtVector (A : S →ₗ[ℂ] T) :
+    ‖hilbertSchmidtVector A‖ = hilbertSchmidtNorm A := by
+  rw [hilbertSchmidtNorm, frobenius_apply (stdOrthonormalBasis ℂ S), PiLp.norm_eq_of_L2]
+  rfl
 
 /-- The inner product of `hilbertSchmidtVector A` and `hilbertSchmidtVector B`, the vectors of the
 values of `A` and `B` on an orthonormal basis, is the trace of `A* B`: the Hilbert–Schmidt inner

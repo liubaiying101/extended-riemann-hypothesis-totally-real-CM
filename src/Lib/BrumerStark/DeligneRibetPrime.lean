@@ -40,7 +40,7 @@ consuming `Lib.Unformalized.stickelberger_annihilates_classGroup_twoPrimary`) an
    `P_e = (1 - ε(q)^(e+1) N(q)^(e+1)) L_{S_ℓ}(ε^(e+1), -e)`.
 3. **Unconditional functional-equation bound:** `heckeFunctionalEqBoundAt_cmQuadChar_pow` proves
    `HeckeFunctionalEqBoundAt F (cmQuadChar E ^ n) _ n` for every `n ≥ 2` and CM `E` with
-   `[New.HasPrimitiveRoot5040 E]`.
+   `[HasEnoughRootsOfUnity E 5040]`.
 4. **Universal `b`- and `ℓ`-independent `Y_e` and Chebotarev prime choice:**
    `exists_universal_critVal_bound` packages ONE nonzero natural number `Y_e` with explicit
    `log Y_e` bound and, for every prime `ℓ` and layer `b`, a prime `q` of `F` with
@@ -1119,7 +1119,7 @@ theorem layerCycChar_rayClassArtinMap_idealClass
 Artin map of `E / F`. -/
 theorem layerRestrictToE_rayClassArtinMap
     (ℓ : ℕ) [Fact ℓ.Prime] {E : Type} [Field E] [New.EmbeddedNumberField E] [IsCMField E]
-    [New.HasPrimitiveRoot5040 E] (b : ℕ) (𝔪 : Modulus (maximalRealSubfield E))
+    [HasEnoughRootsOfUnity E 5040] (b : ℕ) (𝔪 : Modulus (maximalRealSubfield E))
     (hreal : IsFullRealModulus 𝔪)
     (hadm : IsAdmissibleModulus (maximalRealSubfield E) (layerField ℓ E b) 𝔪)
     (c : RayClassGroup 𝔪) :
@@ -1202,7 +1202,7 @@ theorem layerRestrictToE_rayClassArtinMap
 /-- `cmQuadChar E ^ (e + 1)` evaluated on ray classes equals `(layerEpsChar ℓ b) ^ (e + 1)`. -/
 theorem sDepletedHeckeL_cmQuadChar_pow_eq_rayZetaSum
     (ℓ : ℕ) [Fact ℓ.Prime] {E : Type} [Field E] [New.EmbeddedNumberField E] [IsCMField E]
-    [New.HasPrimitiveRoot5040 E] (b e : ℕ)
+    [HasEnoughRootsOfUnity E 5040] (b e : ℕ)
     (𝔪 : Modulus (maximalRealSubfield E)) (hreal : IsFullRealModulus 𝔪)
     (hsupp : 𝔪.support = primesDividing (maximalRealSubfield E) ℓ)
     (hadm : IsAdmissibleModulus (maximalRealSubfield E) (layerField ℓ E b) 𝔪) :
@@ -1249,7 +1249,7 @@ theorem sDepletedHeckeL_cmQuadChar_pow_eq_rayZetaSum
 
 theorem localEulerSign_cmQuadChar_pow_eq
     (ℓ : ℕ) [Fact ℓ.Prime] {E : Type} [Field E] [New.EmbeddedNumberField E] [IsCMField E]
-    [New.HasPrimitiveRoot5040 E] (b e : ℕ)
+    [HasEnoughRootsOfUnity E 5040] (b e : ℕ)
     (𝔪 : Modulus (maximalRealSubfield E)) (hreal : IsFullRealModulus 𝔪)
     (hadm : IsAdmissibleModulus (maximalRealSubfield E) (layerField ℓ E b) 𝔪)
     (q : HeightOneSpectrum (𝓞 (maximalRealSubfield E))) (hq : q ∉ 𝔪.support) :
@@ -1324,7 +1324,7 @@ private lemma coeff_single_mul_left_gen {R G : Type*} [CommRing R] [Group G] [De
 `N(q') ≢ 1 (mod p_q)`. -/
 private lemma exists_split_prime_not_one_mod
     (ℓ : ℕ) [Fact ℓ.Prime] {E : Type} [Field E] [New.EmbeddedNumberField E] [IsCMField E]
-    [New.HasPrimitiveRoot5040 E] (b : ℕ)
+    [HasEnoughRootsOfUnity E 5040] (b : ℕ)
     (𝔪 : Modulus (maximalRealSubfield E))
     (hsupp : 𝔪.support = primesDividing (maximalRealSubfield E) ℓ)
     (hadm : IsAdmissibleModulus (maximalRealSubfield E) (layerField ℓ E b) 𝔪)
@@ -1633,7 +1633,7 @@ for every `e ≥ 1`, the mod-`ℓ^b` Deligne–Ribet congruence against
 `P_e = (1 - ε(q)^(e+1) N(q)^(e+1)) * L_{S_ℓ}(cmQuadChar E ^ (e+1), -e)`. -/
 theorem exists_integral_stickelberger_and_cong
     (ℓ : ℕ) [Fact ℓ.Prime] {E : Type} [Field E] [New.EmbeddedNumberField E] [IsCMField E]
-    [New.HasPrimitiveRoot5040 E] (b : ℕ)
+    [HasEnoughRootsOfUnity E 5040] (b : ℕ)
     (q : HeightOneSpectrum (𝓞 (maximalRealSubfield E))) {p_q : ℕ} (hpq : p_q.Prime)
     (hpq_mem : (p_q : 𝓞 (maximalRealSubfield E)) ∈ q.asIdeal)
     (hpq_gt : max ℓ (Module.finrank ℚ (layerField ℓ E b) + 1) < p_q) :
@@ -2708,9 +2708,9 @@ private lemma alpoge_infiniteParams_of_quad {F : Type} [Field F] [NumberField F]
   · rw [h1, hk1]; rfl
 
 /-- **Unconditional `HeckeFunctionalEqBoundAt`** for `cmQuadChar E ^ n` (`n ≥ 2`) over `F = E⁺`
-for every CM field `E` with `[New.HasPrimitiveRoot5040 E]`. -/
+for every CM field `E` with `[HasEnoughRootsOfUnity E 5040]`. -/
 theorem heckeFunctionalEqBoundAt_cmQuadChar_pow (E : Type) [Field E] [NumberField E] [IsCMField E]
-    [New.HasPrimitiveRoot5040 E] (n : ℕ) (hn : 2 ≤ n) :
+    [HasEnoughRootsOfUnity E 5040] (n : ℕ) (hn : 2 ≤ n) :
     HeckeFunctionalEqBoundAt (maximalRealSubfield E) (cmQuadChar E ^ n)
       (cmQuadChar_pow_isFiniteOrder E n) n := by
   classical
@@ -2931,7 +2931,7 @@ theorem exists_generator_cycChar (ℓ : ℕ) [Fact ℓ.Prime]
   let : New.ThePrime ℓ := ⟨⟩
   refine New.Selmer.exists_isGeneratorModKer (New.continuous_cyclotomicChar ℓ) fun g ↦ ?_
   obtain rfl | h_odd := (Fact.out : ℓ.Prime).eq_two_or_odd'
-  · obtain ⟨ζ, hζ⟩ := New.HasPrimitiveRoot5040.exists_primitive_root (E := E)
+  · obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
     have h_fix : (New.cyclotomicCharMod New.Ω 5040 g).val = (1 : ℕ) :=
       New.cyclotomicCharMod_eq_of_isPrimitiveRoot (hζ.map_of_injective (algebraMap E New.Ω).injective)
         (by simp)

@@ -8,6 +8,7 @@ import Lib.PadicHodge.Crystalline.FixedRatios
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.RegularLocalRing.Defs
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 
 /-!
 # Hodge filtration containment over `ℚ_[ℓ]` and descent of `φ`-fixed periods
@@ -131,7 +132,7 @@ private lemma exists_integral_hodgeMatrix
     IsScalarTower.algebraMap_apply ℚ_[ℓ] (PadicAlgCl ℓ) ℂ_[ℓ] a
   have h_pcr_Q : IsPotentiallyCrystalline (overQp ρ') := hρ'_pcr
   have h_span := h_pcr_Q.top_le_span_fixed b δQ
-  obtain ⟨U, hU⟩ := New.exists_GL_col_mem_of_span _ h_span
+  obtain ⟨U, hU⟩ := TauCeti.exists_gl_forall_col_mem_of_span h_span
   have hU_inv : ∀ᶠ g : D in nearOne D,
       ((M g).map δQ).map (algebraMap (PadicAlgCl ℓ) BdR) *
         U.val.map (fun x : BdR ↦ L.toGp g • x) = U.val :=

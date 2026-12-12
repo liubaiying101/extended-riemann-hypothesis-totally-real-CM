@@ -319,7 +319,7 @@ private lemma pow_odd_sub_one_dvd_two_pow {x : ℤ_[2]} {R n : ℕ} (hn : Odd n)
 private lemma four_dvd_cycChar_sub_one (E : Type) [Field E] [CMFieldWithRoot5040 E]
     (g : Gal(New.Ω/E)) :
     (2 : ℤ_[2]) ^ 2 ∣ ((cyclotomicChar New.Ω 2 g : ℤ_[2]ˣ) : ℤ_[2]) - 1 := by
-  obtain ⟨ζ, hζ⟩ := New.HasPrimitiveRoot5040.exists_primitive_root (E := E)
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   have h_fix : (New.cyclotomicCharMod New.Ω 5040 g).val = (1 : ℕ) :=
     New.cyclotomicCharMod_eq_of_isPrimitiveRoot (hζ.map_of_injective (algebraMap E New.Ω).injective)
       (by simp)

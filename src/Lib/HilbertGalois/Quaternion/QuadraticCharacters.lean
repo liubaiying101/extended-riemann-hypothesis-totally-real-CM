@@ -8,6 +8,7 @@ import Mathlib.Algebra.QuadraticAlgebra.NormDeterminant
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Tactic.Lemma
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Quadratic Galois characters and local Hilbert symbols
@@ -58,7 +59,7 @@ def quadChar {K : Type} [Field K] [NumberField K] [Algebra K New.Ω] (a : Kˣ) :
     · simp [h]
     · simp [hne]; exact h
   ⟨fun g ↦ (ψ g).toAdd,
-    continuous_toAdd.comp (Continuous.of_isOpen_ker ψ
+    continuous_toAdd.comp (ψ.continuous_of_isOpen_ker
       (hker ▸ (inferInstance : New.IsProGalois Gal(New.Ω/K) K New.Ω).isOpen_stabilizer α)),
     hmul⟩
 

@@ -136,7 +136,10 @@ private lemma cechPullbackAlong_refines_source (f : X ⟶ Y) [f.IsOver (Spec (.o
   change (cechCohomologyLinearEquiv R X W hW hWcov n)
     ((HomologicalComplex.homologyMap (cechComplexMap
       (structureAlgPresheaf R X ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)) φ) n).hom _) = _
-  rw [hcmH, HomologicalComplex.homologyMap_comp]; rfl
+  rw [hcmH, HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
+    (TauCeti.CategoryTheory.cechComplexMapHomotopy
+      (structureAlgPresheaf R X ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+      (f.base.comapRefinement ψ) ⟨ψ.f, fun i ↦ (Opens.map f.base).map (ψ.φ i)⟩).homologyMap_eq n]
 
 omit [CompactSpace X] [CompactSpace Y] in
 /-- `cechPullbackAlong` is independent of cover `U`, refinement `W`, and refinement map `φ`. -/
@@ -274,7 +277,7 @@ theorem cechPullbackHom_comp {X Y Z : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Ove
   let φ₁ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ (fun i ↦ f ⁻¹ᵁ U i) := ⟨τ₁, fun k ↦ homOfLE (hV₁ k)⟩
   let φ₂ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ (fun k ↦ g ⁻¹ᵁ V k) := ⟨τ₂, fun m ↦ homOfLE (hW₁ m)⟩
   let ψg : FormalCoproduct.mk _ (fun k ↦ g ⁻¹ᵁ V k) ⟶ FormalCoproduct.mk _ (fun i ↦ g ⁻¹ᵁ (f ⁻¹ᵁ U i)) :=
-    ⟨τ₁, fun k ↦ (Opens.map g.base).map (homOfLE (hV₁ k))⟩
+    g.base.comapRefinement φ₁
   let φid : FormalCoproduct.mk _ (fun i ↦ (g ≫ f) ⁻¹ᵁ U i) ⟶
       FormalCoproduct.mk _ (fun i ↦ g ⁻¹ᵁ (f ⁻¹ᵁ U i)) :=
     ⟨id, fun _ ↦ homOfLE le_rfl⟩

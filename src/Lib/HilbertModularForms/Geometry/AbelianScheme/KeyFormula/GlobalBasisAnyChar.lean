@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Modules.Pullback.ResidueField
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Cohomology.Instances
 
 /-!
@@ -137,7 +138,7 @@ theorem pushforward_iso_free_of_fiber_linearIndependent_anyChar {S : Scheme.{0}}
               change Spec.map (𝟙 (CommRingCat.of ↑κ)) = _; exact Spec.map_id _
             rw [h1]; rfl
           have hc : c • a = ((Spec (.of κ)).baseRingToStructurePresheaf κ).app (op ⊤) c • a := by
-            rw [hr_eq, Scheme.Modules.smul_Spec_def, TopCat.Presheaf.map_apply_eq_self]
+            rw [hr_eq, Scheme.Modules.smul_Spec_def, Functor.map_apply_eq_self]
           rw [hc]
           erw [Scheme.Modules.Hom.app_smul]
           let y : Γ((Scheme.Modules.pushforward Ax.toOver.hom).obj
@@ -186,7 +187,7 @@ theorem pushforward_iso_free_of_fiber_linearIndependent_anyChar {S : Scheme.{0}}
         have hval := E.obj.unitHomEquivTop_symm_val_app (s' i) ⊤ (1 : Γ(S, ⊤))
         change (E.obj.unitHomEquivTop.symm (s' i)).val.app (op ⊤) (1 : Γ(S, ⊤)) = s' i
         rw [hval, one_smul]
-        exact TopCat.Presheaf.map_apply_eq_self E.obj.presheaf _ (s' i)
+        exact Functor.map_apply_eq_self E.obj.presheaf _ (s' i)
       have hfx : f_x (v i) = (1 : κ) ⊗ₜ[S.presheaf.stalk x] E.obj.presheaf.germ ⊤ x trivial (s' i) := by
         simp only [f_x, v, LinearMap.baseChange_tmul]; rw [hfv]
       have hxtop : x ∈ (⊤ : S.Opens) := trivial

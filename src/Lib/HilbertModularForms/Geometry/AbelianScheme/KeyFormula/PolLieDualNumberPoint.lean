@@ -106,7 +106,9 @@ lemma zeroSection_appLE_comp_baseRing {K : Type} [Field K]
     erw [Scheme.Hom.appLE_comp_appLE]
     have hc : B.zeroSection ≫ (B.toScheme ↘ Spec (.of K)) = 𝟙 _ := B.zeroSection_comp_toOver_hom
     rw [Scheme.Hom.congr_appLE _ hc ⊤ ⊤ le_rfl (by simp)]
-    simp [Scheme.Hom.appLE, Scheme.Hom.id_app]
+    simp only [Scheme.Hom.appLE, Scheme.Hom.id_app]
+    erw [Category.id_comp]
+    exact (Spec (.of K)).presheaf.map_id (op ⊤)
   rw [← Category.assoc _ _ ((Scheme.ΓSpecIso (.of K)).hom), h1, Category.id_comp,
     (Scheme.ΓSpecIso (.of K)).inv_hom_id]
 

@@ -24,8 +24,8 @@ exponent of `F` with the lower exponent of `G`, using the inequalities between t
 | `2 ^ s`, `f`, `q₁` | `x¹¹ ≤ m ^ 22 = 2 ^ s ≤ f ≤ q₁ ≤ x¹²` | `11`; the upper bound is rounded up |
 | `rootDisc`, `1 / Ω` | `[x¹⁰, x¹²]`, `[1, x¹³]` | `11`; the bounds are rounded |
 | the gap `Δ = D.gap` | `2 r⁸` | `40` |
-| `x₁` | `x ^ 10⁶ ≤ x₁` | at least `10⁶` |
-| `b`, `a = x b`, the weights `κ` | `x₁ ^ 10⁶ ≤ b`, `a / x₁ ≤ κ ≤ b` | |
+| `x₁` | `x ^ 1000 ≤ x₁` | at least `1000` |
+| `b`, `a = x b`, the weights `κ` | `x₁ ^ 100 ≤ b`, `a / x₁ ≤ κ ≤ b` | |
 | `M = p₀ p₁` | `[b²⁰, b²²]` | |
 | `N` | `log N` in `[m log b, 30 m log b]` | |
 
@@ -52,20 +52,9 @@ variable {P : Parameters} (D : Data P)
 /-- The exponent `s = D.towerExp` of the tower of admissible data `D`, for which `2 ^ s = m ^ 22`
 with `m = D.m ≥ 2`, is not zero. -/
 lemma towerExp_ne_zero : D.towerExp ≠ 0 := by
-  obtain ⟨e, -, hs⟩ : ∃ e : ℕ, D.m = 2 ^ (e + 1) ∧ D.towerExp = (e + 1) * 22 :=
+  obtain ⟨e, -, _⟩ : ∃ e : ℕ, D.m = 2 ^ (e + 1) ∧ D.towerExp = (e + 1) * 22 :=
     D.exists_m_eq_two_pow
   omega
-
-/-- The scales `x₁` and `b` of admissible data satisfy `x₁ ^ (3 l₀²) ≤ √b`, where `l₀` is the least
-power of `3` above `27 s` and `s` is the exponent of the tower. -/
-lemma x₁_pow_le_sqrt_b : D.x₁ ^ (3 * l₀ D.towerExp ^ 2) ≤ √D.b := by
-  have hl₀_le : (l₀ D.towerExp : ℝ) ≤ 81 * D.towerExp := mod_cast l₀_le_mul D.towerExp_ne_zero
-  have h_logX₁_pos : 0 < D.logX₁ := HasLogBound.pos D
-  rw [x₁, b, ← exp_natCast_mul, ← exp_half, exp_le_exp]
-  push_cast
-  -- By sizes: `s ≤ 32 log x`, `log x ≤ log x₁`, `(log x₁) ^ 6 ≤ log b`, and `log x₁` is large.
-  calc 3 * (l₀ D.towerExp : ℝ) ^ 2 * D.logX₁ ≤ 3 * (81 * D.towerExp) ^ 2 * D.logX₁ := by gcongr
-    _ ≤ D.logB / 2 := D.le_of_hasLogBound
 
 /-! ### Ranks and invariants of the field
 
@@ -132,7 +121,7 @@ lemma log_classNumber_le : log (NumberField.classNumber D.E) ≤ D.x ^ 30 := by
       ≤ (Module.finrank ℚ D.E : ℝ) * log (4 * D.rootDisc) :=
         NumberField.log_classNumber_le_finrank_mul_log_of_rootDiscr_le D.E le_rfl
     _ = (2 * D.f : ℕ) * log (4 * D.rootDisc) := by rw [f, finrank_eq_two_mul_card_infinitePlace]
-    _ ≤ D.x ^ 30 := D.le_of_hasLogBound
+    _ ≤ D.x ^ 30 := D.le_of_hasLogBound (by scale_grind D)
 
 /-! ### Weights
 
@@ -176,10 +165,18 @@ lemma log_M_div_bigOmega_mem_Icc :
 scale, `M = p₀ p₁` is the product of the two distinct primes `pᵢ = D.levelPrime i`, which lie in
 `[b¹⁰, b¹¹]`, and `rd_E = D.rootDisc` is the root discriminant of the CM field `E` of the data. -/
 lemma abs_log_M_mul_rootDisc_le : |log (D.M * D.rootDisc / (2 * π))| ≤ 23 * D.logB := by
-  -- By sizes: `b²⁰ ≤ M ≤ b²²` and `x¹⁰ ≤ rd_E ≤ x¹²`.
+  -- By sizes: `b²⁰ ≤ M ≤ b²²` and `x¹⁰ ≤ rd_E ≤ x¹⁴`.
   have h_lower : 1 ≤ D.M * D.rootDisc / (2 * π) := D.le_of_hasLogBound
   have h_upper : D.M * D.rootDisc / (2 * π) ≤ D.b ^ 23 := D.le_of_hasLogBound
   rw [abs_of_nonneg (log_nonneg h_lower)]
   simpa using log_le_log (one_pos.trans_le h_lower) h_upper
+
+/-- For admissible data `D`, `log (M rd_E / 2π)` lies between `19 log b` and `23 log b`.
+Here `M = D.M` is the product of the two principal-level primes, `rd_E = D.rootDisc` is the root
+discriminant, and `log b = D.logB`. -/
+lemma log_M_mul_rootDisc_mem_Icc :
+    log (D.M * D.rootDisc / (2 * π)) ∈ Icc (19 * D.logB) (23 * D.logB) :=
+  log_mul_div_two_pi_mem_Icc D.le_of_hasLogBound D.M_mem_Icc
+    ⟨D.le_of_hasLogBound, D.le_of_hasLogBound⟩
 
 end New.General.Data

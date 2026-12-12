@@ -53,7 +53,11 @@ private lemma specMap_comp_fromSpec_germ' {O : Type} [CommRing O] {Y : Scheme.{0
   have h1 : (Spec.map (CommRingCat.ofHom φ) ≫ hU.fromSpec).app U = hU.fromSpec.app U ≫
       (Spec.map (CommRingCat.ofHom φ)).app (hU.fromSpec ⁻¹ᵁ U) ≫
       (Spec (.of O)).presheaf.map (eqToHom (Scheme.Hom.comp_preimage _ _ U)).op := by
-    simp [Scheme.Hom.comp_app]
+    rw [Scheme.Hom.comp_app,
+      show (eqToHom (Scheme.Hom.comp_preimage (Spec.map (CommRingCat.ofHom φ)) hU.fromSpec U)).op =
+          𝟙 _ from Subsingleton.elim _ _]
+    erw [(Spec (.of O)).presheaf.map_id, Category.comp_id]
+    rfl
   have hs1 : (Spec (.of O)).presheaf.germ (s ⁻¹ᵁ U) x hx (s.app U a) =
       (Spec (.of O)).presheaf.germ (Spec.map (CommRingCat.ofHom φ) ⁻¹ᵁ hU.fromSpec ⁻¹ᵁ U) x
         hx

@@ -116,7 +116,8 @@ theorem exists_carayolGoodPlace_avoiding {D : QuatAlg F} {τ₀ : InfinitePlace 
   let p := w.q
   have hp : p.Prime := hq_prime
   have hp_mem : (p : 𝓞 E) ∈ w.asIdeal := Ideal.absNorm_mem w.asIdeal
-  have hq_below : (w.below F).q = p := (New.FinPlace.q_eq_q_below_of_prime (K := F) (L := E) hp).symm
+  have hq_below : (w.below F).q = p :=
+    (hp.pow_eq_iff.mp ((w.below F).asIdeal.absNorm_pow_inertiaDeg w.asIdeal)).1
   have hd_below : (d : 𝓞 F) ∉ (w.below F).asIdeal := fun h ↦ hd_not (by simpa using h)
   have hchi : New.chiK d p = 1 := carayol_chiK_eq_one_of_q_eq_prime hp rfl hd_below
   have hpr : ¬ p ∣ r := fun ⟨k, hk⟩ ↦ hr_not <| by

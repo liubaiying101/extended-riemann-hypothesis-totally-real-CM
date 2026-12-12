@@ -2,6 +2,7 @@ module
 
 import Mathlib.Tactic.PNatToNat
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.NumberField.InfinitePlace.NormPreservingLift
 public import New.Derivatives.Vacuum.GeneralTightFrames
 public import Lib.CM.ExplicitBounds
 import Lib.Adelic.Adeles.StrongApproximation
@@ -117,7 +118,7 @@ lemma zetaCoord_smul {P : Parameters} {s : ℕ} (k : Fin P.degM'' × Fin (towerD
 
 section ThetaProduct
 
-variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] {ε : n → ℤˣ}
+variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] {ε : n → ℤˣ} [DecidableEq n]
 
 /-- The twisted translate of the theta function of the CM lattice `C` by `Ω` times the coordinate
 of `y ∈ E` along the `k`-th vector of `P.integralFrameVec s`. -/
@@ -127,7 +128,7 @@ def zetaCoordThetaTranslate (C : CMLattice P.d) (Ω : ℂˣ)
 
 /-- The linear form along the `k`-th vector of `P.integralFrameVec s` in the coordinate `j`, for the
 period `Ω` and the scale `c`. -/
-def zetaLinearSeries [DecidableEq n] (Ω : ℂˣ) (c : ℂ)
+def zetaLinearSeries (Ω : ℂˣ) (c : ℂ)
     (k : Fin P.degM'' × Fin (towerDeg s)) (j : n) :
     MvPowerSeries (NumberField.InfinitePlace (P.E s) × n) ℂ :=
   linearSeries fun y : NumberField.InfinitePlace (P.E s) × n ↦ if y.2 = j then
@@ -137,7 +138,7 @@ def zetaLinearSeries [DecidableEq n] (Ω : ℂˣ) (c : ℂ)
 /-- The vector `F` is the product of copies of the theta function of `C` along the integral tight
 frame `P.integralFrameVec s` of `E = P.E s`, with multiplicities `B * integralFrameMult s k`
 (`B = P.integralFrameBound s`), in every coordinate. -/
-structure IsThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) (C : CMLattice P.d) (Ω : ℂˣ)
+structure IsThetaProduct (V : Space (P.E s) n ε) (C : CMLattice P.d) (Ω : ℂˣ)
     (e : ℕ+) (F : 𝒮 V) : Prop where
   /-- The vector lies in the finite part, the span of the translates of the vacuum by the operators
   `finHeisenbergOp`. -/
@@ -163,7 +164,7 @@ structure IsThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) (C : CMLattice
       (entireTheta F)
 
 /-- The theta functional takes the value `1` at a theta product. -/
-lemma IsThetaProduct.theta_eq_one [DecidableEq n] {V : Space (P.E s) n ε} {C : CMLattice P.d}
+lemma IsThetaProduct.theta_eq_one {V : Space (P.E s) n ε} {C : CMLattice P.d}
     {Ω : ℂˣ} {e : ℕ+} {F : 𝒮 V} (hF : IsThetaProduct V C Ω e F) : V.θ F = 1 := by
   have h0 := hF.theta_translate 0
   have h_fin0 : finVec (finiteImage (0 : n → P.E s)) = 0 := by
@@ -180,7 +181,7 @@ lemma IsThetaProduct.theta_eq_one [DecidableEq n] {V : Space (P.E s) n ε} {C : 
 
 /-- Let `V` be standard and let `C` be a CM lattice of area `|Ω|² √d / 2` that contains a multiple
 `Ω e`. Then `V` has a theta product for `C`, `Ω` and `e`. -/
-lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {C : CMLattice P.d}
+lemma exists_isThetaProduct (V : Space (P.E s) n ε) [V.IsStd] {C : CMLattice P.d}
     {Ω : ℂˣ} {e : ℕ+} (he : Ω.val * e ∈ C.Λ) (h_area : C.area = ‖Ω.val‖ ^ 2 * √P.d / 2) :
     ∃ F : 𝒮 V, IsThetaProduct V C Ω e F := by
   set B : ℕ := P.integralFrameBound s
@@ -244,14 +245,14 @@ lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {
 
 /-- A standard space has a theta product of level one for the lattice `cmPeriod 𝓞_K` of
 `cmCurve`. -/
-lemma exists_isThetaProduct_cmCurve [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] :
+lemma exists_isThetaProduct_cmCurve (V : Space (P.E s) n ε) [V.IsStd] :
     ∃ F : 𝒮 V, IsThetaProduct V P.cmCurve P.cmPeriod 1 F :=
   exists_isThetaProduct V (by simpa using cmPeriod_mem_cmCurve_lattice)
-    (by simp [QuadField.area_eq_of_eq_scaledIdeal latticeModule_cmCurve])
+    P.cmCurve_area
 
 /-- In a standard space of rank `n`, a nonzero multiple of the vacuum is a sum of
 `(B ^ 2) ^ (f n)` translates of a theta product `F` of level one, where `B = P.integralFrameBound s`. -/
-lemma IsThetaProduct.exists_smul_vacElem_eq_sum [DecidableEq n] {V : Space (P.E s) n ε} [V.IsStd]
+lemma IsThetaProduct.exists_smul_vacElem_eq_sum {V : Space (P.E s) n ε} [V.IsStd]
     {C : CMLattice P.d} {Ω : ℂˣ} {F : 𝒮 V} (hF : IsThetaProduct V C Ω 1 F) :
     ∃ c ≠ (0 : ℂ), ∃ (Γ : Type) (_ : Fintype Γ) (a : Γ → n → 𝔸f (P.E s)) (b : n → 𝔸f (P.E s)),
       card Γ = (P.integralFrameBound s ^ 2) ^ card (NumberField.InfinitePlace (P.E s) × n) ∧
@@ -363,8 +364,7 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) (s : ℕ) : ∃ c ≠
   · exact V.norm_mul_vacElem_le_one_of_eq_sum (hF.norm_le_one p) hc x
   · calc ‖σ (c * V.vacElem (finVec x))‖
       _ ≤ ∑ k : Γ, ‖σ (F (finVec (x + (a k + b))))‖ := by
-        rw [← V.smul_apply, hc, ← theta_rho]
-        simp only [map_sum, theta_rho]
+        rw [V.mul_vacElem_finVec_of_eq_sum hc, map_sum]
         exact (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦
           V.norm_map_finHeisenbergOp_rho_finVec_apply σ (a k) b x F)
       _ ≤ card Γ *
@@ -413,6 +413,8 @@ bounded conjugates, chosen from `exists_mul_vacElem_integral_bounded`. -/
 def vacuumScale (P : Parameters) (s : ℕ) : ℂ :=
   (P.exists_mul_vacElem_integral_bounded s).choose
 
+/-- Exposes the `IsVacuumScale` specification of `P.vacuumScale s`, used in
+`vacuumScale_ne_zero`, `norm_intVacuum_le_one`, and `norm_gal_intVacuum_le`. -/
 theorem isVacuumScale_vacuumScale (P : Parameters) (s : ℕ) :
     P.IsVacuumScale s (P.vacuumScale s) := by
   obtain ⟨h_ne, h_int, h_conj⟩ := (P.exists_mul_vacElem_integral_bounded s).choose_spec
@@ -500,18 +502,11 @@ lemma norm_gal_intVacuum_le {x : n → 𝔸f (P.E s)} (σ : Gal(ℂ/K P)) :
   gcongr with i
   exact (P.isVacuumScale_vacuumScale s).norm_gal_le σ _
 
-open NumberField InfinitePlace in
 /-- Every automorphism of `ℂ` has the same absolute values as some automorphism over the
 imaginary quadratic field `K`. -/
 lemma exists_algEquiv_norm_eq (P : Parameters) (σ : ℂ ≃+* ℂ) :
-    ∃ σ' : Gal(ℂ/P.K), ∀ z : ℂ, ‖σ z‖ = ‖σ' z‖ := by
-  -- The field `P.K` has one infinite place: on it, `σ` or its complex conjugate is the inclusion.
-  let φ : P.K →+* ℂ := RingHom.domRestrict (σ : ℂ →+* ℂ) P.K
-  obtain h_fix | h_conj : φ = P.K.subtype ∨ ComplexEmbedding.conjugate φ = P.K.subtype :=
-    mk_eq_iff.1 (Subsingleton.elim _ _)
-  · exact ⟨.ofRingEquiv (f := σ) (RingHom.congr_fun h_fix), fun _ ↦ rfl⟩
-  · exact ⟨.ofRingEquiv (f := σ.trans starRingAut) (RingHom.congr_fun h_conj),
-      fun z ↦ (norm_star (σ z)).symm⟩
+    ∃ σ' : Gal(ℂ/P.K), ∀ z : ℂ, ‖σ z‖ = ‖σ' z‖ :=
+  (σ.exists_algEquiv_complex_norm_eq (K := P.K)).imp fun _ h z ↦ (h z).symm
 
 /-- All conjugates `σ (intVacuum V (finVec x))` under automorphisms `σ` of `ℂ` of the values at
 `finVec x` of the integral vacuum of the standard space `V` of rank `card n` have modulus at most
@@ -521,6 +516,27 @@ lemma norm_ringEquiv_intVacuum_le {x : n → 𝔸f (P.E s)} (σ : ℂ ≃+* ℂ)
     ‖σ (intVacuum V (finVec x))‖ ≤ Real.exp (P.vacuumBoundConst * P.q₁ s ^ 2) ^ card n := by
   obtain ⟨σ', hσ'⟩ := P.exists_algEquiv_norm_eq σ
   exact (hσ' _).trans_le (norm_gal_intVacuum_le σ')
+
+/-- For a standard space `V` and a vector `p : n → P.E s × 𝔸f (P.E s)` with rational archimedean
+part, translating its adelic image by the rational vector `i ↦ -(p i).1` cancels the archimedean
+part and yields the finite-coordinate point
+`finVec (finCoord fun i ↦ (0, algebraMap (P.E s) (𝔸f (P.E s)) (-(p i).1) + (p i).2))`. -/
+private lemma vecAtPoint_neg_add_eq_finVec (p : n → P.E s × 𝔸f (P.E s)) :
+    V.vecAtPoint (fun i ↦ -(p i).1) + Pi.map (fun _ ↦ Prod.map (RingHom.pi Φ) id) p =
+      finVec (finCoord fun i ↦ (0, algebraMap (P.E s) (𝔸f (P.E s)) (-(p i).1) + (p i).2)) := by
+  have hvec : V.vecAtPoint (fun i ↦ -(p i).1) = toAdele ∘ fun i ↦ -(p i).1 := by
+    simp only [vecAtPoint, IsStd.point_eq_one, inv_one, Units.val_one,
+      LinearMap.comp_apply, Matrix.mulVecLin_apply, Matrix.one_mulVec]
+    rfl
+  rw [hvec]
+  ext i : 1
+  refine Prod.ext ?_ ?_
+  · change RingHom.pi Φ (-(p i).1) + RingHom.pi Φ (p i).1 = 0
+    rw [map_neg (RingHom.pi (Φ (E := P.E s))), neg_add_cancel]
+  · change (algebraMap (P.E s) (𝔸f (P.E s)) (-(p i).1) + (p i).2) =
+      (WeilData.α (E := P.E s)).val * ((WeilData.α (E := P.E s))⁻¹.val *
+        (algebraMap (P.E s) (𝔸f (P.E s)) (-(p i).1) + (p i).2))
+    rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
 
 /-- Let a vector `f` of a standard space be read as the function `f y = θ(ϱ(y) f)` of an adelic
 vector `y`, with `θ` the theta functional. If `|f|` is at most `M` at all points `finVec x`, whose
@@ -539,25 +555,10 @@ lemma norm_dataInner_self_le {f : 𝒮 V} {M : ℝ}
   refine isClosed_property (.piMap fun _ ↦ denseRange_Φ.prodMap denseRange_id)
     (isClosed_le ((hf.mul (Complex.continuous_conj.comp hf)).norm) continuous_const)
     fun (p : n → P.E s × 𝔸f (P.E s)) ↦ ?_
-  let γ (i : n) : P.E s := -(p i).1
-  let x : n → 𝔸f (P.E s) := finCoord fun i ↦ (0, (γ i : 𝔸f (P.E s)) + (p i).2)
-  have h_point : V.vecAtPoint γ + Pi.map (fun _ ↦ Prod.map (RingHom.pi Φ) id) p = finVec x := by
-    have hvec : V.vecAtPoint γ = toAdele ∘ γ := by
-      simp only [vecAtPoint, IsStd.point_eq_one, inv_one, Units.val_one,
-        LinearMap.comp_apply, Matrix.mulVecLin_apply, Matrix.one_mulVec]
-      rfl
-    rw [hvec]
-    ext i : 1
-    refine Prod.ext ?_ ?_
-    · change RingHom.pi Φ (-(p i).1) + RingHom.pi Φ (p i).1 = 0
-      rw [map_neg (RingHom.pi (Φ (E := P.E s))), neg_add_cancel]
-    · change (algebraMap (P.E s) (𝔸f (P.E s)) (γ i) + (p i).2) =
-        (WeilData.α (E := P.E s)).val * ((WeilData.α (E := P.E s))⁻¹.val *
-          (algebraMap (P.E s) (𝔸f (P.E s)) (γ i) + (p i).2))
-      rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
-  rw [← V.apply_vecAtPoint_add _ γ, h_point, norm_mul, (starRingEnd ℂ).map_mul, norm_mul,
-    norm_mul, Complex.norm_conj, Complex.norm_conj, Heisenberg.norm_eq_one, one_mul, ← sq]
-  exact pow_le_pow_left₀ (norm_nonneg _) (h_bound x) 2
+  rw [← V.apply_vecAtPoint_add _ (fun i ↦ -(p i).1), vecAtPoint_neg_add_eq_finVec p, norm_mul,
+    (starRingEnd ℂ).map_mul, norm_mul, norm_mul, Complex.norm_conj, Complex.norm_conj,
+    Heisenberg.norm_eq_one, one_mul, ← sq]
+  exact pow_le_pow_left₀ (norm_nonneg _) (h_bound _) 2
 
 /-- For a standard space `V`, there is a finite adelic vector `x` such that the integral vacuum
 `intVacuum V` is nonzero at the point `finVec x`. -/
@@ -726,13 +727,9 @@ lemma IsThetaProduct.isJetConjugate_of_map_taylorAtZero_eq {V : Space (P.E s) n 
   simp only [IsJetConjugate, hF.jetSeries_translate, hF'.jetSeries_translate, map_prod, map_pow]
   refine prod_congr rfl fun k _ ↦ prod_congr rfl fun j _ ↦
     congrArg (· ^ (P.integralFrameBound s * P.integralFrameMult s k)) ?_
-  have h_subst (Ω' : ℂˣ) (c : ℂ) : HasSubst fun _ : Unit ↦ zetaLinearSeries (s := s) Ω' c k j :=
-    hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_linearSeries _
-  rw [PowerSeries.subst, PowerSeries.subst, map_subst (h_subst _ _), h_series]
-  simp only [map_zetaLinearSeries σ Ω k j, rename_eq_subst]
-  rw [subst_comp_subst_apply (h_subst _ _)
-    (hasSubst_of_constantCoeff_zero (a := X ∘ Prod.map (placePerm s σ).symm id) fun _ ↦
-      constantCoeff_X _)]
+  rw [← h_series k j]
+  -- The linear forms agree, up to the permutation of the places.
+  exact map_subst_linearSeries_eq_rename _ _ (map_zetaLinearSeries σ Ω k j)
 
 end FixedSpace
 

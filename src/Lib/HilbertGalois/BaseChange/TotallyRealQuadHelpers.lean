@@ -4,6 +4,7 @@ public import Lib.HilbertGalois.BaseChange.BaseChangeLocalDefs
 import Lib.ClassField.Local.ArtinMap
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Topology.Connected.Separation
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Shared helpers for `p = 2` totally real quadratic steps
@@ -131,7 +132,7 @@ lemma exists_local_sq_class_eq_ker {F : Type} [Field F] [NumberField F] [Algebra
         _ = sgn (ξ d₁ g + ξ d₂ g) * (u * (r d₁ * r d₂)) := by rw [hξ_pow d₁ g, hξ_pow d₂ g, hsgn_add]; ring)
   have hξ_cont (d : kˣ) : Continuous (ξ d) := by
     let ψ : D →* Multiplicative (ZMod 2) := ⟨⟨fun g ↦ Multiplicative.ofAdd (ξ d g), by simp [ξ]⟩, fun g₁ g₂ ↦ by simp [hξ_mul_g]⟩
-    exact continuous_ofAdd.comp (Continuous.of_isOpen_ker ψ (show IsOpen (ψ.ker : Set D) from
+    exact continuous_ofAdd.comp (ψ.continuous_of_isOpen_ker (show IsOpen (ψ.ker : Set D) from
       (show (ψ.ker : Set D) = {g : D | g • r d = r d} from Set.ext fun g ↦ by simp [ψ, ξ, MonoidHom.mem_ker]) ▸ emb.toIsLocalGalois.isOpen_stabilizer (r d)))
   let χ (d : kˣ) : New.QZChar D := New.QZChar.ofZModCocycle 2 ⟨ξ d, hξ_cont d, fun g₁ g₂ ↦ by simp [hξ_mul_g]⟩
   have hχ_mul (d₁ d₂ : kˣ) : χ (d₁ * d₂) = χ d₁ + χ d₂ := by ext g; change New.QZ.ofZMod 2 (ξ (d₁ * d₂) g) = New.QZ.ofZMod 2 (ξ d₁ g) + New.QZ.ofZMod 2 (ξ d₂ g); rw [hξ_mul_d, map_add]

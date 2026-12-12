@@ -49,32 +49,44 @@ variable {O : Type} [CommRing O]
   (ρ : Gal(Ω/E) → Matrix n n O) (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n O))
   {B B' : Type} [AddCommGroup B] [Module O B] [AddCommGroup B'] [Module O B']
 
+/-- Post-composing a function `z : X → α` with an injective map `f : α → β` preserves and reflects
+local constancy: `f ∘ z` is locally constant if and only if `z` is. -/
+private lemma isLocallyConstant_comp_iff_of_injective {X α β : Type*} [TopologicalSpace X]
+    {f : α → β} (hf : Function.Injective f) (z : X → α) :
+    IsLocallyConstant (fun x ↦ f (z x)) ↔ IsLocallyConstant z :=
+  ⟨fun h ↦ h.desc z f hf, fun h ↦ h.comp f⟩
+
+section InjectiveCoeffMap
+
+variable {f : B →ₗ[O] B'} (hf : Function.Injective f)
+include hf
+
 /-- An injective map `f` of coefficient modules preserves and reflects the Selmer conditions:
 `f ∘ z` is in the Selmer module (the locally constant cocycles for `ρ` that are unramified outside
 the set `S` of finite places and obey the relations `L`) if and only if `z` is. -/
-lemma comp_mem_selmerModule_iff {f : B →ₗ[O] B'} (hf : Function.Injective f)
-    {z : Gal(Ω/E) → n → B} :
+lemma comp_mem_selmerModule_iff {z : Gal(Ω/E) → n → B} :
     (fun (g : Gal(Ω/E)) (i : n) ↦ f (z g i)) ∈ selmerModule ρ S L B' ↔
       z ∈ selmerModule ρ S L B := by
   have h_locallyConstant :
       IsLocallyConstant (fun (g : Gal(Ω/E)) (i : n) ↦ f (z g i)) ↔ IsLocallyConstant z :=
-    ⟨fun h ↦ IsLocallyConstant.desc z (fun v : n → B ↦ f ∘ v) h hf.comp_left,
-      fun h ↦ h.comp fun v : n → B ↦ f ∘ v⟩
+    isLocallyConstant_comp_iff_of_injective (f := fun v : n → B ↦ f ∘ v) hf.comp_left z
   -- The Selmer module is cut out by a set of relations and by local constancy.
   simp only [selmerModule, Submodule.mem_inf]
   exact and_congr (comp_mem_obeying_iff_of_injective f hf) h_locallyConstant
 
 /-- The map of Selmer modules `z ↦ f ∘ z` induced by an injective map `f` of coefficient
 modules. -/
-def selmerModuleMapOfInjective {f : B →ₗ[O] B'} (hf : Function.Injective f) :
+def selmerModuleMapOfInjective :
     selmerModule ρ S L B →ₗ[O] selmerModule ρ S L B' :=
   ((f.compLeft n).compLeft Gal(Ω/E)).restrict fun (_ : Gal(Ω/E) → n → B) hz ↦
     (comp_mem_selmerModule_iff ρ S L hf).2 hz
 
 /-- An injective map of coefficient modules induces an injective map of Selmer modules. -/
-lemma selmerModuleMapOfInjective_injective {f : B →ₗ[O] B'} (hf : Function.Injective f) :
+lemma selmerModuleMapOfInjective_injective :
     Function.Injective (selmerModuleMapOfInjective ρ S L hf) :=
   fun _ _ h ↦ Subtype.ext (hf.comp_left.comp_left (congrArg Subtype.val h))
+
+end InjectiveCoeffMap
 
 /-- If `f` identifies `O / a` (that is, `QuotSpan a`) with the `a`-torsion of `B`, then composition
 with `f` maps the Selmer module (cocycles for `ρ` unramified outside `S` that obey the relations
@@ -116,11 +128,9 @@ end SelmerLevels
 
 section DivisibleLength
 
-variable {E O n : Type} [Field E] [EmbeddedNumberField E] [CommRing O] [DVR O] [Fintype n]
-  [DecidableEq n]
+variable {E O n : Type} [Field E] [EmbeddedNumberField E] [CommRing O] [Fintype n] [DecidableEq n]
   {ρ : Gal(Ω/E) → Matrix n n O} {S : Set (FinPlace E)} {L : Set (Gal(Ω/E) →₀ Matrix n n O)}
 
-omit [DVR O] in
 variable (ρ S L) in
 /-- For an embedded number field `E`, the length over `O` of the Selmer module with coefficients
 in `Frac(O) / O`: the locally constant cocycles for `ρ`
@@ -131,7 +141,7 @@ noncomputable def divisibleSelmerLength : ℕ∞ :=
 /-- Let `E` be an embedded number field and `a ≠ 0`. The Selmer module (cocycles for `ρ` unramified
 outside `S` that obey the relations `L`) with coefficients in `O / a` has length at most
 `divisibleSelmerLength ρ S L`, the length of the one with coefficients in `Frac(O) / O`. -/
-lemma length_le_divisibleSelmerLength {a : O} (ha : a ≠ 0) :
+lemma length_le_divisibleSelmerLength [DVR O] {a : O} (ha : a ≠ 0) :
     Module.length O (selmerModule ρ S L (QuotSpan a)) ≤ divisibleSelmerLength ρ S L :=
   length_selmerModule_le_divisibleQuot ρ S L ha
 

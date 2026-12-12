@@ -22,6 +22,13 @@ open scoped nonZeroDivisors NumberField
 
 namespace Lib.HilbertModularForms.Geometry.Engine
 
+private lemma val_eq_one_of_pow_eq_one {v : Valuation ℂ ℝ≥0} {c : ℂ} {n : ℕ}
+    (hn : n ≠ 0) (hc : c ^ n = 1) : v c = 1 := by
+  by_contra h
+  rcases lt_or_gt_of_ne h with hlt | hgt
+  · exact (pow_lt_one₀ zero_le hlt hn).ne (by rw [← map_pow, hc, map_one])
+  · exact (one_lt_pow₀ hgt hn).ne' (by rw [← map_pow, hc, map_one])
+
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
 
 theorem rmLevelThetaCoord_thetaShift_eq_smul (P : (FractionalIdeal (𝓞 F)⁰ F)ˣ) {p0 : ℕ} {e : F}
@@ -96,7 +103,7 @@ theorem rmLevelThetaCoord_thetaShift_mem_span (P : (FractionalIdeal (𝓞 F)⁰ 
   obtain ⟨c, ⟨k, hk, hc⟩, hshift⟩ := rmLevelThetaCoord_thetaShift_eq_smul P he hn hr τ hu
     (by simpa using neg_mem hs) t
   have hvc : c ∈ v.valuationSubring :=
-    (v.mem_valuationSubring_iff c).mpr (valuation_eq_one_of_pow_eq_one hk hc).le
+    (v.mem_valuationSubring_iff c).mpr (val_eq_one_of_pow_eq_one hk hc).le
   rw [hshift]
   exact Submodule.smul_mem _ (⟨c, hvc⟩ : v.valuationSubring) (Submodule.subset_span ⟨s + t, rfl⟩)
 
@@ -110,7 +117,7 @@ theorem valuation_rmLevelThetaCoord_shift (P : (FractionalIdeal (𝓞 F)⁰ F)ˣ
   obtain ⟨c, ⟨k, hk, hc⟩, hshift⟩ := rmLevelThetaCoord_thetaShift_eq_smul P he hn hr τ hu hsub j
   have h0 := congrArg (fun f : RMComplexSpace F → ℂ ↦ v (f 0)) hshift
   simp only [thetaShift_apply_apply, map_zero, zero_add, Pi.smul_apply, smul_eq_mul, map_mul,
-    valuation_eq_one_of_pow_eq_one hk hc, one_mul] at h0
+    val_eq_one_of_pow_eq_one hk hc, one_mul] at h0
   exact h0
 
 theorem valuation_rmLevelThetaCoord_levelLift (P : (FractionalIdeal (𝓞 F)⁰ F)ˣ) {p0 : ℕ} {e : F}

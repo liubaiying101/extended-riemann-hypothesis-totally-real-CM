@@ -46,7 +46,8 @@ namespace New
 
 variable {r n : Type*} [Fintype r] [Fintype n] [DecidableEq n] (ι : r ↪ n)
 
-lemma inclMatrix_mulVecLin_injective (k : Type*) [Field k] :
+/-- For an embedding `ι : r ↪ n`, left multiplication by `inclMatrix k ι` is injective. -/
+lemma inclMatrix_mulVecLin_injective (k : Type*) [CommSemiring k] :
     Function.Injective (inclMatrix k ι).mulVecLin :=
   mulVec_injective_iff.2 ((linearIndependent_cols_of_isUnit isUnit_one).comp ι ι.injective)
 
@@ -81,6 +82,8 @@ open Matrix Set
 
 variable {r n n' R S ι : Type*} [CommRing R] [CommRing S]
 
+/-- Mapping a ring homomorphism `f : R →+* S` entrywise over `inclMatrix R u` yields
+`inclMatrix S u`. -/
 lemma map_inclMatrix (f : R →+* S) (u : r → n) [DecidableEq n] :
     (inclMatrix R u).map f = inclMatrix S u := by
   rw [inclMatrix, ← submatrix_map, Matrix.map_one f f.map_zero f.map_one, inclMatrix]
@@ -95,6 +98,8 @@ lemma inclMatrix_transpose_mul (u : r ↪ n) :
   ext i j
   simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
 
+/-- For an embedding `u : r ↪ n`, the product `(inclMatrix R u)ᵀ * inclMatrix R u` is the
+identity matrix. -/
 @[simp]
 lemma inclMatrix_transpose_mul_self [DecidableEq r] (u : r ↪ n) :
     (inclMatrix R u)ᵀ * inclMatrix R u = 1 := by
@@ -104,8 +109,9 @@ lemma inclMatrix_transpose_mul_self [DecidableEq r] (u : r ↪ n) :
 variable [Fintype r]
 
 /-- The transpose of `inclMatrix R u` cancels `inclMatrix R u` on the left of a product. -/
-lemma inclMatrix_transpose_mul_cancel_left [DecidableEq r] (u : r ↪ n) (A : Matrix r n' R) :
+lemma inclMatrix_transpose_mul_cancel_left (u : r ↪ n) (A : Matrix r n' R) :
     (inclMatrix R u)ᵀ * (inclMatrix R u * A) = A := by
+  classical
   rw [← Matrix.mul_assoc, inclMatrix_transpose_mul_self, Matrix.one_mul]
 
 open scoped Classical in
@@ -118,10 +124,14 @@ def residueDatum (w : ι → FinPlace E) (f : ((i : ι) → Matrix n' n (ResFiel
     f fun i ↦ (vecToMatrix x : Matrix n' n (𝔸f E)).map (residueOrZero ∘ evalAt (w i))
   else 0
 
+section ExtendGL
+
+variable [DecidableEq r] (u : r ↪ n) (g : GL r R)
+
 /-- For the embedding g ↦ diag(g, 1), the columns indexed by u of the image of g are the columns
 of g, extended by zero. -/
 @[simp]
-lemma extendGL_mul_inclMatrix [DecidableEq r] (u : r ↪ n) (g : GL r R) :
+lemma extendGL_mul_inclMatrix :
     (u.extendGL _ g).val * inclMatrix R u = inclMatrix R u * g.val := by
   ext i j
   rcases em (i ∈ range u) with ⟨k, rfl⟩ | hi
@@ -135,10 +145,12 @@ lemma extendGL_mul_inclMatrix [DecidableEq r] (u : r ↪ n) (g : GL r R) :
     · simp
 
 /-- The block of diag(g, 1) with rows and columns in the image of u is g. -/
-lemma submatrix_extendGL [DecidableEq r] (u : r ↪ n) (g : GL r R) :
+lemma submatrix_extendGL :
     (u.extendGL _ g).val.submatrix u u = g.val := by
   ext i j
   exact u.coe_extendGL_apply_apply g i j
+
+end ExtendGL
 
 /-- An invertible matrix x fixes every column of T, seen as the family `T.col`, if and only if
 xT = T. -/
@@ -151,8 +163,9 @@ lemma mem_stabilizer_col_iff {x : GL n R} :
 omit [Fintype n] in
 /-- A matrix T is the extension by zero of its rows indexed by u exactly when its other rows
 vanish. -/
-lemma eq_inclMatrix_mul_iff [DecidableEq r] (u : r ↪ n) :
+lemma eq_inclMatrix_mul_iff (u : r ↪ n) :
     T = inclMatrix R u * T.submatrix u id ↔ ∀ i ∉ range u, ∀ j : n', T i j = 0 := by
+  classical
   -- row `i` of the product is row `i` of `T` if `i` is in the image of `u`, and zero otherwise
   rw [← ext_iff]
   refine forall_congr' fun i ↦ ?_
@@ -162,50 +175,45 @@ lemma eq_inclMatrix_mul_iff [DecidableEq r] (u : r ↪ n) :
   · have h_ne (k : r) : i ≠ u k := fun h ↦ hi ⟨k, h.symm⟩
     simp [inclMatrix, Matrix.mul_apply, hi, h_ne]
 
-/-- For the order `False < True` on propositions, the level `· ∉ s` of `j` is below that of `i`
-exactly when `j` is in `s` and `i` is not. -/
-lemma notMem_lt_notMem_iff {α : Type*} {s : Set α} {i j : α} :
-    (j ∉ s) < (i ∉ s) ↔ j ∈ s ∧ i ∉ s := by
-  grind [lt_iff_le_not_ge, le_Prop_eq]
+section RangeParabolic
+
+variable (u : r ↪ n)
 
 attribute [local instance] Prop.linearOrder
 
 /-- An invertible matrix is block upper triangular, for the image of `u` as first block, exactly
 when it keeps the span of the basis vectors indexed by `u`, the columns of `inclMatrix R u`. -/
-lemma mem_parabolic_iff_mul_inclMatrix [DecidableEq r] (u : r ↪ n) {x : GL n R} :
+lemma mem_parabolic_iff_mul_inclMatrix {x : GL n R} :
     x ∈ parabolic (· ∉ range u) ↔
       x.val * inclMatrix R u = inclMatrix R u * ((inclMatrix R u)ᵀ * (x.val * inclMatrix R u)) := by
-  have h_entry (i : n) (j : r) : (x.val * inclMatrix R u) i j = x.val i (u j) := by
-    simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-  simp only [inclMatrix_transpose_mul, eq_inclMatrix_mul_iff, h_entry]
-  refine ⟨fun hx i hi j ↦ hx (notMem_lt_notMem_iff.2 ⟨mem_range_self j, hi⟩), fun hx i j hij ↦ ?_⟩
-  obtain ⟨⟨j, rfl⟩, hi⟩ := notMem_lt_notMem_iff.1 hij
-  exact hx i hi j
+  rw [inclMatrix_transpose_mul, eq_inclMatrix_mul_iff, mul_inclMatrix]
+  change x.val.BlockTriangular (· ∉ range u) ↔ _
+  simpa only [Set.forall_mem_range, submatrix_apply, id_eq] using
+    blockTriangular_notMem_iff x.val (range u)
 
 /-- The opposite parabolic: the image under g ↦ (gᵀ)⁻¹ of the block upper triangular group
 `New.parabolic` for the level function that is false on the image of u and true elsewhere. -/
-def rangeParabolic (u : r ↪ n) : Subgroup (GL n R) :=
+def rangeParabolic : Subgroup (GL n R) :=
   (parabolic (· ∉ range u)).map invTransposeGL.toMonoidHom
 
 omit [Fintype r] in
 /-- The opposite parabolic `rangeParabolic u` consists of the invertible matrices x whose entries
 with row in the image of u and column outside it vanish. -/
-lemma mem_rangeParabolic_iff (u : r ↪ n) {x : GL n R} :
+lemma mem_rangeParabolic_iff {x : GL n R} :
     x ∈ rangeParabolic u ↔ ∀ i : r, ∀ j ∉ range u, x (u i) j = 0 := by
   rw [rangeParabolic, Subgroup.mem_map_equiv, ← inv_mem_iff, ← map_inv]
   -- the inverse transpose of `x⁻¹` is `xᵀ`, and `xᵀ` is to be block upper triangular
   have h_val : (invTransposeGL.symm x⁻¹).val = x.valᵀ :=
     congrArg (fun y : GL n R ↦ y.valᵀ) (inv_inv x)
   change (invTransposeGL.symm x⁻¹).val.BlockTriangular (· ∉ range u) ↔ _
-  rw [h_val]
-  refine ⟨fun hx i j hj ↦ hx (notMem_lt_notMem_iff.2 ⟨mem_range_self i, hj⟩), fun hx k j hjk ↦ ?_⟩
-  obtain ⟨⟨i, rfl⟩, hk⟩ := notMem_lt_notMem_iff.1 hjk
-  exact hx i k hk
+  rw [h_val, blockTriangular_notMem_iff]
+  simp only [Set.forall_mem_range]
+  exact ⟨fun h i j hj ↦ h j hj i, fun h j hj i ↦ h i j hj⟩
 
 /-- For x in the opposite parabolic (entries with row in the image of u and column outside it
 vanish), the rows of x T indexed by u are the u-block of x times the rows of T indexed by u; here
 f selects columns of T. -/
-lemma submatrix_mul_of_mem_rangeParabolic (u : r ↪ n) {x : GL n R} {f : ι → n'}
+lemma submatrix_mul_of_mem_rangeParabolic {x : GL n R} {f : ι → n'}
     (hx : x ∈ rangeParabolic u) :
     (x.val * T).submatrix u f = x.val.submatrix u u * T.submatrix u f := by
   refine submatrix_mul_of_eq_zero_outside _ _ u u f u.injective fun i _ k hk ↦ ?_
@@ -214,14 +222,14 @@ lemma submatrix_mul_of_mem_rangeParabolic (u : r ↪ n) {x : GL n R} {f : ι →
 omit [Fintype r] in
 /-- The opposite parabolic `New.rangeParabolic u` has the same index in GL_n(R) as the block upper
 triangular group for the two blocks given by the image of u and its complement. -/
-lemma index_rangeParabolic (u : r ↪ n) :
+lemma index_rangeParabolic :
     (rangeParabolic (R := R) u).index = (parabolic (R := R) (· ∉ range u)).index := by
   simp [rangeParabolic]
 
 /-- The first diagonal block `x ↦ Aᵀ x A`, for `A = inclMatrix R u`, is a homomorphism from the
 block upper triangular group for the level function false on the image of `u` onto `GL_r(R)`. Its
 kernel is the stabilizer of the basis vectors `e_{u j}`, viewed in that group. -/
-private lemma exists_surjective_parabolic_ker_eq_stabilizer [DecidableEq r] (u : r ↪ n) :
+private lemma exists_surjective_parabolic_ker_eq_stabilizer [DecidableEq r] :
     ∃ φ : parabolic (R := R) (· ∉ range u) →* GL r R, Function.Surjective φ ∧
       (MulAction.stabilizer (GL n R) (inclMatrix R u).col).subgroupOf
         (parabolic (· ∉ range u)) = φ.ker := by
@@ -255,7 +263,7 @@ the stabilizer of the basis vectors `e_{u j}`, i.e. of the matrices fixing each 
 by the image of `u`. Here `rangeParabolic u` is the image under `g ↦ (gᵀ)⁻¹` of the block upper
 triangular group `parabolic` for the level function that is false on the image of `u` and true
 elsewhere. (An infinite index or order counts as `0`.) -/
-lemma index_rangeParabolic_mul_card_GL [DecidableEq r] (u : r ↪ n) :
+lemma index_rangeParabolic_mul_card_GL [DecidableEq r] :
     (rangeParabolic (R := R) u).index * Nat.card (GL r R) =
       (MulAction.stabilizer (GL n R) (inclMatrix R u).col).index := by
   -- Replace the opposite parabolic by the group `P` of the matrices that keep the span of the
@@ -268,6 +276,8 @@ lemma index_rangeParabolic_mul_card_GL [DecidableEq r] (u : r ↪ n) :
   obtain ⟨φ, h_onto, h_ker⟩ := exists_surjective_parabolic_ker_eq_stabilizer (R := R) u
   rw [index_rangeParabolic, ← Subgroup.relIndex_mul_index h_le, Subgroup.relIndex, h_ker,
     Subgroup.index_ker, MonoidHom.range_eq_top.2 h_onto, Subgroup.card_top, mul_comm]
+
+end RangeParabolic
 
 /-- Over a field, the orbit under `GL_n` of the family of the basis vectors indexed by `u` is the
 set of all linearly independent families indexed by `r`. -/
@@ -304,6 +314,15 @@ lemma index_stabilizer_inclMatrix (u : r ↪ n) :
     card_linearIndependent h_le, Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card,
     Fin.prod_univ_eq_prod_range fun i ↦ Fintype.card k ^ Fintype.card n - Fintype.card k ^ i]
 
+/-- Factoring out `q ^ N` in `ℂ`: for `0 < q` and `i ≤ N`,
+`((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i))`. -/
+private lemma cast_pow_sub_pow_eq {q N i : ℕ} (hq : 0 < q) (hi : i ≤ N) :
+    ((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i)) := by
+  have hq_ne : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hq.ne'
+  rw [Nat.cast_sub (Nat.pow_le_pow_right hq hi), inv_pow, pow_sub₀ _ hq_ne hi]
+  push_cast
+  field_simp
+
 /-- Over a finite field with `q` elements, the index of the group of the matrices in `GL_n` that fix
 the `r` basis vectors indexed by `u` is the complex number
 `q ^ (n r) ∏_{n - r < i ≤ n} (1 - q⁻¹ ^ i)`. -/
@@ -319,12 +338,8 @@ lemma cast_index_stabilizer_inclMatrix (u : r ↪ n) :
   set N := Fintype.card n
   set M := Fintype.card r
   have h_factor (i : ℕ) (hi : i ∈ Finset.range M) :
-      ((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i)) := by
-    have hi_le : i ≤ N := (Finset.mem_range.1 hi).le.trans h_le
-    have hq_ne : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hq_pos.ne'
-    rw [Nat.cast_sub (Nat.pow_le_pow_right hq_pos hi_le), inv_pow, pow_sub₀ _ hq_ne hi_le]
-    push_cast
-    field_simp
+      ((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i)) :=
+    cast_pow_sub_pow_eq hq_pos ((Finset.mem_range.1 hi).le.trans h_le)
   have h_reindex : ∏ i ∈ Finset.range M, (1 - (q : ℂ)⁻¹ ^ (N - i)) =
       ∏ i ∈ Finset.Icc (N - M + 1) N, (1 - (q : ℂ)⁻¹ ^ i) :=
     Finset.prod_nbij' (N - ·) (N - ·) (by grind) (by grind) (by grind) (by grind) fun _ _ ↦ rfl

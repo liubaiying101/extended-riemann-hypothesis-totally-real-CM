@@ -179,7 +179,8 @@ theorem openEmbedding_cechPullback_leray {X Y : TopCat.{0}} {f : X ⟶ Y}
               (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).unit.app F).hom) n ≫
           (TauCeti.Topology.homologyCechComplexIsoH U' hU'cov (pb.obj F) hF' n).hom =
         (TauCeti.Topology.homologyCechComplexIsoH U hUcov F hF n).hom ≫
-          AddCommGrpCat.ofHom (f.cohomologyPullback F n) := by
+          AddCommGrpCat.ofHom (CategoryTheory.Sheaf.H.pullback pb
+            ((Opens.map f).sheafPullbackConstantSheafIso AddCommGrpCat.{0} _ _ _).inv F n) := by
   intro pb U' hU'cov
   have : pb.PreservesInjectiveObjects := openEmbedding_sheafPullback_preservesInjectiveObjects hf
   have hCovY : (Opens.grothendieckTopology Y).CoversTop U := (Opens.coversTop_iff Y U).2 hUcov
@@ -226,7 +227,8 @@ theorem openEmbedding_cechPullback_leray {X Y : TopCat.{0}} {f : X ⟶ Y}
       Function.comp_apply, AddEquiv.toAddCommGrpIso_hom]
     apply (CategoryTheory.Sheaf.H.equiv₀ (pb.obj F) isTerminalTop).injective
     refine ((CategoryTheory.Sheaf.H.equiv₀ (pb.obj F) isTerminalTop).apply_symm_apply _).trans ?_
-    refine Eq.trans ?_ (f.cohomologyPullback_zero F
+    refine Eq.trans ?_ (CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullback
+      (Opens.map f) isTerminalTop isTerminalTop F
       ((CategoryTheory.Sheaf.H.equiv₀ F isTerminalTop).symm x)).symm
     exact congrArg _ ((CategoryTheory.Sheaf.H.equiv₀ F isTerminalTop).apply_symm_apply x).symm
   | succ n ih =>
@@ -301,19 +303,22 @@ theorem openEmbedding_cechPullback_leray {X Y : TopCat.{0}} {f : X ⟶ Y}
             ((Category.assoc _ _ _).trans
               ((whisker_eq _ h2).trans (Category.assoc _ _ _).symm)))).symm }
     have hδC := HomologicalComplex.HomologySequence.δ_naturality Ψ hSF hSG n (n + 1) rfl
-    have hδH : AddCommGrpCat.ofHom (f.cohomologyPullback Q n) ≫
+    let c := ((Opens.map f).sheafPullbackConstantSheafIso AddCommGrpCat.{0}
+      (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)
+      (AddCommGrpCat.of (ULift.{0} ℤ))).inv
+    have hδH : AddCommGrpCat.ofHom (CategoryTheory.Sheaf.H.pullback pb c Q n) ≫
         AddCommGrpCat.ofHom (CategoryTheory.Sheaf.H.map γ n) ≫
         AddCommGrpCat.ofHom (CategoryTheory.Sheaf.H.δ
           (injectiveCokernelSequence_shortExact G) n (n + 1) rfl) =
       AddCommGrpCat.ofHom (CategoryTheory.Sheaf.H.δ
           (injectiveCokernelSequence_shortExact F) n (n + 1) rfl) ≫
-        AddCommGrpCat.ofHom (f.cohomologyPullback F (n + 1)) := by
+        AddCommGrpCat.ofHom (CategoryTheory.Sheaf.H.pullback pb c F (n + 1)) := by
       ext x
       simp only [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.coe_comp,
         Function.comp_apply]
-      rw [f.cohomologyPullback_δ (injectiveCokernelSequence_shortExact F) rfl x]
+      rw [CategoryTheory.Sheaf.H.pullback_δ pb c (injectiveCokernelSequence_shortExact F) n (n + 1) rfl x]
       have h := CategoryTheory.Sheaf.H.δ_naturality n (n + 1) rfl hSpb
-        (injectiveCokernelSequence_shortExact G) Φ (f.cohomologyPullback Q n x)
+        (injectiveCokernelSequence_shortExact G) Φ (CategoryTheory.Sheaf.H.pullback pb c Q n x)
       rw [ShortComplex.ShortExact.homOfInjective_τ₁] at h
       erw [CategoryTheory.Sheaf.H.map_id_apply] at h
       exact h
@@ -340,11 +345,11 @@ theorem openEmbedding_cechPullback_leray {X Y : TopCat.{0}} {f : X ⟶ Y}
       _ = (TauCeti.Topology.homologyCechComplexIsoH U hUcov Q hQ n).hom ≫
             AddCommGrpCat.ofHom (CategoryTheory.Sheaf.H.δ
               (injectiveCokernelSequence_shortExact F) n (n + 1) rfl) ≫
-            AddCommGrpCat.ofHom (f.cohomologyPullback F (n + 1)) := by
+            AddCommGrpCat.ofHom (CategoryTheory.Sheaf.H.pullback pb c F (n + 1)) := by
           rw [reassoc_of% hIH, hδH]
       _ = hSF.δ n (n + 1) rfl ≫
             (TauCeti.Topology.homologyCechComplexIsoH U hUcov F hF (n + 1)).hom ≫
-            AddCommGrpCat.ofHom (f.cohomologyPullback F (n + 1)) := by
+            AddCommGrpCat.ofHom (CategoryTheory.Sheaf.H.pullback pb c F (n + 1)) := by
           rw [reassoc_of% hLeray_F]
 
 end OpenEmbeddingLeray

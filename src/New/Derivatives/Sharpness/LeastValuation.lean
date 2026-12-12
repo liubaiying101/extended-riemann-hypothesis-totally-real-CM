@@ -1,13 +1,17 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import TauCeti.RingTheory.MvPowerSeries.LowestTerm
 import TauCeti.RingTheory.MvPowerSeries.MonomialSelection
+import TauCeti.Data.Finsupp.Prod
+import TauCeti.RingTheory.MvPowerSeries.CopySubst
+import TauCeti.RingTheory.MvPowerSeries.Derivative
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.NumberTheory.Padics.FourSquares
 public import Lib.CM.FormalGroup.PrimeNotation
 public import New.Derivatives.FormalGroup.Resolution
 import New.Derivatives.FormalGroup.ThetaProducts
@@ -70,7 +74,7 @@ open Finset Nat
 namespace New.General
 
 section LowestTerm
-variable {X R : Type} [CommRing R]
+variable {X R : Type} [Semiring R]
 
 /-- `c z ^ m` is the lowest term of `f` for the weight `w`: in weight at most that of `m`, the
 coefficients of `f` are those of the monomial `c z ^ m` (here `c = 0` is allowed). -/
@@ -82,15 +86,45 @@ def IsLowestTerm (w : X → ℕ) (f : MvPowerSeries X R) (m : X →₀ ℕ) (c :
 `(c * d) * z ^ (D + D')`. -/
 lemma IsLowestTerm.mul {w : X → ℕ} {f g : MvPowerSeries X R} {D D' : X →₀ ℕ} {c d : R}
     (hf : IsLowestTerm w f D c) (hg : IsLowestTerm w g D' d) :
-    IsLowestTerm w (f * g) (D + D') (c * d) :=
-  MvPowerSeries.isLowestTerm_iff.1
-    ((MvPowerSeries.isLowestTerm_iff.2 hf).mul (MvPowerSeries.isLowestTerm_iff.2 hg))
+    IsLowestTerm w (f * g) (D + D') (c * d) := by
+  classical
+  intro e he
+  -- Compare the coefficients of the two products at `e` term by term, over all `x + y = e`.
+  rw [← monomial_mul_monomial, coeff_mul, coeff_mul]
+  refine Finset.sum_congr rfl fun ⟨x, y⟩ hxy ↦ ?_
+  obtain rfl : x + y = e := mem_antidiagonal.1 hxy
+  rw [map_add, map_add] at he
+  by_cases hx : x.weight w ≤ D.weight w
+  · by_cases hy : y.weight w ≤ D'.weight w
+    · rw [hf x hx, hg y hy]
+    · -- `y` is heavier than `D'`, so `x` is lighter than `D` and both first factors vanish.
+      rw [hf x hx, coeff_monomial_ne (fun h ↦ by subst h; omega), zero_mul, zero_mul]
+  · -- `x` is heavier than `D`, so `y` is lighter than `D'` and both second factors vanish.
+    rw [hg y (by omega), coeff_monomial_ne (fun h ↦ by subst h; omega), mul_zero, mul_zero]
+
+/-- If `c z^m` is the lowest term of `f` for `w`, the coefficient at `m` after right
+multiplication by `g` is `c` times the constant coefficient of `g`. -/
+lemma IsLowestTerm.coeff_mul_right {w : X → ℕ}
+    {f : MvPowerSeries X R} {m : X →₀ ℕ} {c : R} (hf : IsLowestTerm w f m c)
+    (g : MvPowerSeries X R) : coeff m (f * g) = c * g.constantCoeff := by
+  classical
+  calc
+    coeff m (f * g) = coeff m (monomial m c * g) := by
+      rw [coeff_mul, coeff_mul]
+      refine Finset.sum_congr rfl fun ⟨a, b⟩ hab ↦ ?_
+      -- Only coefficients indexed by `a` with weight at most that of `m` enter this sum.
+      have hsum : a + b = m := mem_antidiagonal.1 hab
+      have ha : a.weight w ≤ m.weight w := by
+        rw [← hsum, map_add]
+        exact Nat.le_add_right _ _
+      rw [hf a ha]
+    _ = c * g.constantCoeff := by simp [coeff_monomial_mul, coeff_zero_eq_constantCoeff_apply]
 
 end LowestTerm
 
 /-- If each factor `f i` has lowest term `c i * z ^ α i` for the weights `w`, then the product of
 the `f i` has lowest term `(∏ c i) * z ^ (∑ α i)`. -/
-lemma IsLowestTerm.prod {X R ι : Type} [CommRing R] {w : X → ℕ} {s : Finset ι}
+lemma IsLowestTerm.prod {X R ι : Type} [CommSemiring R] {w : X → ℕ} {s : Finset ι}
     {f : ι → MvPowerSeries X R} {α : ι → X →₀ ℕ} {c : ι → R}
     (hf : ∀ i ∈ s, IsLowestTerm w (f i) (α i) (c i)) :
     IsLowestTerm w (∏ i ∈ s, f i) (∑ i ∈ s, α i) (∏ i ∈ s, c i) :=
@@ -98,20 +132,10 @@ lemma IsLowestTerm.prod {X R ι : Type} [CommRing R] {w : X → ℕ} {s : Finset
     MvPowerSeries.IsLowestTerm.prod fun i hi ↦ MvPowerSeries.isLowestTerm_iff.2 (hf i hi)
 
 /-- If `f` has lowest term `c * z ^ α`, then `f ^ k` has lowest term `c ^ k * z ^ (k • α)`. -/
-lemma IsLowestTerm.pow {X R : Type} [CommRing R] {w : X → ℕ} {f : MvPowerSeries X R}
+lemma IsLowestTerm.pow {X R : Type} [CommSemiring R] {w : X → ℕ} {f : MvPowerSeries X R}
     {α : X →₀ ℕ} {c : R} (hf : IsLowestTerm w f α c) (k : ℕ) :
     IsLowestTerm w (f ^ k) (k • α) (c ^ k) :=
   MvPowerSeries.isLowestTerm_iff.1 ((MvPowerSeries.isLowestTerm_iff.2 hf).pow k)
-
-/-- Every `p`-adic integer is a sum of four squares, by Lagrange's theorem and compactness. -/
-lemma padicInt_sum_four_squares {p : ℕ} [Fact p.Prime] (x : ℤ_[p]) :
-    ∃ a : Fin 4 → ℤ_[p], ∑ i : Fin 4, a i ^ 2 = x := by
-  -- The range of the sum of four squares is closed and contains the dense set of naturals.
-  change x ∈ Set.range fun a : Fin 4 → ℤ_[p] ↦ ∑ i : Fin 4, a i ^ 2
-  refine PadicInt.denseRange_natCast.induction_on x
-    (isCompact_range (by fun_prop)).isClosed fun k : ℕ ↦ ?_
-  obtain ⟨a, b, c, e, h_sum⟩ := k.sum_four_squares
-  exact ⟨![a, b, c, e], by simp [Fin.sum_univ_four, ← h_sum]⟩
 
 namespace CMLattice
 
@@ -131,6 +155,10 @@ def _root_.New.CMLattice.LeastValLE (C : CMLattice d) (μ : J → X → ℂ_[p])
   ∃ H : Fin n → MvPowerSeries X ℂ_[p], (∀ c : Fin n, H c ∈ C.multiSeriesRing μ) ∧
     ∃ α : Fin n → X →₀ ℕ, ∑ c : Fin n, α c = ν ∧
       (p : ℝ) ^ (-r) ≤ ∏ c : Fin n, ‖coeff (α c) (H c * C.thetaProd μ m)‖
+
+section LeastVal
+
+variable {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} {n : ℕ}
 
 /-- The series `Θ = ∏ θ(μ_j z) ^ m j` has constant term `1`, because `θ(0) = 1`. -/
 lemma _root_.New.CMLattice.constantCoeff_thetaProd {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} :
@@ -248,6 +276,8 @@ lemma _root_.New.CMLattice.LeastValLE.exists_monomial {C : CMLattice d} {μ : J 
     h_le.trans ?_⟩
   simpa only [hG, substAlgHom_apply, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)] using he_max
 
+end LeastVal
+
 /-- Let `θ` and `y` be the Taylor series of `C.θ` and `C.translatedY`, read in `ℂ_p` through the
 place `ιₚ`, for a lattice `C` with multiplication by the integers of `ℚ(√-d)`: `C.θ` is its
 normalized sigma function translated by the marked point `t` of order two, and `C.translatedY` a
@@ -277,8 +307,7 @@ lemma _root_.New.CMLattice.prod_rescale_theta_mem [PrimeSevenModEight d] (C : CM
   have hg' : constantCoeff g = 0 := hg
   have hresc (c : Fin n) : constantCoeff (g.rescale (η (δ c))) = 0 := by
     change PowerSeries.constantCoeff (g.rescale (η (δ c))) = 0
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale, pow_zero,
-      one_mul, PowerSeries.coeff_zero_eq_constantCoeff_apply, hg]
+    rw [PowerSeries.constantCoeff_rescale, hg]
   have h_prod : ∏ c, (taylorVia ιₚ C.θ).rescale (η (δ c)) =
       ∏ c, expSubst (η (δ c) ^ 2 • g - g.rescale (η (δ c))) := calc
     _ = ∏ c, expSubst (-g.rescale (η (δ c))) := by
@@ -295,6 +324,8 @@ lemma _root_.New.CMLattice.prod_rescale_theta_mem [PrimeSevenModEight d] (C : CM
   change ∏ c, (taylorVia ιₚ C.θ).rescale (η (δ c)) ∈ C.integralSeriesRing
   rw [h_prod]
   exact prod_mem fun c _ ↦ C.expSubst_sub_rescale_mem (h_pair (δ c))
+
+variable (C : CMLattice d)
 
 /-- The product `∏ Θ(δ_c z)` of copies of `Θ = C.thetaProd μ m = ∏ θ(μ_j z) ^ m j` scaled by
 `p`-adic integers `δ_c`, where `θ` is the Taylor series of the theta function `C.θ`, read in `ℂ_p`,
@@ -346,20 +377,9 @@ lemma _root_.New.CMLattice.scaledThetaProd_mem (C : CMLattice d) (μ : J → X �
 scaled copies of `Θ = ∏ θ(μ_j z) ^ m j` has an inverse in `C.multiSeriesRing μ`. -/
 lemma _root_.New.CMLattice.exists_scaledThetaProd_mul_eq_one (C : CMLattice d) (μ : J → X → ℂ_[p]) (m : J → ℕ) {n : ℕ}
     {δ : Fin n → ℤ_[p]} (hδ : ∑ c : Fin n, δ c ^ 2 = 0) :
-    ∃ V ∈ C.multiSeriesRing μ, C.scaledThetaProd μ m δ * V = 1 := by
-  -- invert `u(z) = ∏ θ(δ_c z)` in one variable, put `μ_j z` for `z` and multiply over `j`
-  rw [scaledThetaProd_eq_prod_subst]
-  set u : PowerSeries ℂ_[p] :=
-    ∏ c : Fin n, (taylorVia ιₚ C.θ).rescale (algebraMap ℚ_[p] ℂ_[p] (δ c)) with hu_def
-  have hu : u ∈ C.integralSeriesRing := C.prod_rescale_theta_mem hδ
-  have hu₀ : PowerSeries.constantCoeff u = 1 := by simp [hu_def]
-  obtain ⟨v, hv, huv⟩ : ∃ v ∈ C.integralSeriesRing, u * v = 1 :=
-    C.isSeriesGenerator_translatedY.exists_mul_eq_one hu (by simp [hu₀])
-  have h_mul (i : J) : u.subst (linearSeries (μ i)) * v.subst (linearSeries (μ i)) = 1 := by
-    rw [← PowerSeries.coe_substAlgHom (hasSubst_linearSeries _), ← map_mul, huv, map_one]
-  refine ⟨∏ i : J, v.subst (linearSeries (μ i)) ^ m i,
-    prod_mem fun i _ ↦ pow_mem (subst_mem_multiSeriesRing μ hv i) _, ?_⟩
-  simp only [← prod_mul_distrib, ← mul_pow, h_mul, one_pow, prod_const_one]
+    ∃ V ∈ C.multiSeriesRing μ, C.scaledThetaProd μ m δ * V = 1 :=
+  C.exists_mul_eq_one_of_mem_multiSeriesRing (C.scaledThetaProd_mem μ m hδ)
+    (by rw [C.constantCoeff_scaledThetaProd, norm_one])
 
 /-- There are six `p`-adic integers `δ 0 = 1, δ 1, …, δ 5` such that the product
 `C.scaledThetaProd μ m δ` of the scaled copies `Θ(δ_c z)` of `Θ = ∏ θ(μ_j z) ^ m j` is a unit of
@@ -370,12 +390,11 @@ lemma _root_.New.CMLattice.exists_scaledThetaProd_mem_mul_eq_one (C : CMLattice 
     (∃ V ∈ C.multiSeriesRing μ, C.scaledThetaProd μ m δ * V = 1) ∧
     constantCoeff (C.scaledThetaProd μ m δ) = 1 := by
   -- the squares of `1`, four numbers with square sum `-1`, and `0` add up to zero
-  obtain ⟨a, ha⟩ : ∃ a : Fin 4 → ℤ_[p], ∑ i : Fin 4, a i ^ 2 = -1 := padicInt_sum_four_squares _
-  let δ : Fin 6 → ℤ_[p] := ![1, a 0, a 1, a 2, a 3, 0]
+  obtain ⟨a, b, c, d, h_sum⟩ := PadicInt.sum_four_squares (-1 : ℤ_[p])
+  let δ : Fin 6 → ℤ_[p] := ![1, a, b, c, d, 0]
   have hδ : ∑ c : Fin 6, δ c ^ 2 = 0 := by
-    rw [Fin.sum_univ_four] at ha
     simp only [δ, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.cons_val_zero, Matrix.cons_val_succ]
-    linear_combination ha
+    linear_combination h_sum
   exact ⟨δ, rfl, C.scaledThetaProd_mem μ m hδ, C.exists_scaledThetaProd_mul_eq_one μ m hδ,
     C.constantCoeff_scaledThetaProd μ m δ⟩
 
@@ -424,6 +443,36 @@ lemma _root_.New.CMLattice.leastValLE_of_unit_coefficients (C : CMLattice d) {μ
             norm_natCast_eq_inv_pow_padicValNat (factorial_ne_zero (ν x)),
           prod_pow_eq_pow_sum, inv_pow, div_inv_eq_mul, hv_factorial, ← cast_sum,
           Real.rpow_natCast]
+
+omit [PadicPlace p] in
+/-- If a power series `y` over `ℂ_p` has constant coefficient `0` and linear coefficient `1`, and
+`∑ i, c i * μ i x'` equals `s` at `x' = x` and `0` elsewhere, then the linear combination
+`∑ i, c i • y(μ_i z)` has lowest term `s z_x` for the total degree `fun _ ↦ 1`. -/
+private lemma isLowestTerm_sum_smul_subst_linearSeries [DecidableEq X]
+    {y : PowerSeries ℂ_[p]} (hy₀ : y.constantCoeff = 0) (hy₁ : y.coeff 1 = 1)
+    {μ : J → X → ℂ_[p]} {c : J → ℂ_[p]} {x : X} {s : ℂ_[p]}
+    (hc : ∀ x' : X, ∑ i : J, c i * μ i x' = if x = x' then s else 0) :
+    IsLowestTerm (fun _ : X ↦ 1) (∑ i, c i • y.subst (linearSeries (μ i))) (.single x 1) s := by
+  intro β hβ
+  have hβ_deg : β.degree ≤ 1 := by
+    rwa [← Finsupp.degree_eq_weight_one, Finsupp.degree_single] at hβ
+  obtain h_zero | h_one := le_one_iff_eq_zero_or_eq_one.1 hβ_deg
+  · obtain rfl : β = 0 := β.degree_eq_zero_iff.1 h_zero
+    rw [coeff_monomial_ne (Finsupp.single_ne_zero.2 one_ne_zero).symm,
+      coeff_zero_eq_constantCoeff, map_sum]
+    refine sum_eq_zero fun i _ ↦ ?_
+    rw [constantCoeff_smul, PowerSeries.constantCoeff_subst_of_constantCoeff_zero
+      (constantCoeff_linearSeries _), hy₀, RingHom.map_zero, smul_zero]
+  · obtain ⟨x', rfl⟩ : ∃ x', β = .single x' 1 := (Finsupp.sum_eq_one_iff β).1 h_one
+    -- By `hc`, the linear term is `s z_x`.
+    have h_coeff (i : J) : coeff (.single x' 1) (y.subst (linearSeries (μ i))) = μ i x' := by
+      simp only [coeff_subst_linearSeries, Finsupp.degree_single, factorial_one, cast_one,
+        hy₁, mul_one, Finsupp.single_apply, pow_ite, pow_one, pow_zero, prod_ite_eq,
+        mem_univ, ↓reduceIte, apply_ite factorial, factorial_zero, ite_self, prod_const_one,
+        div_one]
+    simp only [map_sum, coeff_smul, h_coeff, coeff_monomial,
+      Finsupp.single_left_inj one_ne_zero, eq_comm (a := x')]
+    exact hc x'
 
 omit [PrimeSevenModEight d] in
 /-- If each coordinate `z_x`, up to a unit `s`, is a combination `∑ a x j • μ_j z` with coefficients

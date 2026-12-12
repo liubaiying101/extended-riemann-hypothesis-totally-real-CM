@@ -224,25 +224,12 @@ private lemma schemeCohomologyPullback_eq {W Z : Scheme.{0}} (j : W ⟶ Z) (M : 
     (x : Cohomology M n) :
     j.cohomologyPullback M n x =
       CategoryTheory.Sheaf.H.map ((Scheme.Hom.toSheafPullbackComparison j).app M) n
-        (j.base.cohomologyPullback ((Scheme.Modules.toSheaf Z).obj M) n x) := by
-  let x₀ : cohomologyOn M n ⊤ := (Scheme.Modules.cohomologyOnTopIso M n).inv x
-  have hx : (Scheme.Modules.cohomologyOnTopIso M n).hom x₀ = x :=
-    Iso.inv_hom_id_apply (Scheme.Modules.cohomologyOnTopIso M n) x
-  rw [← hx, ← Scheme.Hom.cohomologyOnTopIso_hom_cohomologyOnPullback j M n x₀,
-    Scheme.Hom.cohomologyOnPullback_apply]
-  let pb := (Opens.map j.base).sheafPullback AddCommGrpCat.{0}
-    (Opens.grothendieckTopology Z) (Opens.grothendieckTopology W)
-  let c := (Opens.map j.base).freeYonedaSheafToSheafPullback
-    (Opens.grothendieckTopology Z) (Opens.grothendieckTopology W)
-  let y : CategoryTheory.Sheaf.H'.{0} (pb.obj ((Scheme.Modules.toSheaf Z).obj M)) n ⊤ :=
-    CategoryTheory.Sheaf.H'.pullback pb c ((Scheme.Modules.toSheaf Z).obj M) n
-      (U := ⊤) (V := ⊤) (𝟙 _) x₀
-  have h := ConcreteCategory.congr_hom
-    ((CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoFunctorH
-      (Opens.grothendieckTopology W) n isTerminalTop).hom.naturality
-        ((Scheme.Hom.toSheafPullbackComparison j).app M)) y
-  exact h.trans (congrArg (CategoryTheory.Sheaf.H.map ((Scheme.Hom.toSheafPullbackComparison j).app M) n)
-    (j.base.cohomologyPresheafObjIsoH_hom_pullback ((Scheme.Modules.toSheaf Z).obj M) n x₀))
+        (CategoryTheory.Sheaf.H.pullback
+          ((Opens.map j.base).sheafPullback AddCommGrpCat.{0}
+            (Opens.grothendieckTopology Z) (Opens.grothendieckTopology W))
+          ((Opens.map j.base).sheafPullbackConstantSheafIso AddCommGrpCat.{0} _ _ _).inv
+          ((Scheme.Modules.toSheaf Z).obj M) n x) :=
+  Scheme.Hom.cohomologyPullback_apply j M n x
 
 /-- For an affine open immersion `j : W ⟶ Z` between compact separated schemes over `Spec (.of R)`,
 the sheaf cohomology pullback `j.cohomologyPullback (unit Z) n` (composed with `pullbackObjUnitIso j`)
@@ -352,7 +339,8 @@ theorem openImmersion_cohomologyPullback_eq_exposedCechPullbackHom (R : Type) [C
   have h1 : HomologicalComplex.homologyMap (j.base.cechComplexPullback U (adj.unit.app FZ).hom) n ≫
       (TauCeti.Topology.homologyCechComplexIsoH U' hU'cov (pb.obj FZ) hpb_leray n).hom =
       (TauCeti.Topology.homologyCechComplexIsoH U hUcov FZ hF_leray n).hom ≫
-        AddCommGrpCat.ofHom (j.base.cohomologyPullback FZ n) :=
+        AddCommGrpCat.ofHom (CategoryTheory.Sheaf.H.pullback pb
+          ((Opens.map j.base).sheafPullbackConstantSheafIso AddCommGrpCat.{0} _ _ _).inv FZ n) :=
     openEmbedding_cechPullback_leray j.isOpenEmbedding U hUcov n FZ hF_leray hpb_leray
   have h2 := TauCeti.Topology.homologyMap_comp_homologyCechComplexIsoH_hom U' hU'cov hpb_leray
     hFW_leray α n
@@ -374,7 +362,9 @@ theorem openImmersion_cohomologyPullback_eq_exposedCechPullbackHom (R : Type) [C
         (((KW.sc n).mapHomologyIso G).inv
           ((HomologicalComplex.homologyMap (cechPullbackChain R j U) n).hom y))) =
       (CategoryTheory.Sheaf.H.map α n)
-        (j.base.cohomologyPullback FZ n (exposedCechEquiv R Z U hU hUcov n y)) := by
+        (CategoryTheory.Sheaf.H.pullback pb
+          ((Opens.map j.base).sheafPullbackConstantSheafIso AddCommGrpCat.{0} _ _ _).inv FZ n
+          (exposedCechEquiv R Z U hU hUcov n y)) := by
     rw [exposedCechEquiv_eq_ab_of_cover R Z U hU hUcov n y,
       homologyCechComplexIsoCohomology_def U hU hUcov MZ hF_leray n,
       homologyCechComplexIsoCohomology_def U' hU' hU'cov MW hFW_leray n]

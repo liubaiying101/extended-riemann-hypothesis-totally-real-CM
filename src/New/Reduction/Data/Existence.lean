@@ -230,8 +230,65 @@ lemma Parameters.exists_isSparse (P : Parameters) {s n L : ℕ} {W : ℝ} (hn : 
       -- so `2 ^ (s + 1) ∣ ℓ ^ (2 i) - 1`, and the order of `ℓ` is too large for that
       have h_pow : (ℓ : ZMod (2 ^ (s + 1))) ^ (2 * i) = 1 := by
         simpa using (unitsMap_sq_eq hℓ h_ratio_i P.two_pow_dvd_q₁ (h_coprime_two _)).symm
-      have h_order : 2 ^ s ≤ (ℓ + 1) * (2 * i) :=
-        two_pow_le_of_pow_eq_one (q := ℓ) hℓ.one_lt (by omega) (by simpa using h_pow)
+      have h_order : 2 ^ s ≤ (ℓ + 1) * (2 * i) := by
+        have h_lte : ∀ (o : ℕ), 0 < o → ∀ (x : ℤ), 4 ∣ x - 1 →
+            (2 : ℤ) ^ (s + 1) ∣ x ^ o - 1 → (2 : ℤ) ^ (s + 1) ∣ (x - 1) * o := by
+          intro o
+          induction o using Nat.strong_induction_on with
+          | _ o ih =>
+            intro ho x ⟨c, hc⟩ hdvd
+            have hx : x = 4 * c + 1 := by omega
+            rcases Nat.even_or_odd' o with ⟨m, rfl | rfl⟩
+            · have hih := ih m (by omega) (by omega) (x ^ 2) ⟨c * (x + 1), by rw [hx]; ring⟩
+                (by rwa [← pow_mul])
+              have hcop : IsCoprime ((2 : ℤ) ^ (s + 1)) (2 * c + 1) :=
+                IsCoprime.pow_left ⟨-c, 1, by ring⟩
+              exact hcop.dvd_of_dvd_mul_left <| by
+                rwa [show (2 * c + 1) * ((x - 1) * ↑(2 * m)) = (x ^ 2 - 1) * ↑m by
+                  push_cast; rw [hx]; ring]
+            · have hfac : ∀ k : ℕ, ∃ t : ℤ, x ^ k - 1 = (x - 1) * (2 * t + k) := by
+                intro k
+                induction k with
+                | zero => exact ⟨0, by simp⟩
+                | succ k ihk =>
+                  obtain ⟨t, ht⟩ := ihk
+                  refine ⟨t * (4 * c + 1) + 2 * c * k, ?_⟩
+                  rw [pow_succ', show x ^ k = (x - 1) * (2 * t + k) + 1 by linarith, hx]
+                  push_cast; ring
+              obtain ⟨t, ht⟩ := hfac (2 * m + 1)
+              have hcop : IsCoprime ((2 : ℤ) ^ (s + 1)) (2 * (t + m) + 1) :=
+                IsCoprime.pow_left ⟨-(t + m), 1, by ring⟩
+              have hdvd_x : (2 : ℤ) ^ (s + 1) ∣ x - 1 := hcop.dvd_of_dvd_mul_right <| by
+                rwa [show (x - 1) * (2 * (t + m) + 1) = x ^ (2 * m + 1) - 1 by
+                  rw [ht]; push_cast; ring]
+              exact hdvd_x.mul_right _
+        have h_dvd : (2 : ℤ) ^ (s + 1) ∣ (ℓ : ℤ) ^ (2 * i) - 1 := by
+          have h0 : (((ℓ : ℤ) ^ (2 * i) - 1 : ℤ) : ZMod (2 ^ (s + 1))) = 0 := by
+            push_cast; rw [h_pow, sub_self]
+          simpa using (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h0
+        have h_bound {x : ℤ} (hx_ne : x - 1 ≠ 0) (hx_le : |x - 1| ≤ (ℓ : ℤ) + 1)
+            (hx_dvd : (2 : ℤ) ^ (s + 1) ∣ (x - 1) * ↑(2 * i)) :
+            2 ^ s ≤ (ℓ + 1) * (2 * i) := by
+          have h_int : (2 : ℤ) ^ s ≤ ((ℓ : ℤ) + 1) * (2 * i : ℕ) := calc
+            (2 : ℤ) ^ s ≤ (2 : ℤ) ^ (s + 1) := pow_le_pow_right₀ (by norm_num) s.le_succ
+            _ ≤ |(x - 1) * (2 * i : ℕ)| :=
+              Int.le_abs_of_dvd (mul_ne_zero hx_ne (Nat.cast_ne_zero.mpr (by omega))) hx_dvd
+            _ = |x - 1| * (2 * i : ℕ) := by rw [abs_mul, Nat.abs_cast]
+            _ ≤ ((ℓ : ℤ) + 1) * (2 * i : ℕ) := by gcongr
+          exact_mod_cast h_int
+        have hℓ_gt : (1 : ℤ) < ℓ := by exact_mod_cast hℓ.one_lt
+        have h_odd_int : (4 : ℤ) ∣ (ℓ : ℤ) - 1 ∨ (4 : ℤ) ∣ -(ℓ : ℤ) - 1 := by
+          obtain ⟨k, hk⟩ := h_odd
+          rcases Nat.even_or_odd' k with ⟨r, rfl | rfl⟩
+          · exact .inl ⟨r, by omega⟩
+          · exact .inr ⟨-(r + 1), by omega⟩
+        rcases h_odd_int with h4 | h4
+        · exact h_bound (x := ℓ) (by omega) (by rw [abs_of_pos (by omega)]; omega)
+            (h_lte (2 * i) (by omega) ℓ h4 h_dvd)
+        · have h_dvd' : (2 : ℤ) ^ (s + 1) ∣ (-(ℓ : ℤ)) ^ (2 * i) - 1 := by
+            rwa [pow_mul, neg_sq, ← pow_mul]
+          exact h_bound (x := -(ℓ : ℤ)) (by omega) (by rw [abs_of_neg (by omega)]; omega)
+            (h_lte (2 * i) (by omega) (-(ℓ : ℤ)) h4 h_dvd')
       have h_small : (ℓ + 1) * (2 * i) ≤ (L + 1) * (2 * l₀ s) := Nat.mul_le_mul (by omega) (by omega)
       linarith only [h_order, h_small, hL]
 

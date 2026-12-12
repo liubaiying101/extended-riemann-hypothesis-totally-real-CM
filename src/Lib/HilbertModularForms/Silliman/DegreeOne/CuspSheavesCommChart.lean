@@ -8,6 +8,7 @@ import Mathlib.CategoryTheory.EffectiveEpi.Comp
 import Mathlib.CategoryTheory.ExtremalEpi
 import Mathlib.Tactic.Ext
 import Mathlib.Tactic.Lemma
+import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
@@ -315,7 +316,7 @@ lemma φ_loc_base_eq_pushforward_chart {pe w : ℕ} [NeZero pe] {B : RLocCycloto
     have h2 : (M_full B pe).presheaf.map (eqToHom (congrArg (q_bdry B pe ⁻¹ᵁ ·) hpre_bdry.symm)).op
         ((M_full B pe).presheaf.map (eqToHom hpre_q).op t_full) = t_full := by
       rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, eqToHom_trans]
-      erw [TopCat.Presheaf.map_apply_eq_self]
+      erw [Functor.map_apply_eq_self]
     exact (congrArg ((e_qM B pe).hom.val.app (.op ⊤)) h2).trans (e_qM_hom_app_top B pe f_sec)
   have hρ_app : (ρ_chart_inf B W).app (j_inf B pe ''ᵁ ⊤) (((ℰ₀ B W).restrictAppIso (j_inf B pe) ⊤).hom u₀) =
       (D.π .right).app _ (((ℰ₀ B W).restrictAppIso (j_inf B pe) ⊤).hom u₀) :=

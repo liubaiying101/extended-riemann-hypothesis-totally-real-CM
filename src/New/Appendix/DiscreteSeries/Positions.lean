@@ -8,6 +8,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position
+public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 public import New.Appendix.DiscreteSeries.SteepParameters
 public import Lib.General.LinearAlgebra.IntegralLattices
 
@@ -43,8 +44,13 @@ variable {n m X : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
 def formAdjoint (ε : n → ℤˣ) (η : m → ℤˣ) (A : Matrix n m ℂ) : Matrix m n ℂ :=
   signMatrix η * Aᴴ * signMatrix ε
 
+/-- For sign matrices, the matrix adjoint agrees with the adjoint for the two sign forms. -/
+lemma formAdjoint_signMatrix (ε : n → ℤˣ) (η : m → ℤˣ) (A : Matrix n m ℂ) :
+    Matrix.formAdjoint (signMatrix η) (signMatrix ε) A = formAdjoint ε η A := by
+  rw [Matrix.formAdjoint_def, inv_eq_left_inv (signMatrix_mul_self η), formAdjoint]
+
 /-- The columns `v₁, …, v_{j₀ - 1}` of `v = (v₁, …, v_{j₀})`, where `j₀ = d + 1`. -/
-def initCols {d : ℕ} (v : Matrix n (Fin (d + 1)) ℂ) : Matrix n (Fin d) ℂ :=
+def initCols {R : Type*} {d : ℕ} (v : Matrix n (Fin (d + 1)) R) : Matrix n (Fin d) R :=
   v.submatrix id Fin.castSucc
 
 /-- A position of `U(η)` in `U(ε)`, where the ranks differ by `2 j₀ - 1` and `j₀ = d + 1`. It
@@ -153,52 +159,50 @@ lemma formAdjoint_inclMatrix [Fintype X] [DecidableEq X] {τ : X → n} (hτ : �
 
 end Adjoint
 
-private lemma isUnit_det_signMatrix {p : Type} [Fintype p] [DecidableEq p] (κ : p → ℤˣ) :
-    IsUnit (signMatrix κ).det :=
-  (isUnit_iff_isUnit_det _).mp IsHermitianInvolution.isUnit
-
-private lemma formAdjoint_eq_matrix_formAdjoint {p q : Type} [Fintype p] [DecidableEq p]
-    [Fintype q] [DecidableEq q] (κ : p → ℤˣ) (τ : q → ℤˣ) (A : Matrix p q ℂ) :
-    formAdjoint κ τ A = Matrix.formAdjoint (signMatrix τ) (signMatrix κ) A := by
-  rw [formAdjoint, Matrix.formAdjoint_def, inv_eq_left_inv (signMatrix_mul_self τ)]
+private lemma signMatrix_det_isUnit {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ) :
+    IsUnit (signMatrix s).det :=
+  isUnit_det_of_left_inverse (signMatrix_mul_self s)
 
 namespace IsPosition
 
-private lemma toTauCeti (hP : IsPosition ε η d v i₀) :
-    TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
-  ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign, hP.isometry, hP.orthogonal⟩
+variable (hP : IsPosition ε η d v i₀)
+
+include hP
 
 /-- In a position, the adjoint `i₀†` of the isometry `i₀` satisfies `i₀† i₀ = 1`. -/
-lemma formAdjoint_mul_self (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * i₀ = 1 := by
-  rw [formAdjoint_eq_matrix_formAdjoint]
-  exact hP.toTauCeti.formAdjoint_mul_self (isUnit_det_signMatrix η)
+lemma formAdjoint_mul_self : formAdjoint ε η i₀ * i₀ = 1 := by
+  simpa [formAdjoint, Matrix.mul_assoc, signMatrix_mul_self] using
+    congrArg (signMatrix η * ·) hP.isometry
 
 /-- In a position, the adjoint `i₀†` of `i₀` kills the columns of `v`: `i₀† v = 0`. -/
-lemma formAdjoint_mul_vec (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * v = 0 := by
-  rw [formAdjoint_eq_matrix_formAdjoint]
-  exact hP.toTauCeti.formAdjoint_mul_eq_zero
+lemma formAdjoint_mul_vec : formAdjoint ε η i₀ * v = 0 := by
+  simpa [formAdjoint, Matrix.mul_assoc] using congrArg (signMatrix η * ·) hP.orthogonal
 
 /-- In a position, the columns of `v` are orthogonal to the image of `i₀` for the form `ε`:
 `vᴴ * signMatrix ε * i₀ = 0`. -/
-lemma vec_orthogonal (hP : IsPosition ε η d v i₀) : vᴴ * signMatrix ε * i₀ = 0 :=
-  hP.toTauCeti.conjTranspose_mul_mul_eq_zero IsHermitianInvolution.isHermitian
+lemma vec_orthogonal : vᴴ * signMatrix ε * i₀ = 0 :=
+  orthogonal_symm IsHermitianInvolution.isHermitian.eq hP.orthogonal
 
 /-- In a position, the first `d` columns `initCols v` of `v` are orthogonal to the image of `i₀`
 for the form `ε`. -/
-lemma initCols_orthogonal (hP : IsPosition ε η d v i₀) : (initCols v)ᴴ * signMatrix ε * i₀ = 0 :=
+lemma initCols_orthogonal : (initCols v)ᴴ * signMatrix ε * i₀ = 0 :=
   show (vᴴ * signMatrix ε * i₀).submatrix Fin.castSucc id = 0 by simp [hP.vec_orthogonal]
+
+private lemma toUnitaryPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
+  ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
+    hP.isometry, hP.orthogonal⟩
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
 forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along the first `j₀ - 1` of
 these vectors, the columns of `initCols v`, and vanishes on the image of `i₀`. -/
-lemma exists_mul_eq_zero_and_mul_initCols_eq_one (hP : IsPosition ε η d v i₀) :
+lemma exists_mul_eq_zero_and_mul_initCols_eq_one :
     ∃ Z : Matrix (Fin d) n ℂ, Z * i₀ = 0 ∧ Z * initCols v = 1 :=
-  hP.toTauCeti.exists_mul_eq_zero_and_mul_submatrix_eq_one (isUnit_det_signMatrix η)
+  hP.toUnitaryPosition.exists_mul_eq_zero_and_mul_submatrix_eq_one (signMatrix_det_isUnit η)
 
 /-- The columns of `i₀` and the vectors `v₁, …, v_{j₀}` of a position are independent. -/
-lemma hasLeftInv (hP : IsPosition ε η d v i₀) : HasLeftInv (fromCols i₀ v) :=
-  hP.toTauCeti.exists_mul_fromCols_eq_one (isUnit_det_signMatrix η)
+lemma hasLeftInv : HasLeftInv (fromCols i₀ v) :=
+  hP.toUnitaryPosition.exists_mul_fromCols_eq_one (signMatrix_det_isUnit η)
 
 /-- Let `(v, i₀)` be a position of `U(η)` in `U(ε)` (`IsPosition`): the columns `v₁, …, v_{j₀}` of
 `v`, where `j₀ = d + 1`, are independent, their pairings for the form with signs `ε` vanish except
@@ -206,20 +210,51 @@ that of `v_{j₀}` with itself, which is `±1`, and `i₀` is an isometry into t
 complement. Let `A` be the span of `v₁, …, v_{j₀ - 1}`, the columns of `initCols v`. If the columns
 of `M` are orthogonal to `A`, then they are linear combinations, with coefficient matrix `T`, of
 the columns of `i₀` and of `v`. -/
-lemma exists_eq_of_orthogonal (hP : IsPosition ε η d v i₀) {p : Type} {M : Matrix n p ℂ}
+lemma exists_eq_of_orthogonal {p : Type} {M : Matrix n p ℂ}
     (hM : (initCols v)ᴴ * signMatrix ε * M = 0) :
-    ∃ T : Matrix (m ⊕ Fin (d + 1)) p ℂ, M = fromCols i₀ v * T :=
-  hP.toTauCeti.exists_eq_mul_of_orthogonal IsHermitianInvolution.isHermitian
-    (isUnit_det_signMatrix ε) (isUnit_det_signMatrix η) hM
+    ∃ T : Matrix (m ⊕ Fin (d + 1)) p ℂ, M = fromCols i₀ v * T := by
+  -- Tau Ceti shows that the span of the columns lies in the kernel of the pairing with `A`
+  -- and that their dimensions agree.
+  exact hP.toUnitaryPosition.exists_eq_mul_of_orthogonal IsHermitianInvolution.isHermitian
+    (signMatrix_det_isUnit ε) (signMatrix_det_isUnit η) hM
+
+/-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
+`j₀ = d + 1`, are independent with vanishing pairings for the form with signs `ε`, except that of
+`v_{j₀}` with itself, and `i₀` is an isometry into their orthogonal complement. Let `i₀†` be its
+adjoint for the two forms, and let `μ` be self-adjoint and send each `v_j`, for `j < j₀`, to
+`v_{t j}`, where `t` is any map of indices. Let `Y` and its adjoint `Y†` map the span of all the
+`v_j` into the span `A` of the first `j₀ - 1` of them, with the matrices `N` and `N'`, and let
+`Y` act by `Y'` on the image of `i₀` modulo `A` (`InducesOn`). Then
+`tr μ Y = tr (i₀† μ i₀) Y' + ∑ N j (t j) + conj (∑ N' j (t j))`. The terms come from a split of
+`μ` into a self-adjoint rest that vanishes on `A`, its part `μ₁` on `A`, and the adjoint of
+`μ₁`. -/
+lemma trace_mul_eq_trace_add_sum_of_inducesOn {μ Y : Matrix n n ℂ}
+    {Y' : Matrix m m ℂ} {t : Fin d → Fin (d + 1)} {N N' : Matrix (Fin d) (Fin (d + 1)) ℂ}
+    (hμ : formAdjoint ε ε μ = μ) (ht : μ * initCols v = v.submatrix id t)
+    (hY' : InducesOn d v i₀ Y Y') (hN : Y * v = initCols v * N)
+    (hN' : formAdjoint ε ε Y * v = initCols v * N') :
+    (μ * Y).trace = (formAdjoint ε η i₀ * μ * i₀ * Y').trace + ∑ a : Fin d, N a (t a) +
+      conj (∑ a : Fin d, N' a (t a)) := by
+  have h := hP.toUnitaryPosition.trace_mul_eq_trace_add_sum
+    IsHermitianInvolution.isHermitian (signMatrix_det_isUnit ε) (signMatrix_det_isUnit η)
+    (by simpa only [formAdjoint_signMatrix] using hμ) ht (TauCeti.inducesModFlag_iff.mpr hY') hN
+    (by simpa only [formAdjoint_signMatrix, initCols] using hN')
+  simpa only [formAdjoint_signMatrix, starRingEnd_apply] using h
 
 /-- Let `(v, i₀)` be a position (`IsPosition`); only the independence of the columns
 `v₁, …, v_{j₀}` of `v`, where `j₀ = d + 1`, matters here. Let `Y` lower their flag
 (`LowersFlag`): it sends `v₁` to `0` and each `v_{j + 1}` into the span of `v₁, …, v_j`. Then the
 sum `σ` of the coefficients of `v_j` in `Y v_{j + 1}` is determined by `Y`. -/
-lemma lowersFlag_unique (hP : IsPosition ε η d v i₀) {Y : Matrix n n ℂ} {σ σ' : ℂ}
-    (hσ : LowersFlag d v Y σ) (hσ' : LowersFlag d v Y σ') : σ = σ' :=
-  TauCeti.LowersFlag.sum_eq_of_linearIndependent hP.independent
-    (TauCeti.lowersFlag_iff.mpr hσ) (TauCeti.lowersFlag_iff.mpr hσ')
+lemma lowersFlag_unique {Y : Matrix n n ℂ} {σ σ' : ℂ}
+    (hσ : LowersFlag d v Y σ) (hσ' : LowersFlag d v Y σ') : σ = σ' := by
+  obtain ⟨N, -, hN, rfl⟩ := hσ
+  obtain ⟨N', -, hN', rfl⟩ := hσ'
+  obtain ⟨Z, -, hZ⟩ := hP.exists_mul_eq_zero_and_mul_initCols_eq_one
+  have h_eq : N = N' :=
+    calc N = Z * (initCols v * N) := by rw [← Matrix.mul_assoc, hZ, Matrix.one_mul]
+      _ = Z * (initCols v * N') := by rw [← hN, hN']
+      _ = N' := by rw [← Matrix.mul_assoc, hZ, Matrix.one_mul]
+  rw [h_eq]
 
 end IsPosition
 
@@ -238,7 +273,7 @@ lemma LowersFlag.mul {g₁ g₂ : Matrix n n ℂ} {σ₁ σ₂ : ℂ} (h₁ : Lo
       (N₁.submatrix id Fin.castSucc * N₂) a b = 0 := by
     rw [Matrix.mul_apply]
     refine sum_eq_zero fun (t : Fin d) _ ↦ mul_eq_zero.2 ?_
-    exact (le_or_gt t.val a.val).imp (hN₁_tri a t.castSucc) fun hat ↦ hN₂_tri t b (by omega)
+    exact (le_or_gt t.val a.val).imp (hN₁_tri a t.castSucc) fun _ ↦ hN₂_tri t b (by omega)
   have hN₁_init : Y₁ * initCols v = initCols v * N₁.submatrix id Fin.castSucc :=
     congrArg (·.submatrix id Fin.castSucc) hN₁
   refine ⟨N₁ + N₂ + N₁.submatrix id Fin.castSucc * N₂, fun a b hba ↦ ?_, ?_, ?_⟩
@@ -252,22 +287,24 @@ lemma LowersFlag.mul {g₁ g₂ : Matrix n n ℂ} {σ₁ σ₂ : ℂ} (h₁ : Lo
 
 variable {l : HCParam ε} {k : HCParam η} {L L' : ℕ} {e : X ⊕ Fin L ≃ n} {e' : X ⊕ Fin L' ≃ m}
 
-private lemma IsStationary.toTauCeti (hP : IsStationary l k e e' d v i₀) :
-    TauCeti.IsStationaryPosition (signMatrix ε) (signMatrix η) (intDiagonal l.lowestKType)
-      (intDiagonal k.lowestKType) (e ∘ Sum.inl) (e' ∘ Sum.inl) d v i₀ where
-  toIsUnitaryPosition := hP.toIsPosition.toTauCeti
+/-- View a stationary position for the two sign forms as a Tau Ceti stationary position. -/
+private lemma IsStationary.toStationaryPosition (hP : IsStationary l k e e' d v i₀) :
+    TauCeti.IsStationaryPosition (signMatrix ε) (signMatrix η)
+      (intDiagonal l.lowestKType) (intDiagonal k.lowestKType)
+      (fun x ↦ e (Sum.inl x)) (fun x ↦ e' (Sum.inl x)) d v i₀ where
+  toIsUnitaryPosition := hP.toIsPosition.toUnitaryPosition
   mul_submatrix_castSucc := hP.shift
   formAdjoint_mul_mul := by
-    rw [← formAdjoint_eq_matrix_formAdjoint]
-    exact hP.adjoint_weight_mul_eq
-  col_eq_single x := funext fun i ↦ by
-    simpa [Matrix.col_apply, Pi.single_apply, Function.comp_apply] using hP.apply_inl i x
+    simpa only [formAdjoint_signMatrix] using hP.adjoint_weight_mul_eq
+  col_eq_single x := by
+    ext i
+    simp [Matrix.col_apply, hP.apply_inl, Pi.single_apply]
 
 /-- In a stationary position `(v, i₀)` for the parameters `l` and `k` let `μ` be the weight of the
 lowest `K`-type of `l`, as a diagonal matrix. Then `μ ^ a v₁ = v_{a + 1}` for `a < j₀ = d + 1`. -/
 lemma IsStationary.pow_mulVec_col_zero (hP : IsStationary l k e e' d v i₀) (a : Fin (d + 1)) :
     intDiagonal l.lowestKType ^ a.val *ᵥ v.col 0 = v.col a :=
-  hP.toTauCeti.pow_mulVec_col_zero a
+  hP.toStationaryPosition.pow_mulVec_col_zero a
 
 /-- Let `μ`, `μ'` be the weights of the lowest `K`-types of the parameters `l` of `U(ε)` and `k` of
 `U(η)`, as diagonal matrices. Let `(v, i₀)` be a stationary position (`IsStationary`): a position in
@@ -278,10 +315,11 @@ lemma IsStationary.gram_pow_mulVec (hP : IsStationary l k e e' d v i₀) {a b : 
     (hab : a + b ≤ 2 * d) :
     star (intDiagonal l.lowestKType ^ a *ᵥ v.col 0) ⬝ᵥ
         signMatrix ε *ᵥ intDiagonal l.lowestKType ^ b *ᵥ v.col 0 =
-      if a + b = 2 * d then (vᴴ * signMatrix ε * v) (Fin.last d) (Fin.last d) else 0 :=
-  hP.toTauCeti.star_dotProduct_pow_mulVec (isUnit_det_signMatrix ε)
-    ((formAdjoint_eq_matrix_formAdjoint ε ε _).symm.trans (formAdjoint_intDiagonal l.lowestKType))
-    hab
+      if a + b = 2 * d then (vᴴ * signMatrix ε * v) (Fin.last d) (Fin.last d) else 0 := by
+  have h_weight : Matrix.formAdjoint (signMatrix ε) (signMatrix ε)
+      (intDiagonal l.lowestKType) = intDiagonal l.lowestKType := by
+    simpa only [formAdjoint_signMatrix] using formAdjoint_intDiagonal (ε := ε) l.lowestKType
+  exact hP.toStationaryPosition.star_dotProduct_pow_mulVec (signMatrix_det_isUnit ε) h_weight hab
 
 /-- Let `(v, i₀)` be a position of `U(η)` in `U(ε)` (`IsPosition`): the columns `v₁, …, v_{j₀}` of
 `v`, where `j₀ = d + 1`, are independent with vanishing pairings for the form with signs `ε`,
@@ -291,10 +329,19 @@ into the span of the earlier ones), and let `Y` act by `Y'` on the image of `i�
 `v₁, …, v_{j₀ - 1}` (`InducesOn`). Then `tr Y = tr Y'`. -/
 lemma IsPosition.trace_eq (hP : IsPosition ε η d v i₀) {Y : Matrix n n ℂ} {Y' : Matrix m m ℂ}
     {σ σ' : ℂ} (hY : LowersFlag d v Y σ) (hY' : InducesOn d v i₀ Y Y')
-    (hYadj : LowersFlag d v (formAdjoint ε ε Y) σ') : Y.trace = Y'.trace :=
-  hP.toTauCeti.trace_eq IsHermitianInvolution.isHermitian (isUnit_det_signMatrix ε)
-    (isUnit_det_signMatrix η) (TauCeti.lowersFlag_iff.mpr hY) (TauCeti.inducesModFlag_iff.mpr hY')
-    (TauCeti.lowersFlag_iff.mpr ((formAdjoint_eq_matrix_formAdjoint ε ε Y) ▸ hYadj))
+    (hYadj : LowersFlag d v (formAdjoint ε ε Y) σ') : Y.trace = Y'.trace := by
+  obtain ⟨N, hN_tri, hN, -⟩ := hY
+  obtain ⟨N', hN'_tri, hN', -⟩ := hYadj
+  -- Split the identity, which keeps each `v_j`: the three terms are the traces of `Y` on `A^⊥ / A`,
+  -- on `A = A_{≤ j₀ - 1}` and on `ℂ^n / A^⊥`. The last two vanish, as `Y`, `Y†` lower the flag.
+  have h_split : ((1 : Matrix n n ℂ) * Y).trace =
+      (formAdjoint ε η i₀ * (1 : Matrix n n ℂ) * i₀ * Y').trace +
+        ∑ a : Fin d, N a a.castSucc + conj (∑ a : Fin d, N' a a.castSucc) :=
+    hP.trace_mul_eq_trace_add_sum_of_inducesOn formAdjoint_one (Matrix.one_mul (initCols v)) hY' hN
+      hN'
+  have hN_diag (a : Fin d) : N a a.castSucc = 0 := hN_tri a a.castSucc le_rfl
+  have hN'_diag (a : Fin d) : N' a a.castSucc = 0 := hN'_tri a a.castSucc le_rfl
+  simpa [hP.formAdjoint_mul_self, hN_diag, hN'_diag] using h_split
 
 /-- Let `μ`, `μ'` be the weights of the lowest `K`-types of the parameters `l` of `U(ε)` and `k` of
 `U(η)`, as diagonal matrices. Let `(v, i₀)` be a stationary position (`IsStationary`): a position in
@@ -304,12 +351,17 @@ diagonal, and let `Y` act by `Y'` on the image of `i₀` modulo the span of `v�
 (`InducesOn`). Then the phase `l.phase k (Y, Y') = tr μ Y - tr μ' Y'` equals `σ + conj σ'`. -/
 lemma IsStationary.phase_eq (hP : IsStationary l k e e' d v i₀) {Y : Matrix n n ℂ}
     {Y' : Matrix m m ℂ} {σ σ' : ℂ} (hY : LowersFlag d v Y σ) (hY' : InducesOn d v i₀ Y Y')
-    (hYadj : LowersFlag d v (formAdjoint ε ε Y) σ') : l.phase k (Y, Y') = σ + conj σ' :=
-  hP.toTauCeti.trace_mul_sub_trace_mul_eq IsHermitianInvolution.isHermitian
-    (isUnit_det_signMatrix ε) (isUnit_det_signMatrix η)
-    ((formAdjoint_eq_matrix_formAdjoint ε ε _).symm.trans (formAdjoint_intDiagonal l.lowestKType))
-    (TauCeti.lowersFlag_iff.mpr hY) (TauCeti.inducesModFlag_iff.mpr hY')
-    (TauCeti.lowersFlag_iff.mpr ((formAdjoint_eq_matrix_formAdjoint ε ε Y) ▸ hYadj))
+    (hYadj : LowersFlag d v (formAdjoint ε ε Y) σ') : l.phase k (Y, Y') = σ + conj σ' := by
+  obtain ⟨N, -, hN, hσ⟩ := hY
+  obtain ⟨N', -, hN', hσ'⟩ := hYadj
+  -- The weight moves `v_j` to `v_{j + 1}`.
+  have h_split : (intDiagonal l.lowestKType * Y).trace =
+      (formAdjoint ε η i₀ * intDiagonal l.lowestKType * i₀ * Y').trace +
+        ∑ a : Fin d, N a a.succ + conj (∑ a : Fin d, N' a a.succ) :=
+    hP.trace_mul_eq_trace_add_sum_of_inducesOn (formAdjoint_intDiagonal l.lowestKType) hP.shift hY'
+      hN hN'
+  rw [HCParam.phase, h_split, hP.adjoint_weight_mul_eq, hσ, hσ']
+  ring
 
 end New.DiscreteSeries
 

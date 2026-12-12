@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 public import Lib.DiscreteSeries.Haar.CayleyChart
 public import Lib.Adelic.QuotientMeasure.Basic
@@ -84,6 +85,7 @@ noncomputable def toBesselH (𝔰 : Shape) (N : A) : U (1 : Matrix 𝔰.κ 𝔰.
         splitGram, fromBlocks_multiply,
       fromBlocks_mul_fromRows, fromCols_mul_fromBlocks])
 
+/-- The image of a unitary matrix `u` on `X₀` under `toBesselH 𝔰 N` lies in `besselH`. -/
 @[simp]
 lemma toBesselH_mem (u : U (1 : Matrix 𝔰.κ 𝔰.κ A)) : toBesselH 𝔰 N u ∈ besselH := by
   -- In the columns not indexed by κ the block matrix agrees with the identity.
@@ -151,7 +153,7 @@ a product `u * New.toBesselH 𝔰 N g`, with `u` in `besselU` and `g` a unitary 
 lemma exists_besselU_mul_toBesselH [TraceOne A] [hJ : IsHermitianUnit (𝔰.middleGram N).splitGram]
     {s : (𝔰.middleGram N).G} (hs : s ∈ besselS) :
     ∃ u ∈ besselU, ∃ g : U (1 : Matrix 𝔰.κ 𝔰.κ A), s = u * toBesselH 𝔰 N g := by
-  obtain ⟨u, hu, h, hh, rfl⟩ := mem_besselS.1 hs
+  obtain ⟨u, hu, _, hh, rfl⟩ := mem_besselS.1 hs
   obtain ⟨g, rfl⟩ := exists_eq_toBesselH hh (isUnit_of_isUnit_splitGram_middleGram hJ.isUnit)
   exact ⟨u, hu, g, rfl⟩
 
@@ -195,6 +197,28 @@ lemma exists_mem_besselU_frameMatrix_eq_one_add_row {A : Type} [CommRing A] [Sta
   congr! with c
   simpa [h_incl] using h_row c
 
+/-- The matrix `M` with its rows of index below `k` replaced by those of the identity matrix. -/
+private abbrev truncatedRows {A : Type} [CommRing A] {r : ℕ}
+    (M : Matrix (Fin (r + 1)) (Fin (r + 1)) A) (k : ℕ) :
+    Matrix (Fin (r + 1)) (Fin (r + 1)) A :=
+  of fun i c ↦ if k ≤ (i : ℕ) then M i c else (1 : Matrix _ _ A) i c
+
+/-- For an upper unitriangular matrix `M` of size `r + 1`, `truncatedRows M a` equals
+`truncatedRows M (a + 1)` multiplied on the right by the rank-one row update
+`1 + vecMulVec (Pi.single a.castSucc 1) (M a.castSucc - Pi.single a.castSucc 1)`. -/
+private lemma truncatedRows_eq_mul_one_add_row {A : Type} [CommRing A] {r : ℕ}
+    {M : Matrix (Fin (r + 1)) (Fin (r + 1)) A}
+    (hM_unitri : ∀ a b : Fin (r + 1), b ≤ a →
+      M a b = (1 : Matrix (Fin (r + 1)) (Fin (r + 1)) A) a b) (a : Fin r) :
+    truncatedRows M a = truncatedRows M (a + 1) *
+      (1 + vecMulVec (Pi.single a.castSucc 1) (M a.castSucc - Pi.single a.castSucc 1)) := by
+  have h_col : (truncatedRows M (a + 1)).col a.castSucc = Pi.single a.castSucc 1 := by
+    funext i
+    grind [col_apply, of_apply, Matrix.one_apply, Fin.le_def, Fin.val_castSucc]
+  rw [Matrix.mul_add, Matrix.mul_one, mul_vecMulVec, mulVec_single_one, h_col]
+  ext i c
+  grind [Matrix.add_apply, of_apply, vecMulVec_apply, Matrix.one_apply, Pi.sub_apply]
+
 /-- Let `A` be a commutative ring with involution and a chosen `τ` with `τ + τ̄ = 1`. Assume the
 form `(𝔰.middleGram N).splitGram` is hermitian and invertible. It consists of ϱ hyperbolic planes,
 the identity form on X₀ = A^κ and a line of norm −N. Then every upper unitriangular matrix `M` of
@@ -209,24 +233,14 @@ lemma exists_mem_besselU_frameMatrix_eq {A : Type} [CommRing A] [StarRing A] [Tr
     (hM_unitri : ∀ a b : Fin (𝔰.ϱ + 1), b ≤ a →
       M a b = (1 : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) A) a b) :
     ∃ u ∈ (𝔰.middleGram N).besselU, frameMatrix u = M := by
-  -- Let `truncated k` be `M` with its rows of index below `k` replaced by those of `1`. Going from
-  -- `k + 1` down to `k` multiplies on the right by a matrix that differs from `1` in row `k` only.
-  let truncated (k : ℕ) : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) A :=
-    of fun i c ↦ if k ≤ (i : ℕ) then M i c else (1 : Matrix _ _ A) i c
-  have h_split (a : Fin 𝔰.ϱ) : truncated a = truncated (a + 1) *
-      (1 + vecMulVec (Pi.single a.castSucc 1) (M a.castSucc - Pi.single a.castSucc 1)) := by
-    have h_col : (truncated (a + 1)).col a.castSucc = Pi.single a.castSucc 1 := by
-      funext i
-      grind [col_apply, of_apply, Matrix.one_apply, Fin.le_def, Fin.val_castSucc]
-    rw [Matrix.mul_add, Matrix.mul_one, mul_vecMulVec, mulVec_single_one, h_col]
-    ext i c
-    grind [Matrix.add_apply, of_apply, vecMulVec_apply, Matrix.one_apply, Pi.sub_apply]
+  -- Going from `k + 1` down to `k` multiplies `truncatedRows M (k + 1)` on the right by a matrix
+  -- that differs from `1` in row `k` only.
   have h_all (k : ℕ) (hk : k ≤ 𝔰.ϱ) :
-      ∃ u ∈ (𝔰.middleGram N).besselU, frameMatrix u = truncated k := by
+      ∃ u ∈ (𝔰.middleGram N).besselU, frameMatrix u = truncatedRows M k := by
     induction hk using Nat.decreasingInduction with
     | self =>
-      -- The last row of `M` is that of `1`, so `truncated ϱ = 1`.
-      have h_top : truncated 𝔰.ϱ = 1 := by
+      -- The last row of `M` is that of `1`, so `truncatedRows M ϱ = 1`.
+      have h_top : truncatedRows M 𝔰.ϱ = 1 := by
         ext i c
         grind [of_apply, Fin.le_def]
       exact ⟨1, one_mem _, by
@@ -237,8 +251,9 @@ lemma exists_mem_besselU_frameMatrix_eq {A : Type} [CommRing A] [StarRing A] [Tr
       obtain ⟨x, hx, hx_frame⟩ := exists_mem_besselU_frameMatrix_eq_one_add_row (N := N) a
         (M a.castSucc - Pi.single a.castSucc 1) fun c hc ↦ by
           simp [hM_unitri _ c hc, Matrix.one_apply, Pi.single_apply, eq_comm]
-      exact ⟨u * x, mul_mem hu hx, by rw [frameMatrix_mul hx, hu_frame, hx_frame, ← h_split a]⟩
-  simpa [truncated, ← Matrix.ext_iff] using h_all 0 (Nat.zero_le _)
+      exact ⟨u * x, mul_mem hu hx, by
+        rw [frameMatrix_mul hx, hu_frame, hx_frame, ← truncatedRows_eq_mul_one_add_row hM_unitri a]⟩
+  simpa [truncatedRows, ← Matrix.ext_iff] using h_all 0 (Nat.zero_le _)
 
 end New
 
@@ -366,6 +381,7 @@ family x. -/
 def unitriangularMatrix (x : UpperEntries j) : Matrix (Fin j) (Fin j) ℂ :=
   of fun a b : Fin j ↦ if h : a < b then x ⟨(a, b), h⟩ else if a = b then 1 else 0
 
+/-- Forming an upper unitriangular matrix from its strict upper entries is continuous. -/
 @[fun_prop]
 lemma continuous_unitriangularMatrix :
     Continuous (unitriangularMatrix : UpperEntries j → Matrix (Fin j) (Fin j) ℂ) := by
@@ -373,13 +389,13 @@ lemma continuous_unitriangularMatrix :
   continuity
 
 /-- The Gram matrix `New.Shape.J₁` is a hermitian involution. -/
-instance isHermitianInvolution_J₁ : IsHermitianInvolution 𝔰.J₁ where
-  isHermitian := by
-    ext (a | (k | ⟨⟩) | a) (b | (l | ⟨⟩) | b) <;>
-      simp [splitGram, middleGram, Matrix.one_apply, eq_comm]
-  mul_self := by
-    ext (a | (k | ⟨⟩) | a) (b | (l | ⟨⟩) | b) <;>
-      simp [splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, Fintype.sum_sum_type]
+instance isHermitianInvolution_J₁ : IsHermitianInvolution 𝔰.J₁ := by
+  have h_middle : 𝔰.middleGram (1 : ℂ) = fromBlocks 1 0 0 (-1 : Matrix Unit Unit ℂ) := rfl
+  constructor
+  · rw [Matrix.IsHermitian, Shape.J₁, Shape.Form.splitGram, Floors.conjTranspose_hyperbolicGram]
+    simp [h_middle, fromBlocks_conjTranspose]
+  · apply splitGram_mul_splitGram_eq_one
+    simp [h_middle, fromBlocks_multiply]
 
 /-- The Gram matrix `New.Shape.J₁` is hermitian and invertible. -/
 instance : Floors.IsHermitianUnit 𝔰.J₁ where
@@ -439,12 +455,9 @@ theorem inclMatrix_gram_mul_eq_self (h_inj : ∀ i j : m, e i = e j → i = j) :
   classical rw [← Matrix.mul_assoc, inclMatrix_gram_eq_one h_inj, Matrix.one_mul]
 
 /-- The inclusion matrix of an injective map of indices has operator norm at most one. -/
-theorem norm_inclMatrix_le_one {m n : Type} [Fintype m] [DecidableEq m] [Fintype n]
-    [DecidableEq n] {e : n → m} (h_inj : e.Injective) : ‖inclMatrix ℂ e‖ ≤ 1 := by
-  -- `‖inclMatrix ℂ e‖ ^ 2` is the norm of `(inclMatrix ℂ e)ᴴ * inclMatrix ℂ e = 1`.
-  refine le_of_sq_le_sq ?_ zero_le_one
-  simp [sq, ← l2_opNorm_conjTranspose_mul_self, inclMatrix_gram_eq_one h_inj,
-    IsStarProjection.norm_le]
+theorem norm_inclMatrix_le_one [DecidableEq m] {e : n → m} (h_inj : e.Injective) :
+    ‖inclMatrix ℂ e‖ ≤ 1 :=
+  (l2_opNorm_submatrix_le (1 : Matrix m m ℂ) Function.injective_id h_inj).trans l2_opNorm_one_le
 
 /-- The Gram matrix in terms of basis columns: `e_a` pairs with `e*_a`, the `x_i` are orthonormal
 and `z` has square `-1`. -/
@@ -549,10 +562,14 @@ lemma mul_embedH_mem_besselFixer {u : 𝔰.G₁} (hu : u ∈ besselU0)
     (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) : u * embedH h ∈ besselFixer :=
   mul_mem (mem_besselFixer_of_mem_besselU0 hu) (mem_besselFixer_of_mem_besselH (toBesselH_mem h))
 
+section LiftUnitriangular
+
+variable (x : UpperEntries 𝔰.n)
+
 /-- The block of `liftUnitriangular x` on the rows and columns of the frame (e_0, …, e_{ϱ-1}, z) is
 `unitriangularMatrix x`, the upper unitriangular matrix with entries x above the diagonal. -/
 @[simp]
-theorem frameMatrix_liftUnitriangular (x : UpperEntries 𝔰.n) :
+theorem frameMatrix_liftUnitriangular :
     frameMatrix (liftUnitriangular x) = unitriangularMatrix x := by
   -- No index comes after the last one, so the last row has no entry right of the diagonal.
   have h_last (i : Fin 𝔰.ϱ) : ¬ last 𝔰.ϱ < i.castSucc := (le_last _).not_gt
@@ -562,7 +579,7 @@ theorem frameMatrix_liftUnitriangular (x : UpperEntries 𝔰.n) :
 /-- For a family x of entries above the diagonal of a matrix of size `𝔰.n` = ϱ+1, the isometry
 `liftUnitriangular x`, which acts on the frame by the unitriangular matrix with entries x, lies in
 𝖴 = `besselU`: it is block upper unitriangular for the levels `New.BesselIndex.level`. -/
-theorem liftUnitriangular_mem_besselU (x : UpperEntries 𝔰.n) : liftUnitriangular x ∈ besselU := by
+theorem liftUnitriangular_mem_besselU : liftUnitriangular x ∈ besselU := by
   -- The entries are explicit, except in the rows at the e*_a, where the adjugate matters;
   -- `partialUnitriangularGroup_apply_eStar` gives these rows for an element of
   -- `partialUnitriangularGroup ϱ`, the group with the conditions of `besselU` in the columns e_b
@@ -576,7 +593,7 @@ theorem liftUnitriangular_mem_besselU (x : UpperEntries 𝔰.n) : liftUnitriangu
   refine mem_besselU.2 fun i j h_level ↦ ?_
   rcases i with a | k | a
   case inr.inr =>
-    refine partialUnitriangularGroup_apply_eStar h_mem (isLt a) j fun b hb ↦ ?_
+    refine partialUnitriangularGroup_apply_eStar h_mem (isLt a) j fun b _ ↦ ?_
     rintro rfl
     simp [BesselIndex.level] at h_level
     lia
@@ -592,6 +609,8 @@ theorem liftUnitriangular_mem_besselU (x : UpperEntries 𝔰.n) : liftUnitriangu
     simp [BesselIndex.level] at h_level -- the position is above the block diagonal
     lia
 
+end LiftUnitriangular
+
 /-- For `q = (b, s)` in `UnipotentParams`, with `b` a complex `ϱ × k` matrix and `s` a real `ϱ × ϱ`
 matrix, and `u = unipotentOf q` the element of 𝖴⁰ with parameters `q`, the tuple `u (e* + e a)` is
 `e* + e (skewOfReal s + a - b bᴴ / 2) - x bᴴ`, where `e`, `x`, `e*` are the matrices
@@ -605,21 +624,16 @@ theorem unipotentOf_mul_dualCols_add (q : 𝔰.UnipotentParams) (a : Matrix (Fin
     Matrix.mul_assoc, inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero]
   abel
 
-/-- Let s be in `G₁`, let h be the form `J₁`, and let the ϱ columns B_b of B span an isotropic space
-and be dual to the frame (`frameCols`) moved by s: h(s e_a, B_b) = δ_ab and h(s z, B_b) = 0, which
-are the entries of `inclMatrix ℂ castSucc`. Then B = s u (e*_0, …, e*_{ϱ-1}) for some
-u = `New.RealPlace.unipotentOf` q in the frame-fixing unipotent group 𝖴⁰. -/
-theorem exists_mul_unipotentOf_dualCols_eq {s : 𝔰.G₁} {B : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ}
-    (h_dual : (s.val.val * 𝔰.frameCols)ᴴ * 𝔰.J₁ * B = inclMatrix ℂ castSucc)
-    (h_isotropic : Bᴴ * 𝔰.J₁ * B = 0) :
-    ∃ q : 𝔰.UnipotentParams, (s * unipotentOf q).val.val * 𝔰.dualCols = B := by
-  -- Translate by `s⁻¹`; the coordinates `q` are read off the rows of `C` at the `x_i` and the
-  -- skew-hermitian part of the rows at the `e_a`.
-  obtain ⟨C, rfl⟩ : ∃ C, B = s.val.val * C := ⟨s⁻¹.val.val * B, by simp⟩
-  rw [U.gram_invariant] at h_dual h_isotropic
-  let q : 𝔰.UnipotentParams := (-Cᴴ * 𝔰.definiteCols, skewCoords (skewAdjointPart ℝ C.toRows₁))
-  suffices h_cols : (unipotentOf q).val.val * 𝔰.dualCols = C from
-    ⟨q, by simp [-val_unipotentOf_coe, Matrix.mul_assoc, h_cols]⟩
+/-- If the columns of `C` span an isotropic subspace for `𝔰.J₁` and are dual to `𝔰.frameCols`, then
+the `e*_a` rows of `C` form the identity matrix, the `z` row vanishes, and the hermitian part of the
+`e_a` rows is determined by the `x_k` rows. -/
+private theorem entries_of_frameCols_dual_and_isotropic {C : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ}
+    (h_dual : 𝔰.frameColsᴴ * 𝔰.J₁ * C = inclMatrix ℂ castSucc)
+    (h_isotropic : Cᴴ * 𝔰.J₁ * C = 0) :
+    (∀ a b : Fin 𝔰.ϱ, C (eStar a) b = if a = b then 1 else 0) ∧
+      (∀ b : Fin 𝔰.ϱ, C 𝔰.z b = 0) ∧
+      (∀ a b : Fin 𝔰.ϱ, 2⁻¹ * (C (Sum.inl a) b - star (C (Sum.inl b) a)) -
+        2⁻¹ * ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = C (Sum.inl a) b) := by
   -- Duality fixes the rows of `C` at `e*_a` and `z`.
   have h_dual_eStar (a b : Fin 𝔰.ϱ) : C (eStar a) b = if a = b then 1 else 0 := by
     simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
@@ -628,16 +642,33 @@ theorem exists_mul_unipotentOf_dualCols_eq {s : 𝔰.G₁} {B : Matrix 𝔰.Bess
     simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
       Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply, Fin.ne_of_gt (Fin.castSucc_lt_last b)]
       using congr_fun₂ h_dual (Fin.last 𝔰.ϱ) b
-  -- Isotropy then says that the hermitian part of the rows at `e_a` is `-q.1 * q.1ᴴ / 2`.
+  -- Isotropy then says that the hermitian part of the rows at `e_a` is determined by the `x_k`
+  -- rows.
   have h_block (a b : Fin 𝔰.ϱ) : star (C (Sum.inl b) a) + C (Sum.inl a) b +
       ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = 0 := by
     have h := congr_fun₂ h_isotropic a b
     simp [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.mul_apply, Matrix.one_apply,
       h_dual_eStar, h_dual_z] at h ⊢
     linear_combination h
-  have h_top (a b : Fin 𝔰.ϱ) : 2⁻¹ * (C (Sum.inl a) b - star (C (Sum.inl b) a)) -
-      2⁻¹ * ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = C (Sum.inl a) b := by
-    linear_combination (-2⁻¹ : ℂ) * h_block a b
+  refine ⟨h_dual_eStar, h_dual_z, fun a b ↦ ?_⟩
+  linear_combination (-2⁻¹ : ℂ) * h_block a b
+
+/-- Let h be the form `J₁`, and let the `ϱ` columns `C_b` of `C` span an isotropic space and be dual
+to the frame (`frameCols`): h(e_a, C_b) = δ_ab and h(z, C_b) = 0. Then C = u (e*_0, …, e*_{ϱ-1})
+for some u = `New.RealPlace.unipotentOf` q: the first coordinate of q is read off the rows of `C`
+at the `x_i`, and the second off the skew-hermitian part of the rows at the `e_a`. -/
+private theorem exists_unipotentOf_mul_dualCols_eq {C : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ}
+    (h_dual : 𝔰.frameColsᴴ * 𝔰.J₁ * C = inclMatrix ℂ castSucc)
+    (h_isotropic : Cᴴ * 𝔰.J₁ * C = 0) :
+    ∃ q : 𝔰.UnipotentParams, (unipotentOf q).val.val * 𝔰.dualCols = C := by
+  let q : 𝔰.UnipotentParams := (-Cᴴ * 𝔰.definiteCols, skewCoords (skewAdjointPart ℝ C.toRows₁))
+  refine ⟨q, ?_⟩
+  obtain ⟨h_dual_eStar, h_dual_z, h_top⟩ :
+      (∀ a b : Fin 𝔰.ϱ, C (eStar a) b = if a = b then 1 else 0) ∧
+      (∀ b : Fin 𝔰.ϱ, C 𝔰.z b = 0) ∧
+      (∀ a b : Fin 𝔰.ϱ, 2⁻¹ * (C (Sum.inl a) b - star (C (Sum.inl b) a)) -
+        2⁻¹ * ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = C (Sum.inl a) b) :=
+    entries_of_frameCols_dual_and_isotropic h_dual h_isotropic
   -- Simplify `(unipotentOf q).val.val * 𝔰.dualCols` using column orthogonality, then match entries.
   have h_skew : skewOfReal q.2 = (skewAdjointPart ℝ C.toRows₁ : Matrix _ _ ℂ) :=
     skewOfReal_skewCoords (by
@@ -658,6 +689,20 @@ theorem exists_mul_unipotentOf_dualCols_eq {s : 𝔰.G₁} {B : Matrix 𝔰.Bess
   · simp [inclMatrix, Matrix.mul_apply, h_dual_z]
   · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply, h_dual_eStar]
 
+/-- Let s be in `G₁`, let h be the form `J₁`, and let the ϱ columns B_b of B span an isotropic space
+and be dual to the frame (`frameCols`) moved by s: h(s e_a, B_b) = δ_ab and h(s z, B_b) = 0, which
+are the entries of `inclMatrix ℂ castSucc`. Then B = s u (e*_0, …, e*_{ϱ-1}) for some
+u = `New.RealPlace.unipotentOf` q in the frame-fixing unipotent group 𝖴⁰. -/
+theorem exists_mul_unipotentOf_dualCols_eq {s : 𝔰.G₁} {B : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ}
+    (h_dual : (s.val.val * 𝔰.frameCols)ᴴ * 𝔰.J₁ * B = inclMatrix ℂ castSucc)
+    (h_isotropic : Bᴴ * 𝔰.J₁ * B = 0) :
+    ∃ q : 𝔰.UnipotentParams, (s * unipotentOf q).val.val * 𝔰.dualCols = B := by
+  -- Translate by `s⁻¹`: the columns of `C = s⁻¹ B` are isotropic and dual to the frame itself.
+  obtain ⟨C, rfl⟩ : ∃ C, B = s.val.val * C := ⟨s⁻¹.val.val * B, by simp⟩
+  rw [U.gram_invariant] at h_dual h_isotropic
+  obtain ⟨q, h_cols⟩ := exists_unipotentOf_mul_dualCols_eq h_dual h_isotropic
+  exact ⟨q, by simp [-val_unipotentOf_coe, Matrix.mul_assoc, h_cols]⟩
+
 /-- If `s` in `G₁` fixes the frame e_0, …, e_{ϱ-1}, z (the columns of `frameCols`), then
 `s * unipotentOf q = embedH h` for some `q` and some `h` in U(κ): after a correction by an element
 of the frame-fixing unipotent group 𝖴⁰, `s` only acts on the span of the `x_i`. -/
@@ -666,7 +711,7 @@ theorem exists_embedH_eq_of_fix_frameCols {s : 𝔰.G₁}
     ∃ (q : 𝔰.UnipotentParams) (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)), s * unipotentOf q = embedH h := by
   -- Correct `s` by some `unipotentOf q` to fix the dual columns as well; then it lies in
   -- `besselH`.
-  obtain ⟨q, hq⟩ : ∃ q, (s * unipotentOf q).val.val * 𝔰.dualCols = 𝔰.dualCols := by
+  obtain ⟨q, _⟩ : ∃ q, (s * unipotentOf q).val.val * 𝔰.dualCols = 𝔰.dualCols := by
     -- The dual columns are dual to the frame, which `s` fixes, and span an isotropic space.
     refine exists_mul_unipotentOf_dualCols_eq ?_ ?_
     · rw [h_fix]
@@ -689,15 +734,20 @@ lemma embedH_eq_one_of_mem_besselU0 {h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)}
       mem_besselU.1 (mem_besselU0_iff.1 h_mem).1 (𝔰.indexX₀ a) (𝔰.indexX₀ b) le_rfl
   simp [embedH, show h = 1 from Subtype.ext (Units.ext (Matrix.ext h_block))]
 
+/-- An element of the frame-fixing unipotent group fixes the columns of the frame. -/
+theorem mul_frameCols_of_mem_besselU0 {u : 𝔰.G₁} (hu : u ∈ besselU0) :
+    u.val.val * 𝔰.frameCols = 𝔰.frameCols := by
+  simpa [besselFixer, Subgroup.mem_subgroupOf, Matrix.one_apply, inclMatrix, ← ext_iff,
+    Matrix.mul_apply] using mem_besselFixer_of_mem_besselU0 hu
+
 /-- The group 𝖴⁰ = `besselU0` of block unitriangular elements of `G₁` that fix the frame consists
 exactly of the explicit isometries `unipotentOf q`. -/
 theorem mem_besselU0_iff_unipotentOf {u : 𝔰.G₁} :
     u ∈ besselU0 ↔ ∃ q : 𝔰.UnipotentParams, u = unipotentOf q := by
   refine ⟨fun hu ↦ ?_, ?_⟩
   · -- `u⁻¹` fixes the frame, so `u⁻¹ * unipotentOf q = embedH h` for some `q` and `h`.
-    have h_fix : u⁻¹.val.val * 𝔰.frameCols = 𝔰.frameCols := by
-      simpa [besselFixer, -inv_mem_iff, Subgroup.mem_subgroupOf, Matrix.one_apply, inclMatrix,
-        ← ext_iff, Matrix.mul_apply] using mem_besselFixer_of_mem_besselU0 (inv_mem hu)
+    have h_fix : u⁻¹.val.val * 𝔰.frameCols = 𝔰.frameCols :=
+      mul_frameCols_of_mem_besselU0 (inv_mem hu)
     obtain ⟨q, h, hq⟩ := exists_embedH_eq_of_fix_frameCols h_fix
     -- This element also lies in 𝖴⁰, which forces it to be `1`.
     have h_mem : embedH h ∈ besselU0 := by

@@ -12,6 +12,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
 import Mathlib.Topology.Algebra.Module.Compact
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Continuous unramified local Galois characters
@@ -218,9 +219,9 @@ lemma exists_unramifiedChar [Algebra ℤ_[ℓ] K'] [IsScalarTower ℤ_[ℓ] ℚ_
     let _ : TopologicalSpace (↑O ⧸ I m) := ⊥
     have _ : DiscreteTopology (↑O ⧸ I m) := ⟨rfl⟩
     have hc₁ : Continuous (fun x : D ↦ fac (ψ m x : ↑O ⧸ I m)) :=
-      continuous_of_discreteTopology.comp (Units.continuous_val.comp (.of_isOpen_ker _ (hψ_open m)))
+      continuous_of_discreteTopology.comp (Units.continuous_val.comp ((ψ m).continuous_of_isOpen_ker (hψ_open m)))
     have hc₂ : Continuous (fun x : D ↦ (ψ n x : ↑O ⧸ I n)) :=
-      Units.continuous_val.comp (.of_isOpen_ker _ (hψ_open n))
+      Units.continuous_val.comp ((ψ n).continuous_of_isOpen_ker (hψ_open n))
     have h_eq := h_dense.equalizer hc₁ hc₂ (funext fun ⟨k, i⟩ ↦ ?_)
     · exact congrFun h_eq g
     · have hi₁ : ψ m i.1 = 1 := hψ_inert m i.1 i.2

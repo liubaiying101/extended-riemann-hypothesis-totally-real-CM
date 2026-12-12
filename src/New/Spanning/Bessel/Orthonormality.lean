@@ -46,6 +46,34 @@ open New
 
 open Matrix MeasureTheory Complex Subgroup ComplexConjugate
 
+/-- Pairing two linear combinations of the coordinates of `W` uses the matrix
+of integrals of `Wᵢ conj Wⱼ`. -/
+private lemma integral_dotProduct_mul_conj {X I : Type*} [MeasurableSpace X] [Fintype I]
+    {μ : Measure X} {W : X → I → ℂ}
+    (h : ∀ i j, Integrable (fun y ↦ W y i * conj (W y j)) μ) (a b : I → ℂ) :
+    ∫ y, (a ⬝ᵥ W y) * conj (b ⬝ᵥ W y) ∂μ =
+      ∑ j, ∑ i, a i * (∫ y, W y i * conj (W y j) ∂μ) * conj (b j) := by
+  have expand (y : X) : (a ⬝ᵥ W y) * conj (b ⬝ᵥ W y) =
+      ∑ j, ∑ i, a i * (W y i * conj (W y j)) * conj (b j) := by
+    simp [dotProduct, Finset.mul_sum, Finset.sum_mul, mul_assoc, mul_comm (conj (W y _))]
+  simp (disch := fun_prop) only [expand, integral_finsetSum, integral_mul_const, integral_const_mul]
+
+/-- If the coordinate integrals `∫ y, W y i * conj (W y j) ∂μ` form a real scalar multiple `c` of
+the identity matrix, then `∫ y, ‖⟪v, W y⟫‖ ^ 2 ∂μ = c * ‖v‖ ^ 2` for every vector `v`. -/
+private lemma integral_norm_inner_sq_eq_mul_norm_sq {X I : Type*} [MeasurableSpace X] [Fintype I]
+    [DecidableEq I] {μ : Measure X} {W : X → EuclideanSpace ℂ I} {c : ℝ}
+    (h_int : ∀ i j, Integrable (fun y ↦ W y i * conj (W y j)) μ)
+    (h_scalar : ∀ i j, ∫ y, W y i * conj (W y j) ∂μ = if i = j then (c : ℂ) else 0)
+    (v : EuclideanSpace ℂ I) :
+    ∫ y, ‖inner ℂ v (W y)‖ ^ 2 ∂μ = c * ‖v‖ ^ 2 := by
+  apply ofReal_injective
+  rw [← integral_complex_ofReal]
+  simp_rw [ofReal_pow, ← mul_conj', EuclideanSpace.inner_eq_star_dotProduct,
+    dotProduct_comm _ (star v.ofLp)]
+  rw [integral_dotProduct_mul_conj h_int]
+  simp [h_scalar, PiLp.norm_sq_eq_of_L2, Finset.mul_sum, mul_comm (c : ℂ),
+    mul_right_comm _ (c : ℂ), conj_mul']
+
 /-- Let `W : G₁ → ℂ^I` be a Bessel function: a bounded measurable function on the unitary group G₁
 such that `W (u y) = ψ(u) W y` for `u` in the unipotent subgroup 𝖴, with ψ a fixed character, and
 `W (h y) = rep h (W y)` for `h` in the compact unitary group `U(κ)`, which sits in G₁ by
@@ -132,9 +160,9 @@ lemma New.Tower.BesselSystem.orthonormal {𝔰 : Shape} {b : ℝ} {f : ℕ} (B :
       if i = j then 1 else 0 := by
   have hW : IsBesselFunction B.rep (B.besselFn .full) := B.isCutPair.isBesselFunction .full
   have h_mass : ∫ y, ‖B.besselFn .full y‖ ^ 2 ∂besselQuotMeasure = Fintype.card B.Index := by
-    simpa [lintegral_enorm_sq B.isCutPair.integrable hW.memLp_top] using
+    simpa [lintegral_enorm_sq (B.isCutPair.integrable .full) hW.memLp_top] using
       B.isCutPair.lintegral_sq_full_eq
-  rw [hW.integral_mul_conj_eq B.isCutPair.integrable B.irreducible, h_mass]
+  rw [hW.integral_mul_conj_eq (B.isCutPair.integrable .full) B.irreducible, h_mass]
   simp
 
 /-- Let `W` be a cut pair on G₁: a Bessel function `W .full` and its cut `W .cut`, a Bessel function
@@ -178,9 +206,9 @@ theorem New.Tower.IsCutPair.exists_integral_cut_mul_conj_eq {𝔰 : Shape} {I : 
         if i = j then (c : ℂ) else 0 := by
   have h_bessel : IsBesselFunction rep (W .cut) := hW.isBesselFunction .cut
   have h_mass : ∫ y, ‖W .cut y‖ ^ 2 ∂besselQuotMeasure ≤ Fintype.card I := by
-    simpa [lintegral_enorm_sq hW.integrable_cut h_bessel.memLp_top] using hW.lintegral_sq_cut_le
+    simpa [lintegral_enorm_sq (hW.integrable .cut) h_bessel.memLp_top] using hW.lintegral_sq_cut_le
   refine ⟨(∫ y, ‖W .cut y‖ ^ 2 ∂besselQuotMeasure) / Fintype.card I, ⟨?_, ?_⟩,
-    h_bessel.integral_mul_conj_eq hW.integrable_cut h_irred⟩
+    h_bessel.integral_mul_conj_eq (hW.integrable .cut) h_irred⟩
   · positivity
   · exact div_le_one_of_le₀ h_mass (Nat.cast_nonneg _)
 
@@ -199,7 +227,7 @@ theorem New.Tower.IsCutPair.lintegral_sq_inner_cut_le {𝔰 : Shape} {I : Type} 
     (v : EuclideanSpace ℂ I) :
     ∫⁻ y : 𝔰.G₁, ‖inner ℂ v (W .cut y)‖ₑ ^ 2 ∂besselQuotMeasure ≤ ‖v‖ₑ ^ 2 := by
   -- The operator is a scalar `c ≤ 1`, so the integral is `c * ‖v‖ ^ 2`.
-  have h_int : Integrable (W .cut) besselQuotMeasure := hW.integrable_cut
+  have h_int : Integrable (W .cut) besselQuotMeasure := hW.integrable .cut
   have h_memLp_top : MemLp (W .cut) ⊤ besselQuotMeasure := (hW.isBesselFunction .cut).memLp_top
   obtain ⟨c, ⟨-, hc_le⟩, h_scalar⟩ : ∃ c ∈ Set.Icc (0 : ℝ) 1, ∀ i j : I,
       ∫ y : 𝔰.G₁, W .cut y i * conj (W .cut y j) ∂besselQuotMeasure =

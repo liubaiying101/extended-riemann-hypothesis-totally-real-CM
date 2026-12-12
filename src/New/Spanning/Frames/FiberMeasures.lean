@@ -48,6 +48,22 @@ section Place
 variable {A ι κ : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A]
   [P : Place A] [Fintype ι] [Fintype κ] {𝔰 : Shape} {π : Aˣ} {t : A}
 
+/-- Real-valued case of `Place.IsDisintegration.continuous_integral`: for a continuous real function
+`g` of compact support, the integral of `g` against `l b` depends continuously on `b`. -/
+private lemma Place.IsDisintegration.continuous_integral_real {μ : Measure (ι → A)}
+    {J : Matrix ι ι A} {l : skewAdjoint A → Measure (ι → A)} (h : P.IsDisintegration μ J l)
+    {g : (ι → A) → ℝ} (hg : Continuous g) (h_supp : HasCompactSupport g) :
+    Continuous fun b : skewAdjoint A ↦ ∫ x : ι → A, g x ∂l b := by
+  have pos_part {u : (ι → A) → ℝ} (hu : Continuous u) (hu_supp : HasCompactSupport u) :
+      Continuous fun b : skewAdjoint A ↦ (∫⁻ x, ENNReal.ofReal (u x) ∂l b).toReal := by
+    obtain ⟨h_cont, h_fin⟩ : (Continuous fun b ↦ ∫⁻ x, (u x).toNNReal ∂l b) ∧
+        ∀ b, ∫⁻ x, (u x).toNNReal ∂l b < ∞ :=
+      h.continuous_and_lt_top (by fun_prop) (hu_supp.comp_left (g := Real.toNNReal) (by simp))
+    exact continuousOn_toReal.comp_continuous h_cont fun b ↦ (h_fin b).ne
+  exact ((pos_part hg h_supp).sub (pos_part hg.neg h_supp.neg)).congr fun b ↦
+    (integral_eq_lintegral_pos_part_sub_lintegral_neg_part
+      (h.integrable_of_hasCompactSupport hg h_supp b)).symm
+
 /-- Let the measures `l b`, indexed by the skew elements `b` of the place `A`, disintegrate `μ`
 along the form `J`. For a continuous complex function `f` of compact support, the integral of `f`
 against `l b` depends continuously on `b`. -/

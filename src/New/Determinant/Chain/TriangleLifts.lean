@@ -56,6 +56,8 @@ namespace New.General
 
 open _root_.New.Rows _root_.New.Exchange _root_.New.WeilData _root_.New.Space _root_.New.General.Space _root_.New.Modulus _root_.New.SiegelWeil ComplexInnerProductSpace
 
+section
+
 variable {E N N' : Type} [Field E] [CMType E] [WeilData E] [Fintype N] [DecidableEq N] [Fintype N']
   [DecidableEq N'] {s : N → ℤˣ} {s' : N' → ℤˣ} (S : Space E N s) (T : Space E N' s') {I : Type*}
 
@@ -82,6 +84,7 @@ def formNegEquiv (l : NumberField.InfinitePlace E → N → ℤ) :
     fun F F' : S.neg.Form (typeKernel l (-s)) ↦
       (integral_neg_quotMeasure S fun g : G E (-s) ↦ conj (F.val g) * F'.val g).symm
 
+/-- Applying `formNegEquiv S l y` at `G.neg g` recovers the value `y.val g`. -/
 lemma formNegEquiv_apply_neg (l : NumberField.InfinitePlace E → N → ℤ)
     (y : S.Form (typeKernel l s)) (g : G E s) :
     (formNegEquiv S l y).val (G.neg g) = y.val g := by
@@ -215,6 +218,8 @@ theorem _root_.New.Exchange.IsEdgeFamily.exists_inner_modLift_eq_inner_modTransp
         rw [h_trade, inner_smul_left, map_mul, conj_conj, mul_assoc]
     _ = _ := by simp [b, y', modTransposedLift, modDatum, Pi.smul_comp, smul_smul]
 
+end
+
 namespace Data
 
 section Nodes
@@ -272,6 +277,8 @@ abbrev triangleBaseLevel : ∀ z : Bool, Subgroup (Gf D.E (D.GridIndex z 0 0))
 def triangleBase : Submodule ℂ (D.TriangleForm z 0 0) :=
   levelSpace (D.triangleRep z 0 0) (D.triangleBaseLevel z)
 
+/-- A form `v` at `(0, 0)` lies in `D.triangleBase z` if and only if every `u` in
+`D.triangleBaseLevel z` fixes `v` under `D.triangleRep z 0 0`. -/
 lemma mem_triangleBase_iff (v : D.TriangleForm z 0 0) :
     v ∈ D.triangleBase z ↔ ∀ u ∈ D.triangleBaseLevel z, D.triangleRep z 0 0 u v = v := by
   change (∀ u : D.triangleBaseLevel z, D.triangleRep z 0 0 u.val v = (1 : ℂ) • v) ↔ _
@@ -297,6 +304,8 @@ theorem triangleNegEquiv_triangleRep (k : Gf D.E (D.GridIndex z 0 0)) (y : D.Tri
 
 /-! ### The first lift -/
 
+/-- The base level `D.triangleBaseLevel z` at corner `(0, 0)` of the triangle is contained in the
+standard level `stdLevel D.E (D.GridIndex z 0 0)`. -/
 lemma triangleBaseLevel_le_stdLevel : D.triangleBaseLevel z ≤ stdLevel D.E (D.GridIndex z 0 0) := by
   cases z
   · exact levelOf_le_stdLevel
@@ -325,15 +334,13 @@ lemma hasLevel_triangleNegEquiv (y : D.triangleBase z) :
     D.triangleRep_triangleNegEquiv_of_mem_triangleBaseLevel z i y
     (D.levelOfSubgroup_bot_le_triangleBaseLevel z ϑ hu)
 
-end Nodes
-
 /-- Let `i < D.m`, the number of lifts of the data `D`, and let `triangleLift z ϑ i 0` be the theta
 lift, for the twist `ϑ`, from forms at the node `(i, 0)` of the triangle `z` to forms at `(i, 1)`.
 For an integral point `u` (`stdLevel`) of the finite adelic unitary group at `(i, 0)` there is a
 finite adelic point `g` at `(i, 1)` such that the lift intertwines the right translations
 `triangleRep` by `u` and `g` up to a scalar `c` of absolute value `1`. -/
-lemma exists_triangleRep_triangleLift_eq_smul {P : Parameters} (D : Data P) (z : Bool)
-    (ϑ : D.MFoldTwist) (i : ℕ) (hi : i < D.m) (u : stdLevel D.E (D.GridIndex z 0 0)) :
+lemma exists_triangleRep_triangleLift_eq_smul
+    (hi : i < D.m) (u : stdLevel D.E (D.GridIndex z 0 0)) :
     ∃ (g : Gf D.E (D.GridIndex z 0 (0 + 1))) (c : ℂ), ‖c‖ = 1 ∧ ∀ f : D.TriangleForm z i 0,
       D.triangleRep z i (0 + 1) g (D.triangleLift z ϑ i 0 f) =
         c • D.triangleLift z ϑ i 0 (D.triangleRep z i 0 u.val f) := by
@@ -364,7 +371,7 @@ character `gridChar` of the lift on the target, `F` is sharp for the principal l
 indicator function of `J`. Its mass `⟨F, F⟩ / [K₀ : J]`, with `K₀ = stdLevel` the integral points,
 is the inverse of the number of matrices of this size modulo `𝔪`, divided by `triangleGLCard z ϑ 0`,
 the order of the general linear group of the source modulo `𝔪`. -/
-lemma isSharp_pointDatum {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldTwist) (i : ℕ) :
+lemma isSharp_pointDatum :
     IsSharp (D.gridChar ϑ (!z) (0 + i) (D.GridIndex z 0 (0 + 1)))
       (triangleModulus z ϑ).places.conjClosure
       (vacuumDatum (D.gridSpace i z 0 0) (D.gridSpace i z 0 (0 + 1)) (triangleModulus z ϑ)
@@ -390,13 +397,13 @@ lemma isSharp_pointDatum {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldT
 
 /-- The first lift of row `i`, read on forms at the base corner: the copy of `y` at `(i, 0)`
 (`New.Data.triangleNegEquiv`) is lifted to `(i, 1)`. -/
-abbrev triangleFirstLift {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldTwist) (i : ℕ)
+abbrev triangleFirstLift
     (y : D.TriangleForm z 0 0) : D.TriangleForm z i (0 + 1) :=
   D.triangleLift z ϑ i 0 (D.triangleNegEquiv z i y)
 
 /-- The cosets, in the finite adelic group at the base corner, of the points that are integral off
 the places of `New.Data.triangleModulus z ϑ` and their conjugates. -/
-abbrev TriangleCoset {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldTwist) : Type :=
+abbrev TriangleCoset : Type :=
   Gf D.E (D.GridIndex z 0 0) ⧸
     localLevel (D.GridIndex z 0 0) (triangleModulus z ϑ).places.conjClosureᶜ
 
@@ -405,7 +412,7 @@ It is `New.SiegelWeil.cosetTerm M b`, the number `⟪x, g y⟫` times `vacuumCoe
 representative `g` of `γ`, for the rank `M` and the character `b` of the target of the lift, divided
 by the number of maps from `GridIndex z 0 1 × GridIndex z 0 0` to the residue ring of the
 modulus. -/
-abbrev triangleRallisTerm {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldTwist) (i : ℕ)
+abbrev triangleRallisTerm
     (x y : D.TriangleForm z 0 0) (γ : D.TriangleCoset z ϑ) : ℂ :=
   cosetTerm (card (D.GridIndex z 0 1)) (D.gridChar ϑ (!z) i (D.GridIndex z 0 1))
       (triangleModulus z ϑ).places.conjClosureᶜ x y γ /
@@ -414,7 +421,7 @@ abbrev triangleRallisTerm {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFold
 /-- For either grid `z`, the index set `D.GridIndex z 0 1` of the node `(0, 1)` has more than twice
 as many elements as the index set of the node `(0, 0)`, so Rallis' formula applies to the first lift
 of each row. -/
-lemma two_mul_card_gridIndex_zero_lt {P : Parameters} (D : Data P) (z : Bool) :
+lemma two_mul_card_gridIndex_zero_lt :
     2 * card (D.GridIndex z 0 0) < card (D.GridIndex z 0 1) := by
   rw [card_gridIndex, card_gridIndex]
   grind [Bool.toNat_le]
@@ -423,8 +430,8 @@ lemma two_mul_card_gridIndex_zero_lt {P : Parameters} (D : Data P) (z : Bool) :
 form from the corner `(0, 0)` of the triangle `z` to `(i, 0)` and lift it to `(i, 1)`, and let `y`
 lie in `triangleBase`, the forms at the corner fixed by `triangleBaseLevel`. A form `v` at the
 corner with `⟪v, x⟫ = ⟪a y, a x⟫` for all `x` lies in `triangleBase`. -/
-lemma mem_triangleBase_of_inner_eq_inner_triangleFirstLift {P : Parameters} (D : Data P) (z : Bool)
-    (ϑ : D.MFoldTwist) (i : ℕ) (hi : i < D.m) (y : D.triangleBase z) {v : D.TriangleForm z 0 0}
+lemma mem_triangleBase_of_inner_eq_inner_triangleFirstLift
+    (hi : i < D.m) (y : D.triangleBase z) {v : D.TriangleForm z 0 0}
     (hv : ∀ x : D.TriangleForm z 0 0, ⟪v, x⟫ = ⟪D.triangleFirstLift z ϑ i y,
       D.triangleFirstLift z ϑ i x⟫) :
     v ∈ D.triangleBase z := by
@@ -453,8 +460,7 @@ the corner fixed by the base level (`triangleBase`), the lift vanishes only if `
 form `x` at the corner, the series of the terms `C * triangleRallisTerm` converges to
 `triangleGLCard z ϑ 0 * ⟪a x, a y⟫`; the first factor is the order of the general linear group of
 the corner modulo `𝔪 = triangleModulus z ϑ`. -/
-lemma exists_hasSum_triangleRallisTerm {P : Parameters} (D : Data P) (z : Bool) (i : ℕ)
-    (hi : i < D.m) :
+lemma exists_hasSum_triangleRallisTerm (hi : i < D.m) :
     ∃ C : ℂ, ∀ (ϑ : D.MFoldTwist) (y : D.triangleBase z),
       (D.triangleFirstLift z ϑ i y = 0 → y = 0) ∧ ∀ x : D.TriangleForm z 0 0,
       HasSum (fun γ : D.TriangleCoset z ϑ ↦ C * D.triangleRallisTerm z ϑ i x y γ)
@@ -497,8 +503,7 @@ multiples of `⟪x, g y⟫`, over the cosets `TriangleCoset` of the finite point
 integral off `𝔪 = triangleModulus z ϑ` and its conjugate, converges to
 `triangleGLCard z ϑ 0 * ⟪a x, a y⟫`; the first factor is the order of the general linear group of
 the corner modulo `𝔪`. -/
-theorem exists_hasSum_inner_triangleFirstLift {P : Parameters} (D : Data P) (z : Bool) (i : ℕ)
-    (hi : i < D.m) :
+theorem exists_hasSum_inner_triangleFirstLift (hi : i < D.m) :
     ∃ C : ℂ, ∀ (ϑ : D.MFoldTwist) (y : D.triangleBase z),
       (∀ v : D.TriangleForm z 0 0,
         (∀ x : D.TriangleForm z 0 0, ⟪v, x⟫ = ⟪D.triangleFirstLift z ϑ i y,
@@ -514,24 +519,24 @@ theorem exists_hasSum_inner_triangleFirstLift {P : Parameters} (D : Data P) (z :
     apply (h_rallis ϑ y).1
     rw [← inner_self_eq_zero (𝕜 := ℂ), ← hv, hv_zero, inner_zero_left]
 
-omit [CMType E] [WeilData E] [Fintype N] [DecidableEq N] [Fintype N'] [DecidableEq N'] in
+end Nodes
+
+variable {E N N' : Type} [Field E] in
 /-- Every polynomial `P` is the signed transpose `flipPoly s t` of the polynomial obtained from some
 `Q` by conjugating the coefficients. -/
 lemma exists_flipPoly_map_conj_eq (s : N → ℤˣ) (t : N' → ℤˣ)
     (P : MvPolynomial (NumberField.InfinitePlace E × N × N') ℂ) :
     ∃ Q : MvPolynomial (NumberField.InfinitePlace E × N' × N) ℂ,
       flipPoly s t (MvPolynomial.map conj Q) = P := by
-  -- The same map with the two sign vectors exchanged undoes it, because the signs square to `1`.
-  refine ⟨flipPoly t s (P.map conj), ?_⟩
-  induction P using MvPolynomial.induction_on with
-  | C c => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p v hp =>
-    have h_var : flipPoly s t (.map conj (flipPoly t s (.map conj (.X v)))) = .X v := by
-      -- `zsmul_eq_mul` is excluded so that the two signs meet in one scalar
-      simp [flipPoly, Int.cast_smul_eq_zsmul, pairSign, -zsmul_eq_mul, smul_smul, ← Units.val_mul,
-        mul_comm (t _), MvPolynomial.aeval_X]
-    simp only [map_mul, hp, h_var]
+  -- Exchange s and t to invert the flip: the signs square to `1`.
+  let F := (flipPoly (E := E) s t).toRingHom.comp (MvPolynomial.map conj)
+  let G := (flipPoly (E := E) t s).toRingHom.comp (MvPolynomial.map conj)
+  have h_var (v) : F (G (.X v)) = .X v := by
+    -- `zsmul_eq_mul` is excluded so that the two signs meet in one scalar
+    simp [F, G, flipPoly, Int.cast_smul_eq_zsmul, pairSign, -zsmul_eq_mul, smul_smul,
+      ← Units.val_mul, mul_comm (t _), MvPolynomial.aeval_X]
+  have h : F.comp G = RingHom.id _ := MvPolynomial.ringHom_ext (by simp [F, G]) h_var
+  exact ⟨G P, DFunLike.congr_fun h P⟩
 
 /-! ### Left and reversed pairs, descents and ascents -/
 
@@ -609,7 +614,7 @@ lemma triangleTransposedLift_eq_sum (Φ : D.EdgePoly z n (n + 1)) (Ψ : D.EdgeDa
     D.triangleTransposedLift z ϑ i n Φ Ψ y =
       ∑ η : Matrix (D.GridIndex z 0 (n + 1)) (D.GridIndex z 0 n) (triangleModulus z ϑ).ResidueRing,
         Ψ η • D.triangleTransposedLift z ϑ i n Φ (Pi.single η 1) y := by
-  apply modTransposedLift_eq_sum
+  apply Exchange.modTransposedLift_eq_sum
 
 /-- The reversed lift `triangleReversedLift` with finite datum `Ψ` equals the sum, over matrices `η`
 modulo `triangleModulus z ϑ`, of `Ψ η` times the lift with the datum `Pi.single η 1`. -/
@@ -618,7 +623,7 @@ lemma triangleReversedLift_eq_sum (Φ : D.EdgePoly z (n + 1) n) (Ψ : D.EdgeDatu
     D.triangleReversedLift z ϑ i n Φ Ψ y =
       ∑ η : Matrix (D.GridIndex z 0 n) (D.GridIndex z 0 (n + 1)) (triangleModulus z ϑ).ResidueRing,
         Ψ η • D.triangleReversedLift z ϑ i n Φ (Pi.single η 1) y := by
-  apply modTransposedLift_eq_sum
+  apply Exchange.modTransposedLift_eq_sum
 
 /-- The Fourier transform of the complex conjugate of a finite datum, a datum for the edge read
 backwards. -/
@@ -634,6 +639,7 @@ lemma isEdgeFamily_triangleKernel (h_lt : i + n < D.m) :
     (fun ϑ ↦ gridChar_hasWeight ϑ (!z) (n + i) _)
     (D.paramsCorrespond_grid_succ_right z i 0 n D.m.zero_le (by omega) (.inr rfl))
 
+/-- For `i + n < D.m`, there exists an edge polynomial `Φ` satisfying `D.IsLeftPair z i n Φ`. -/
 lemma exists_isLeftPair (h_lt : i + n < D.m) :
     ∃ Φ : D.EdgePoly z n (n + 1), D.IsLeftPair z i n Φ := by
   refine ⟨_, isEdgeFamily_of_paramsCorrespond _ true (fun _ ↦ inferInstance)
@@ -641,6 +647,8 @@ lemma exists_isLeftPair (h_lt : i + n < D.m) :
   rw [zero_add]
   exact D.paramsCorrespond_neg_gridParam_insert_first h_lt
 
+/-- For `i + n < D.m`, there exists an edge polynomial `Φ` satisfying
+`D.IsReversedPair z i n Φ`. -/
 lemma exists_isReversedPair (h_lt : i + n < D.m) :
     ∃ Φ : D.EdgePoly z (n + 1) n, D.IsReversedPair z i n Φ := by
   refine ⟨_, isEdgeFamily_of_paramsCorrespond _ true (fun _ ↦ inferInstance)

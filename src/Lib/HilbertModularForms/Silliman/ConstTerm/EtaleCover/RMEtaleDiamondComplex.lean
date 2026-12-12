@@ -252,7 +252,8 @@ lemma hodgeLineEtaleIso_complex_of_unif {F : Type} [Field F] [NumberField F]
           rw [Scheme.Modules.globalSectionsSmul_app,
             show ((Spec (.of ℂ)).presheaf.map (TopologicalSpace.Opens.leTop ⊤).op)
               (toSpecℂ ⊤ c) = Scheme.Modules.baseRingToGlobalSections ℂ (Spec (.of ℂ)) c by
-              rw [h_spec_eq c]; simp]
+              rw [h_spec_eq c, Subsingleton.elim (TopologicalSpace.Opens.leTop ⊤).op (𝟙 _),
+                CategoryTheory.Functor.map_id]; simp]
           rfl
         rw [h_act, _root_.map_smul, smul_eq_mul]; rfl
       change L (Φ (v i)) = _

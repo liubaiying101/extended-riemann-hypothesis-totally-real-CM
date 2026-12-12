@@ -96,7 +96,8 @@ theorem wildOrdinarity_of_seams :
     have hub_ndvd : ¬ (u.below F).asIdeal ∣ 𝔫.1 := fun h ↦
       huS (Finset.mem_union_right _ (hfin_n.mem_toFinset.mpr h))
     have hu_ndvd : ¬ u.asIdeal ∣ 𝔫₀.1 := (hQ₀_S u).mp huQ
-    have hu_q_eq : u.q = (u.below F).q := New.FinPlace.q_eq_q_below_of_prime hu_pr
+    have hu_q_eq : u.q = (u.below F).q :=
+      (hu_pr.pow_eq_iff.mp ((u.below F).asIdeal.absNorm_pow_inertiaDeg u.asIdeal)).1.symm
     have hub_ell : (ℓ : 𝓞 F) ∉ (u.below F).asIdeal := fun h ↦ hu_ell (by
       change algebraMap (𝓞 F) (𝓞 F₀) (ℓ : 𝓞 F) ∈ u.asIdeal at h; simpa using h)
     have hB_below : New.IsPlaceOver B (u.below F) := fun x ↦ by

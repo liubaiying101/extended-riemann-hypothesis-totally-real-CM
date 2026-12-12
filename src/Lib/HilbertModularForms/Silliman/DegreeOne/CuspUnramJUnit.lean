@@ -131,7 +131,6 @@ instance uniqueFactorizationMonoid_powerSeries_rLocN {N : ℕ} [NeZero N] {hmN :
     (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero) hϖ.maximalIdeal_eq
   have : IsRegularLocalRing (PowerSeries C.RLocN) := TauCeti.PowerSeries.isRegularLocalRing
   exact TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid
-    (by rw [TauCeti.PowerSeries.ringKrullDim_of_isDiscreteValuationRing])
 
 def jDenomPS {N : ℕ} [NeZero N] {hmN : m ∣ N} (C : CuspLocalLiftBridge B hmN) :
     PowerSeries C.RLocN :=

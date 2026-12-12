@@ -9,6 +9,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 
 /-!
 # `Q`-coprime scale `N₀` and finite `Q`-coprime dual torsion `carayolBaseDualQuot`
@@ -329,7 +330,7 @@ theorem exists_carayolSelfDual_scale_and_coprime_dual {D : QuatAlg F} (𝒪 : D.
   obtain ⟨N₀, hN₀_pos, hndvd, hpair⟩ := exists_Q_coprime_scale 𝒪 d hα_herm hQ b hb
   have hle : carayolSelfDualFrameLat 𝒪 d α Q b 1 ≤ carayolBaseDualLat 𝒪 d α Q b N₀ := fun y hy a ha ↦ by
     have h1 := hpair _ (by simpa [carayolSelfDualFrameLat] using ha) _ (by simpa [carayolSelfDualFrameLat] using hy)
-    simp only [← map_nsmul, carayolAdelicPairing_diagEmbE, New.fourierChar_eq_one_iff] at h1; obtain ⟨m, hm⟩ := h1
+    simp only [← map_nsmul, carayolAdelicPairing_diagEmbE, Real.fourierChar_eq_one_iff] at h1; obtain ⟨m, hm⟩ := h1
     have hform : carayolForm α (carayolTwistSkew F D d α) a (N₀ • y) = (N₀ : ℚ) * carayolForm α (carayolTwistSkew F D d α) a y := by
       change (carayolFormBilin (F := F) d α a) (N₀ • y) = _; rw [map_nsmul, nsmul_eq_mul]; rfl
     refine ⟨m, Rat.cast_injective (α := ℝ) ?_⟩; rw [← hform]; simpa using hm
@@ -373,7 +374,7 @@ theorem exists_carayolSelfDual_scale_and_coprime_dual {D : QuatAlg F} (𝒪 : D.
     let ζ := carayolAdelicPairing α z (carayolSingleAdd D d w yw)
     have hζ_N₀ : ζ ^ N₀ = 1 := by
       obtain ⟨m, hm⟩ := y.2 a ha_lat; have hζ_eq : ζ = Real.fourierChar (carayolForm α (carayolTwistSkew F D d α) a y.1) := by dsimp only [ζ]; rw [← hpair_eq, ← ha_pair, carayolAdelicPairing_diagEmbE]
-      rw [hζ_eq, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, ← Rat.cast_natCast, ← Rat.cast_mul, hm, Rat.cast_intCast, New.fourierChar_eq_one_iff]; exact ⟨m, rfl⟩
+      rw [hζ_eq, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, ← Rat.cast_natCast, ← Rat.cast_mul, hm, Rat.cast_intCast, Real.fourierChar_eq_one_iff]; exact ⟨m, rfl⟩
     have hζ_q : ζ ^ q = 1 := by
       rw [← carayolAdelicPairing_nsmul_right α z _ q, show q • carayolSingleAdd D d w yw = carayolSingleAdd D d w ((q : ℤ) • yw) from by rw [natCast_zsmul]; exact ((carayolSingleAddHom D d w).map_nsmul q yw).symm]
       exact (carayolSelfDualLocal_selfDual_at_split 𝒪 d hα_herm hQ b hb ⟨q, hq, hwq⟩ _).mp hqy_w _ hxw

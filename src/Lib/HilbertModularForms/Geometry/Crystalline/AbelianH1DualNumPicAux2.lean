@@ -175,7 +175,7 @@ lemma frameSection_unitSmulIso {Z : Scheme.{u}} (M : Z.Modules) {V : Z.Opens}
       (f r) • (1 : Γ(V.toScheme, ⊤)) := by
     have h1 : V.toScheme.presheaf.map (TopologicalSpace.Opens.leTop ⊤).op (f r) = f r := by
       rw [Subsingleton.elim (TopologicalSpace.Opens.leTop ⊤) (𝟙 ⊤)]
-      simp
+      simp; rfl
     have hs := ConcreteCategory.congr_hom
       (Scheme.Modules.globalSectionsSmul_app (𝟙_ V.toScheme.Modules) (f r) ⊤)
       ((1 : Γ(V.toScheme, ⊤)) : Γ(𝟙_ V.toScheme.Modules, ⊤))

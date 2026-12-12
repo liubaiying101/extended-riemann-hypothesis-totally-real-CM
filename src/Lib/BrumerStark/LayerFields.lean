@@ -19,7 +19,7 @@ Builds the finite cyclotomic CM layers `layerField ℓ E b = E(μ_{ℓ^b}) ⊆ N
 `F = maximalRealSubfield E` for any CM field `E` with `[New.CMFieldWithRoot5040 E]`:
 
 * `Lib.BrumerStark.isUnramifiedIn_of_hasPrimitiveRoot5040`: `E / E⁺` is unramified at all finite
-  places (using `New.HasPrimitiveRoot5040.exists_isUnit_sub_star`).
+  places (using `HasEnoughRootsOfUnity.exists_isUnit_sub_star`).
 * `Lib.BrumerStark.layerField`: the intermediate field `E(μ_{ℓ^b}) ⊆ New.Ω`, with `IsCMField`,
   `IsAbelianGalois (maximalRealSubfield E) (layerField ℓ E b)`, and unramifiedness outside `ℓ`.
 * `Lib.BrumerStark.layerEpsChar`, `Lib.BrumerStark.layerCycChar`, `Lib.BrumerStark.layerRestrictE`:
@@ -41,7 +41,7 @@ open scoped NumberField
 
 namespace Lib.BrumerStark
 
-/-! ### Part 1: Quadratic CM helpers and `HasPrimitiveRoot5040 E → E / E⁺` unramified everywhere -/
+/-! ### Part 1: Quadratic CM helpers and `HasEnoughRootsOfUnity E 5040 → E / E⁺` unramified -/
 
 /-- Elements of `maximalRealSubfield E` are fixed by `star` in `E`. -/
 theorem star_algebraMap_maximalReal {E : Type} [Field E] [NumberField E] [IsCMField E]
@@ -139,13 +139,13 @@ theorem eq_one_or_complexConj {E : Type} [Field E] [NumberField E] [IsCMField E]
 /-- If `E` is a CM field containing a primitive `5040`-th root of unity, then `E / E⁺` is
 unramified at every finite place of `E⁺`. -/
 theorem isUnramifiedIn_of_hasPrimitiveRoot5040 (E : Type) [Field E] [NumberField E]
-    [IsCMField E] [New.HasPrimitiveRoot5040 E]
+    [IsCMField E] [HasEnoughRootsOfUnity E 5040]
     (v : HeightOneSpectrum (𝓞 (maximalRealSubfield E))) :
     Algebra.IsUnramifiedIn (𝓞 E) v.asIdeal := by
   let F := maximalRealSubfield E
   have h2 : Module.finrank F E = 2 := Algebra.IsQuadraticExtension.finrank_eq_two F E
   have : IsAbelianGalois F E := Lib.Iwasawa.isAbelianGalois_of_finrank_two F E h2
-  obtain ⟨y, hy_unit⟩ := New.HasPrimitiveRoot5040.exists_isUnit_sub_star (E := E)
+  obtain ⟨y, hy_unit⟩ := HasEnoughRootsOfUnity.exists_isUnit_sub_star (E := E)
   intro Q hQp hQl
   have hQ_ne : Q ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q
   have : Q.IsMaximal := hQp.isMaximal hQ_ne
@@ -562,9 +562,9 @@ instance isAbelianGalois_layerField_over_real :
       rw [map_mul, map_mul, mul_comm]⟩⟩
   exact IsAbelianGalois.mk
 
-/-- Under `[HasPrimitiveRoot5040 E]`, `layerField ℓ E b / maximalRealSubfield E` is unramified at
-every finite place of `maximalRealSubfield E` not dividing `ℓ`. -/
-theorem isUnramifiedIn_layerField [New.HasPrimitiveRoot5040 E]
+/-- Under `[HasEnoughRootsOfUnity E 5040]`, `layerField ℓ E b / maximalRealSubfield E` is unramified
+at every finite place of `maximalRealSubfield E` not dividing `ℓ`. -/
+theorem isUnramifiedIn_layerField [HasEnoughRootsOfUnity E 5040]
     (v : HeightOneSpectrum (𝓞 (maximalRealSubfield E)))
     (hv : v ∉ Lib.Iwasawa.primesDividing (maximalRealSubfield E) ℓ) :
     Algebra.IsUnramifiedIn (𝓞 (layerField ℓ E b)) v.asIdeal := by
@@ -762,7 +762,8 @@ theorem exists_zpow_layerRestrictE {g₀ : Gal(New.Ω/E)}
     have h1 := hker_le hmod
     rw [Subgroup.mem_comap, MonoidHom.mem_ker.mp h1]
     exact one_mem _
-  have htop : S = ⊤ := hg₀ S (S.isClosed_of_isOpen hS_open) hcyc_le (Subgroup.mem_zpowers _)
+  have htop : S = ⊤ := MonoidHom.isGeneratorModKer_iff.mp hg₀ S (S.isClosed_of_isOpen hS_open)
+    hcyc_le (Subgroup.mem_zpowers _)
   have hg_mem : g ∈ S := htop ▸ Subgroup.mem_top g
   obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp hg_mem
   let d := orderOf (layerRestrictE ℓ b g₀)

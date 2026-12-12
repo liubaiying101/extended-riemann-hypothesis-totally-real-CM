@@ -51,7 +51,7 @@ def New.IsExemptPair {Φ : Type*} (ev : Finset Φ) (σ σ' : Φ) (h h' : ℕ) : 
 
 /-- Coordinate `a` of the new direction `k` for the place `τ` and the height `h`: the combination
 `∑ k' : Fin h, g τ h k k' * y τ a k'` of the given directions `y τ · k'`. -/
-def New.newDirection {Φ n R : Type} [CommRing R] (g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) R)
+def New.newDirection {Φ n R : Type} [Semiring R] (g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) R)
     (y : Φ → n → ℕ → R) (τ : Φ) (h : ℕ) (k : Fin h) (a : n) : R :=
   g τ h k ⬝ᵥ fun k' : Fin h ↦ y τ a k'
 

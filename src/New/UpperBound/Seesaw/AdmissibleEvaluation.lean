@@ -1,5 +1,6 @@
 module
 
+import New.UpperBound.Seesaw.StandardLines
 public import New.UpperBound.Seesaw.NeighbourVacuum
 public import New.UpperBound.Seesaw.EdgePairEvaluation
 
@@ -49,11 +50,22 @@ noncomputable section
 namespace New.Tower.Seesaw
 open New.Seesaw
 
+open Matrix Valued
+
+/-- The `Fintype` instance on the grade-zero index `n₀` induced by `Y.indexEquiv` for a grading
+`Y : Grading V N (n₀ ⊕ Unit) m`. -/
+@[instance_reducible]
+private def fintypeGradeZero {E n n₀ : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    [DecidableEq n₀] {s : n → ℤˣ} {N : E} {m : ℕ} {V : Space E n s}
+    (Y : Grading V N (n₀ ⊕ Unit) m) : Fintype n₀ :=
+  Fintype.ofInjective (Y.indexEquiv ∘ Sum.inl ∘ Sum.inl)
+    ((Y.indexEquiv.injective.comp Sum.inl_injective).comp Sum.inl_injective)
+
 /-! ## Membership in a glued lattice -/
 
 section GluedLattice
 
-open NumberField Matrix Valued
+open NumberField
 
 variable {n n₀ : Type} [Fintype n]
 
@@ -118,8 +130,8 @@ end GluedLattice
 
 section AdmissibleEvaluation
 
-open Matrix Space WeilData Kronecker Exchange Finset Weil Valued Prod Grading Splitting stdLattice
-  DoubleLiftData TensorProduct PairIndex
+open Space WeilData Kronecker Exchange Finset Weil Prod Grading Splitting stdLattice DoubleLiftData
+  TensorProduct PairIndex
 
 variable {E X X' X'' : Type} [Field E] [CMType E] [WeilData E] [Fintype X] [DecidableEq X]
   [Fintype X'] [DecidableEq X'] [Fintype X''] [DecidableEq X'']
@@ -193,9 +205,9 @@ omit [WeilData E] [Fintype X'] in
 /-- The adjoint of the rows of the point of `V'` at `X' ⊕ Unit` consists of the columns of the
 inverse point at these basis vectors, since the form of `V'` is `1` on them. -/
 lemma _root_.New.Grading.conjTranspose_gradeZeroRows
-    [Finite X'] (Y' : Grading V' N (X' ⊕ Unit) m') :
+    (Y' : Grading V' N (X' ⊕ Unit) m') :
     Y'.gradeZeroRowsᴴ = V'.xFin⁻¹.val * inclMatrix (𝔸f E) (Y'.indexEquiv ∘ Sum.inl) := by
-  let := Fintype.ofFinite X'
+  let : Fintype X' := fintypeGradeZero Y'
   -- The inverse of the point is its adjoint times the Gram matrix, which is `1` on `X' ⊕ Unit`.
   simp [gradeZeroRows, inv_eq_left_inv V'.gram_xFin, ← Matrix.ext_iff, Matrix.mul_apply, Y'.gram_eq,
     gradedGram, inclMatrix, Matrix.one_apply, reindex_equiv Y'.indexEquiv]
@@ -262,9 +274,9 @@ of the columns of `neighbourMatrix`, and `R` consists of the rows of the point o
 `X' ⊕ Unit`. Then `Bᴴ` kills `stackedStringMapFin`, the finite coordinates of the map
 `V' → V⁻ ⊕ V''` made of the adjoint of `stringMap` for `V → V'` and of `stringMap` for `V' → V''`;
 these maps only move vectors of the strings. -/
-lemma conjTranspose_latticeLift_mulVec_stackedStringMapFin [Finite X'] :
+lemma conjTranspose_latticeLift_mulVec_stackedStringMapFin :
     (D.latticeLift P π u κ)ᴴ *ᵥ stackedStringMapFin Y Y' Y'' = 0 := by
-  let := Fintype.ofFinite X'
+  let : Fintype X' := fintypeGradeZero Y'
   -- `Bᴴ` first restricts a map to `X' ⊕ Unit`. There the shift vanishes, as the two string maps
   -- only move vectors of the strings.
   have h_vanish : (stackedStringMap Y Y' Y'').map Prod.snd *
@@ -277,9 +289,6 @@ lemma conjTranspose_latticeLift_mulVec_stackedStringMapFin [Finite X'] :
     vecToMatrix_matrixToVec]
   simp [Matrix.mul_assoc, conjTranspose_gradeZeroRows, h_vanish]
 
-variable [Fact N.Prime]
-
-omit [Fact (Nat.Prime N)] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄`
 with `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling
 factors with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele
@@ -341,7 +350,7 @@ lemma latticeLift_eq_latticeUnitary_add_isotropic (hP : IsSplitLevel P N)
     transpose_mul, transpose_transpose]
   simp [M, R, Matrix.mul_add, Matrix.mul_assoc, add_kronecker, ← mul_kronecker_mul]
 
-omit [Fintype X'] [Fact (Nat.Prime N)] in
+omit [Fintype X'] in
 /-- Let `P` contain one place of each conjugate pair above `N`, let `π` be the matching idele and
 `κ` scaling factors with values `1` or `δ`. Suppose that the point of `V'` spans the lattice of
 its grading `Y'` and that all neighbour vectors lift to the lattice of `V⁻ ⊕ V''`. Then the matrix
@@ -359,7 +368,6 @@ lemma isIntMatrix_latticeLift
   exact mul_mem h_entry
     (Y'.isIntMatrix_gradeZeroRows hL (Nat.not_odd_iff_even.2 D.even_length_middle) j.2 i.2)
 
-omit [Fact N.Prime] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄`
 with `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling
 factors with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele
@@ -386,7 +394,6 @@ section
 
 omit [Fintype X']
 
-omit [Fact N.Prime] in
 /-- Let `D` be the data of two consecutive lifts between `V`, `V'`, `V''`, let the place `w` and its
 conjugate `star w` lie outside `P`, and let `j` be an index of
 `PairIndex X X'' = (X ⊕ Unit) ⊕ (X'' ⊕ Unit)`. Suppose that the entry `(l, j)` of the inclusion of
@@ -412,7 +419,6 @@ lemma evalAt_liftVector_eq_zero {j : PairIndex X X''} {w : FinPlace E} (hw_star 
     · simp only [Sum.elim_inr, Pi.mul_apply, map_mul, col_apply, ite_eq_right hb, mul_zero,
         neighbourMatrix_apply_of_notMem hw_star hw_star_star]
 
-omit [Fact N.Prime] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), and let `κ` be scaling
 factors with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele
 `β` and its conjugate (`hκ`). Write `d = selfOrConj β`, which is `β` on the first block of indices
@@ -443,7 +449,6 @@ lemma evalAt_neighbourLift_eq_zero (hP : IsSplitLevel P N) (hκ : IsScalingAtM N
     rcases i with i | i <;> rcases l with l | l <;>
       first | exact h_ne.elim h_val | simp
 
-omit [Fact N.Prime] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`) and let `κ` be scaling factors
 with values `1` or `δ`, trivial above `N` (`hκ`). Let `D` be double-lift data for `Y`, `Y'`, `Y''`
 whose matrix `B = D.latticeLift P π u κ` is integral (`h_int`) and whose denominators match through
@@ -461,7 +466,23 @@ lemma conjTranspose_latticeLift_mulVec_mem (hP : IsSplitLevel P N) (hκ : IsScal
 
 end
 
-omit [Fact (Nat.Prime N)] in
+omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X''] [Fintype μ] [Fintype q]
+  [DecidableEq q] in
+/-- The isotropic-part matrix `isotropicCoeff q Y Y' Y'' P π u` is supported above `N`: multiplying
+it by the idempotent `idem (P : Set (FinPlace E)).conjClosure` leaves it unchanged. -/
+private lemma idem_conjClosure_smul_isotropicCoeff (hπ : IsSplitSquarefree P (N : E) π) :
+    idem (P : Set (FinPlace E)).conjClosure • isotropicCoeff (X'' := X'') q Y Y' Y'' P π u =
+      isotropicCoeff (X'' := X'') q Y Y' Y'' P π u := by
+  ext1 (r | r) j
+  · exact mul_zero _
+  · -- The entry at a plane is that of `planeCoeff ⊗ 1`.
+    let r₁ : 𝔸f E := (1 : Matrix (X' ⊕ Unit) (X' ⊕ Unit) (𝔸f E)) r.2 j.2
+    change idem (P : Set (FinPlace E)).conjClosure *
+        (flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁) =
+      flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁
+    linear_combination (flipScale E : 𝔸f E) * u * r₁ *
+      idem_conjClosure_mul_neighbourCoeff hπ j.1
+
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄` with
 `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling factors
 with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele `β` and
@@ -482,15 +503,7 @@ lemma latticeUnitary_mulVec_conjTranspose_latticeLift_mulVec (hP : IsSplitLevel 
   set e : 𝔸f E := idem (P : Set (FinPlace E)).conjClosure with he
   set c : Matrix _ (PairIndex X X'' × (X' ⊕ Unit)) (𝔸f E) :=
     isotropicCoeff q Y Y' Y'' P π u with hc
-  have h_support : e • c = c := by
-    ext1 (r | r) j
-    · exact mul_zero e
-    · -- The entry at a plane is that of `planeCoeff ⊗ 1`.
-      let r₁ : 𝔸f E := (1 : Matrix (X' ⊕ Unit) (X' ⊕ Unit) (𝔸f E)) r.2 j.2
-      change e * (flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁) =
-        flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁
-      linear_combination (flipScale E : 𝔸f E) * u * r₁ *
-        idem_conjClosure_mul_neighbourCoeff hπ j.1
+  have h_support : e • c = c := idem_conjClosure_smul_isotropicCoeff hπ
   have h_isotropic : cᴴ *ᵥ D.splitting.isotropicBasisFinᴴ *ᵥ y = 0 := by
     rw [← h_support, conjTranspose_smul, he, star_idem_conjClosure, smul_mulVec, ← mulVec_smul,
       mem_vanishingAbove.1 (mulVec_mem_vanishingAbove _ hy), mulVec_zero]
@@ -500,7 +513,6 @@ lemma latticeUnitary_mulVec_conjTranspose_latticeLift_mulVec (hP : IsSplitLevel 
     ← U.inv_val_eq_conjTranspose]
   exact smul_inv_smul (latticeUnitary (X' ⊕ Unit) hπ hκ) _
 
-omit [Fact N.Prime] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄` with
 `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling factors
 with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele `β` and
@@ -524,7 +536,6 @@ lemma conjTranspose_iFin_mulVec_mem (hP : IsSplitLevel P N) (hπ : IsSplitSquare
   rw [h_scaled, ← mul_assoc]
   exact D.conjTranspose_latticeLift_mulVec_mem hP hκ h_match h_int hy j w hw
 
-omit [Fact N.Prime] in
 /-- Let `P` contain one place of each conjugate pair above the prime `N` (`hP`), let `N = π π̄`
 with `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling
 factors with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele
@@ -571,6 +582,10 @@ lemma exists_finEval_finHeisenbergOp_vacElem (hP : IsSplitLevel P N)
     (zeroTermFin D.splitting (W.finHeisenbergOp τ (W.finHeisenbergOp y W.vacElem))) = _
   rw [finHeisenbergOp_finHeisenbergOp, map_smul, h_zeroTerm, map_smul, map_smul, mul_smul]
 
+section
+
+variable [Fact N.Prime]
+
 open scoped Classical in
 /-- Let `P` contain one place of each conjugate pair above the prime `N` (`hP`), let `N = π π̄` with
 `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling factors
@@ -600,6 +615,8 @@ lemma exists_zeroTermFin_splitting_vacElem_eq_sum (hP : IsSplitLevel P N)
   exact exists_zeroTermFin_vacElem_eq_sum D.splitting
     (fun r ↦ h_lattice.ge (neighbourCosetRep_mem_neighbourLattice hP hπ hκ r))
     fun z hz ↦ existsUnique_sub_neighbourCosetRep_mem hP hπ hκ (h_lattice.le hz)
+
+end
 
 end DoubleLiftData
 
@@ -731,7 +748,7 @@ lemma matchesDenominators_middleDoubleLift {V : Space E ι ε} {V' : Space E ι'
     (h_string : HasConsecutiveStrings Y Y' Y'')
     (h_card : Even (Fintype.card ι + Fintype.card ι'')) (hm : m ≠ 1) {β : Ô E} :
     (middleDoubleLift Y Y' Y'' h_string h_card hm).MatchesDenominators 1 β := by
-  rintro (i | i) (b | b) h_ne w <;>
+  rintro (i | i) (b | b) _ w <;>
     simp_all [middleDoubleLift, selfOrConj, inclMatrix, Matrix.one_apply]
 
 variable (X X'') in

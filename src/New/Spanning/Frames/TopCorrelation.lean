@@ -57,17 +57,22 @@ namespace New.Tower.Floors
 open Matrix MeasureTheory Measure Set ENNReal SemilocalField FloorGroups InnerProductSpace
   ComplexOrder Function PlaceData Filter Finset
 
-lemma sum_sum_mul_integral {X j : Type} [MeasurableSpace X] [Fintype j] {μ : Measure X}
-    (R : Matrix j j ℂ) {f : j → j → X → ℂ} (hf : ∀ a b : j, Integrable (f a b) μ) :
+lemma sum_sum_mul_integral {𝕜 X j : Type*} [RCLike 𝕜] [MeasurableSpace X] [Fintype j]
+    {μ : Measure X} (R : Matrix j j 𝕜) {f : j → j → X → 𝕜} (hf : ∀ a b : j, Integrable (f a b) μ) :
     ∑ a : j, ∑ b : j, R a b * ∫ x : X, f a b x ∂μ =
       ∫ x : X, ∑ a : j, ∑ b : j, R a b * f a b x ∂μ := by
   simp (disch := fun_prop) only [← integral_const_mul, ← integral_finsetSum]
 
+section MatrixIntegralNonneg
+
+variable {X j : Type} [MeasurableSpace X] [Fintype j] {μ : Measure X} {R : Matrix j j ℂ}
+  {f : j → j → X → ℂ} (hf : ∀ a b : j, Integrable (f a b) μ)
+  (h_nonneg : ∀ x : X, 0 ≤ ∑ a : j, ∑ b : j, R a b * f a b x)
+include hf h_nonneg
+
 /-- Let `R` be a complex matrix and `f a b` integrable functions. If `∑ a b, R a b * f a b x` is a
 nonnegative real for every `x`, then `∑ a b, R a b * ∫ f a b` is a nonnegative real. -/
-lemma sum_sum_mul_integral_nonneg {X j : Type} [MeasurableSpace X] [Fintype j] {μ : Measure X}
-    {R : Matrix j j ℂ} {f : j → j → X → ℂ} (hf : ∀ a b : j, Integrable (f a b) μ)
-    (h_nonneg : ∀ x : X, 0 ≤ ∑ a : j, ∑ b : j, R a b * f a b x) :
+lemma sum_sum_mul_integral_nonneg :
     0 ≤ ∑ a : j, ∑ b : j, R a b * ∫ x : X, f a b x ∂μ := by
   rw [sum_sum_mul_integral R hf]
   exact integral_nonneg h_nonneg
@@ -75,9 +80,7 @@ lemma sum_sum_mul_integral_nonneg {X j : Type} [MeasurableSpace X] [Fintype j] {
 /-- Let `R` be a complex matrix and `f a b` integrable functions. If `∑ a b, R a b * f a b x` is a
 nonnegative real for every `x`, then the lower Lebesgue integral of these values is the real part
 of `∑ a b, R a b * ∫ f a b`. -/
-lemma lintegral_ofReal_re_sum_sum_mul {X j : Type} [MeasurableSpace X] [Fintype j] {μ : Measure X}
-    {R : Matrix j j ℂ} {f : j → j → X → ℂ} (hf : ∀ a b : j, Integrable (f a b) μ)
-    (h_nonneg : ∀ x : X, 0 ≤ ∑ a : j, ∑ b : j, R a b * f a b x) :
+lemma lintegral_ofReal_re_sum_sum_mul :
     ∫⁻ x : X, ENNReal.ofReal (∑ a : j, ∑ b : j, R a b * f a b x).re ∂μ =
       ENNReal.ofReal (∑ a : j, ∑ b : j, R a b * ∫ x : X, f a b x ∂μ).re := by
   have h_int : Integrable (fun x : X ↦ ∑ a : j, ∑ b : j, R a b * f a b x) μ := by fun_prop
@@ -90,11 +93,13 @@ lemma lintegral_ofReal_re_sum_sum_mul {X j : Type} [MeasurableSpace X] [Fintype 
   rw [h_re]
   exact (ofReal_integral_eq_lintegral_ofReal h_int.re (.of_forall h_re_nonneg)).symm
 
+end MatrixIntegralNonneg
+
 /-- Let `C` and `L` be compact sets of vectors over `A`, and let `φ` be locally constant along `Q`
 at the points of `C`. Then for all scalars `b` near `0` one has `φ (x + b • v) = φ x` whenever
 `x ∈ C`, `v ∈ L`, and both `x` and `x + b • v` lie in `Q`. -/
-lemma eventually_forall_apply_add_smul_eq {A n : Type} [SemilocalField A]
-    {Q C L : Set (n → A)} (hC : IsCompact C) (hL : IsCompact L) {φ : (n → A) → ℂ}
+lemma eventually_forall_apply_add_smul_eq {A n : Type} {α : Type*} [SemilocalField A]
+    {Q C L : Set (n → A)} (hC : IsCompact C) (hL : IsCompact L) {φ : (n → A) → α}
     (h_loc : ∀ e ∈ C, ∀ᶠ x : n → A in nhds e, x ∈ Q → φ x = φ e) :
     ∀ᶠ b : A in nhds 0, ∀ z ∈ C ×ˢ L,
       z.1 ∈ Q → z.1 + b • z.2 ∈ Q → φ (z.1 + b • z.2) = φ z.1 := by
@@ -112,9 +117,9 @@ lemma eventually_forall_apply_add_smul_eq {A n : Type} [SemilocalField A]
 /-- Let `C` and `L` be compact sets of vectors over a finite place `A`, and let `φ` be locally
 constant along `Q` at the points of `C`. Then for some unit `u` one has `φ x = φ y` whenever
 `x ∈ Q`, `y ∈ C ∩ Q` and `x - y` lies in `u • L`. -/
-lemma exists_unit_forall_apply_eq_of_inv_smul_sub_mem {A n : Type} [SemilocalField A] [StarRing A]
-    [P : IntegralPlace A] {Q C L : Set (n → A)} (hC : IsCompact C) (hL : IsCompact L)
-    {φ : (n → A) → ℂ} (h_loc : ∀ e ∈ C, ∀ᶠ x : n → A in nhds e, x ∈ Q → φ x = φ e) :
+lemma exists_unit_forall_apply_eq_of_inv_smul_sub_mem {A n : Type} {α : Type*} [SemilocalField A]
+    [StarRing A] [P : IntegralPlace A] {Q C L : Set (n → A)} (hC : IsCompact C) (hL : IsCompact L)
+    {φ : (n → A) → α} (h_loc : ∀ e ∈ C, ∀ᶠ x : n → A in nhds e, x ∈ Q → φ x = φ e) :
     ∃ u : Aˣ, ∀ x ∈ Q, ∀ y ∈ C ∩ Q, u⁻¹ • (x - y) ∈ L → φ x = φ y := by
   -- Units are dense, since almost every element is a unit.
   obtain ⟨_, ⟨u, rfl⟩, hu⟩ : ∃ b : A, IsUnit b ∧ ∀ z ∈ C ×ˢ L,
@@ -128,17 +133,59 @@ lemma exists_unit_forall_apply_eq_of_inv_smul_sub_mem {A n : Type} [SemilocalFie
   rw [h_point] at h_step
   exact h_step hx
 
+/-- Let `φ : (n → A) → α` be a function on vectors over a finite place `A` with integral place
+structure `P`, let `Q, C : Set (n → A)` contain the support of `φ` in `C ∩ Q`, and let `u : Aˣ` be
+a unit such that `φ x = φ y` whenever `x ∈ Q`, `y ∈ C ∩ Q`, and `u⁻¹ • (x - y)` lies in
+`intVectors P.integers n` (written `R ^ n`, where `R = P.integers` is the ring of integers). Then
+there exists `Φ : (n → A) → α` that is constant on cosets of `u • R ^ n`, equals `φ y` on
+`y + u • R ^ n` for every `y ∈ support φ`, vanishes outside those cosets, and agrees with `φ` on
+`Q`. -/
+private lemma exists_lattice_step_extension {A n : Type} {α : Type*} [Zero α] [SemilocalField A]
+    [StarRing A] [P : IntegralPlace A] {Q C : Set (n → A)} {φ : (n → A) → α} (u : Aˣ)
+    (h_supp : ∀ x : n → A, φ x ≠ 0 → x ∈ C ∩ Q)
+    (hu : ∀ x ∈ Q, ∀ y ∈ C ∩ Q, u⁻¹ • (x - y) ∈ intVectors P.integers n → φ x = φ y) :
+    ∃ Φ : (n → A) → α,
+      (∀ x y : n → A, u⁻¹ • (x - y) ∈ intVectors P.integers n → Φ x = Φ y) ∧
+      (∀ {x : n → A} (y : support φ), u⁻¹ • (x - y) ∈ intVectors P.integers n → Φ x = φ y) ∧
+      (∀ {x : n → A}, Φ x ≠ 0 → ∃ y : support φ, u⁻¹ • (x - y) ∈ intVectors P.integers n) ∧
+      ∀ x ∈ Q, Φ x = φ x := by
+  classical
+  -- Give `Φ` the value `φ y` on the class `y + u • L` if `φ y ≠ 0`, and `0` on the other classes.
+  let L := (intVectors P.integers n).toAddSubgroup
+  let latticeClass (x : n → A) : (n → A) ⧸ L := (u⁻¹ • x : n → A)
+  have class_eq (x y : n → A) :
+      latticeClass x = latticeClass y ↔ u⁻¹ • (x - y) ∈ intVectors P.integers n := by
+    rw [smul_sub]
+    exact QuotientAddGroup.eq_iff_sub_mem
+  have const {x : n → A} (hx : x ∈ Q) (y : support φ) (hxy : latticeClass x = latticeClass y) :
+      φ x = φ y := hu x hx y (h_supp y y.property) ((class_eq x y).1 hxy)
+  have h_factor : (fun y : support φ ↦ φ y).FactorsThrough (fun y : support φ ↦ latticeClass y) :=
+    fun {x y} h ↦ const (h_supp x x.property).2 y h
+  let value := Function.extend (fun y : support φ ↦ latticeClass y) (fun y ↦ φ y) 0
+  let Φ (x : n → A) := value (latticeClass x)
+  have Φ_eq {x : n → A} (y : support φ) (hy : latticeClass y = latticeClass x) : Φ x = φ y :=
+    (congrArg value hy).symm.trans (h_factor.extend_apply 0 y)
+  refine ⟨Φ, fun x y hxy ↦ congrArg value ((class_eq x y).2 hxy),
+    fun y hy ↦ Φ_eq y ((class_eq _ _).2 hy).symm, fun hx ↦ ?_, fun x hx ↦ ?_⟩
+  · by_contra h
+    exact hx (Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ h ⟨y, (class_eq _ _).1 hy.symm⟩)
+  · by_cases h : ∃ y : support φ, latticeClass y = latticeClass x
+    · obtain ⟨y, hy⟩ := h
+      exact (Φ_eq y hy).trans (const hx y hy.symm).symm
+    · have h_zero : φ x = 0 := by_contra fun h_ne ↦ h ⟨⟨x, h_ne⟩, rfl⟩
+      exact (Function.extend_apply' _ _ _ h).trans h_zero.symm
+
 /-- Let `φ` be a function on vectors over a finite place `A`, supported in `C ∩ Q` with `C` compact,
 locally constant along `Q` at the points of `C`, and invariant on its support under a group `H` of
 matrices in `GL n R`, where `R = P.integers` is the ring of integers. Then `φ` agrees on `Q` with a
 compactly supported function `Φ` that is invariant under small translations and under `H`. -/
-theorem exists_step_function_extension {A n : Type} [SemilocalField A] [StarRing A]
-    [P : IntegralPlace A] [Fintype n] [DecidableEq n] {G : Subgroup (GL n A)} {H : Subgroup G}
-    (hH : H ≤ (intGL n P.integers).subgroupOf G) {Q C : Set (n → A)} (hC : IsCompact C)
-    {φ : (n → A) → ℂ} (h_supp : ∀ x : n → A, φ x ≠ 0 → x ∈ C ∩ Q)
+theorem exists_step_function_extension {A n : Type} {α : Type*} [Zero α] [SemilocalField A]
+    [StarRing A] [P : IntegralPlace A] [Fintype n] [DecidableEq n] {G : Subgroup (GL n A)}
+    {H : Subgroup G} (hH : H ≤ (intGL n P.integers).subgroupOf G) {Q C : Set (n → A)}
+    (hC : IsCompact C) {φ : (n → A) → α} (h_supp : ∀ x : n → A, φ x ≠ 0 → x ∈ C ∩ Q)
     (h_inv : ∀ k ∈ H, ∀ x : n → A, φ x ≠ 0 → φ ((k : GL n A).val *ᵥ x) = φ x)
     (h_loc : ∀ e ∈ C, ∀ᶠ x : n → A in nhds e, x ∈ Q → φ x = φ e) :
-    ∃ Φ : (n → A) → ℂ,
+    ∃ Φ : (n → A) → α,
       HasCompactSupport Φ ∧
       (∀ᶠ v : n → A in nhds 0, ∀ x : n → A, Φ (x + v) = Φ x) ∧
       (∀ k ∈ H, ∀ x : n → A, Φ ((k : GL n A).val *ᵥ x) = Φ x) ∧
@@ -156,7 +203,7 @@ theorem exists_step_function_extension {A n : Type} [SemilocalField A] [StarRing
   let Near (x y : n → A) : Prop := φ y ≠ 0 ∧ u⁻¹ • (x - y) ∈ intVectors P.integers n
   have const (x y : n → A) (hx : x ∈ Q) (hy : Near x y) : φ x = φ y :=
     hu x hx y (h_supp y hy.1) hy.2
-  let Φ (x : n → A) : ℂ := if hx : ∃ y : n → A, Near x y then φ hx.choose else 0
+  let Φ (x : n → A) : α := if hx : ∃ y : n → A, Near x y then φ hx.choose else 0
   have Φ_eq (x y : n → A) (hy : Near x y) : Φ x = φ y := by
     have hx : ∃ y : n → A, Near x y := ⟨y, hy⟩
     obtain ⟨h_ne, h_int⟩ : Near x hx.choose := hx.choose_spec
@@ -276,8 +323,8 @@ invertible, and let `Z` be a group between `F.congruenceSubgroup` and the integr
 The finite Bessel vector of `Z`, whose coordinates are right translates of the Bessel function
 `P.extendedBesselChar F.levelUnit`, is left invariant under the elements of `F.congruenceSubgroup`
 in `besselH`, the fixer of the hyperbolic pairs and the last frame vector. -/
-lemma PlaceData.besselVector_mul_left {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup)
-    {k : T.G} (hk : k ∈ besselH ⊓ F.congruenceSubgroup) (x : T.G) :
+lemma PlaceData.besselVector_mul_left {k : T.G} (hk : k ∈ besselH ⊓ F.congruenceSubgroup)
+    (x : T.G) :
     Z.besselVector (k * x) = Z.besselVector x := by
   ext c
   -- `k` lies in the coset `1 * F.congruenceSubgroup`, and the character of `1` is trivial.
@@ -292,10 +339,8 @@ lemma PlaceData.besselVector_mul_left {F : PlaceData ι T (m + 1)} (Z : F.Interm
 lemma PlaceData.besselVector_mul_right (x : T.G) {k : T.G} (hk : k ∈ F.congruenceSubgroup) :
     Z.besselVector (x * k) = Z.besselVector x := by
   ext c
-  rw [besselVector_apply, besselVector_apply]
-  refine Eq.trans ?_ (P.extendedBesselChar_mul_of_mem_unitaryLevel
-    (conj_mem_unitaryLevel ((Set.mem_Icc.1 Z.property).2 c.out.property) hk))
-  simp [mul_assoc]
+  apply IntegralPlace.extendedBesselChar_eq_of_inv_mul_mem
+  simpa [mul_assoc] using (Z.le_normalizer_congruenceSubgroup c.out.property k).1 hk
 
 /-- The finite Bessel vector of `Z` is a continuous function on the unitary group `T.G`. -/
 @[fun_prop] lemma PlaceData.continuous_besselVector : Continuous Z.besselVector := by
@@ -345,6 +390,8 @@ lemma inv_weylElem_mul_inv_mul {A : Type} {𝔰 : Shape} [SemilocalField A] [Sta
 namespace IntegralPlace.IsLargeLatticeData
 open New.Floors.IntegralPlace.IsLargeLatticeData
 
+variable [h : P.IsLargeLatticeData F]
+
 /-- At a large lattice datum `F`, some `Γ : Gauge F` (a scale: a notion of size with a loss
 Λ = `Γ.loss`) makes every sequence of units `r` near `p`, and every one near `q`, a head of length
 `𝔰.ϱ` (`Γ.IsHead 𝔰.ϱ r`). This means that the inverses of the products `r 0 * ⋯ * r (l-1)`,
@@ -367,16 +414,17 @@ lemma _root_.New.Floors.IntegralPlace.IsLargeLatticeData.exists_gauge_isHead {F 
   exact ⟨gauge (star α * α) (by simpa using hp.self_of_nhds 0 (Nat.zero_le _))
     (by simp [mul_comm]), hp, hq⟩
 
-/-- Let `F` be a large lattice datum. The scaled orbital integral `scaledOrbitalIntegral Z p l` is a
-density depending on `p` times `∫ W y ⊗ (W (l w_p⁻¹ y))^*` over the unitary group, with `W` the
-finite Bessel vector of `Z` and `w_p` the Weyl element of the head `p`. For `z = (r, s)` near
-`(p, 1)` with `s` in the floor group G^(ϱ), it does not change when `p` is replaced by `r` and `l`
-by `l * s`, for all `l` in G^(ϱ) at once. -/
-lemma _root_.New.Floors.IntegralPlace.IsLargeLatticeData.eventually_scaledOrbitalIntegral_mul_eq_self {F : PlaceData ι T (m + 1)}
-    (Z : F.IntermediateGroup) (p : ℕ → Aˣ) [h : P.IsLargeLatticeData F] :
+/-- If `F` is a large lattice datum of the form `T` of shape `𝔰` over a finite place `A`, `Z` is a
+group between `F.congruenceSubgroup` and the integral unitary group, and `p` is a sequence of units
+in `A`, then for `z = (r, s)` near `(p, 1)` with `s` in the floor group `T.floorGroup 𝔰.ϱ`, the
+orbital integral `besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ r * (l * s)⁻¹)`
+equals `besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ p * l⁻¹)` for all `l` in
+`T.floorGroup 𝔰.ϱ` at once. -/
+private lemma eventually_besselOrbitalIntegral_mul_eq_self :
     ∀ᶠ z : (ℕ → Aˣ) × T.G in nhds (p, 1), z.2 ∈ T.floorGroup 𝔰.ϱ →
-      ∀ l ∈ T.floorGroup 𝔰.ϱ, scaledOrbitalIntegral Z z.1 (l * z.2) = scaledOrbitalIntegral Z p
-        l := by
+      ∀ l ∈ T.floorGroup 𝔰.ϱ,
+        besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ z.1 * (l * z.2)⁻¹) =
+          besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ p * l⁻¹) := by
   -- For heads of a gauge, the integrand defining `scaledOrbitalIntegral` vanishes off the compact
   -- set `C` (`Gauge.hasMatrixSize_of_ne_zero`). For `z` near `(p, 1)` the argument changes, for all
   -- `y` in `C`, by a right translation from `F.congruenceSubgroup`.
@@ -384,22 +432,12 @@ lemma _root_.New.Floors.IntegralPlace.IsLargeLatticeData.eventually_scaledOrbita
       ∀ᶠ r : ℕ → Aˣ in nhds p, Γ.IsHead 𝔰.ϱ r := h.exists_gauge_isHead p p
   let C : Set T.G := {y : T.G | Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y : GL 𝔰.BesselIndex A).val}
   have cong_open : IsOpen (F.congruenceSubgroup : Set T.G) := unitaryLevel_open_compact.1
-  have near_cong : ∀ᶠ z : (ℕ → Aˣ) × T.G in nhds (p, 1), ∀ y ∈ C,
+  have near_cong : ∀ᶠ z : (ℕ → Aˣ) × T.G in nhds (p, 1), ∀ y ∈ Γ.orbitalSupport,
       y⁻¹ * weylElem 𝔰.ϱ p * z.2 * (weylElem 𝔰.ϱ z.1)⁻¹ * y ∈ F.congruenceSubgroup :=
-    Γ.isCompact_hasMatrixSize.eventually_forall_of_forall_eventually fun y _ ↦
+    Γ.isCompact_orbitalSupport.eventually_forall_of_forall_eventually fun y _ ↦
       -- At `(p, 1)` the product is `1`, which lies in the open group `F.congruenceSubgroup`.
       (cong_open.preimage (by fun_prop)).mem_nhds (by simp)
-  have near_unit : ∀ᶠ r : ℕ → Aˣ in nhds p, ∀ j ∈ range 𝔰.ϱ, (p j)⁻¹ * r j ∈ O.units := by
-    refine (range 𝔰.ϱ).eventually_all.2 fun j _ ↦ ?_
-    have h_cont : Continuous fun r : ℕ → Aˣ ↦ (p j)⁻¹ * r j := by fun_prop
-    exact h_cont.continuousAt.eventually_mem ((O.isOpen_units isOpen_O).mem_nhds (by simp))
-  filter_upwards [near_cong, continuousAt_fst (head_p.and near_unit)]
-    with ⟨r, s⟩ h_cong ⟨head_r, h_unit⟩ hs l hl
-  have modulus_eq (j : ℕ) (hj : j ∈ range 𝔰.ϱ) : P.modulus (r j) = P.modulus (p j) :=
-    modulus_eq_of_inv_mul_mem_units (h_unit j hj)
-  have density_eq : F.headDensity 𝔰.ϱ r 1 = F.headDensity 𝔰.ϱ p 1 := by
-    unfold headDensity
-    exact prod_congr rfl fun j hj ↦ by simp [modulus_eq j hj]
+  filter_upwards [near_cong, continuousAt_fst head_p] with ⟨r, s⟩ h_cong head_r hs l hl
   have W_eq (y : T.G) (hy : Z.besselVector y ≠ 0) :
       Z.besselVector ((weylElem 𝔰.ϱ r * (l * s)⁻¹)⁻¹ * y) =
         Z.besselVector ((weylElem 𝔰.ϱ p * l⁻¹)⁻¹ * y) := by
@@ -417,8 +455,32 @@ lemma _root_.New.Floors.IntegralPlace.IsLargeLatticeData.eventually_scaledOrbita
           (y⁻¹ * weylElem 𝔰.ϱ p * s * (weylElem 𝔰.ϱ r)⁻¹ * y) := by
       group
     exact h_ne (by rw [h_arg, besselVector_mul_right Z _ (h_cong y hC)])
-  rw [scaledOrbitalIntegral, scaledOrbitalIntegral, density_eq,
-    besselOrbitalIntegral_congr F.groupMeasure W_eq]
+  exact besselOrbitalIntegral_congr F.groupMeasure W_eq
+
+/-- Let `F` be a large lattice datum. The scaled orbital integral `scaledOrbitalIntegral Z p l` is a
+density depending on `p` times `∫ W y ⊗ (W (l w_p⁻¹ y))^*` over the unitary group, with `W` the
+finite Bessel vector of `Z` and `w_p` the Weyl element of the head `p`. For `z = (r, s)` near
+`(p, 1)` with `s` in the floor group G^(ϱ), it does not change when `p` is replaced by `r` and `l`
+by `l * s`, for all `l` in G^(ϱ) at once. -/
+lemma _root_.New.Floors.IntegralPlace.IsLargeLatticeData.eventually_scaledOrbitalIntegral_mul_eq_self {F : PlaceData ι T (m + 1)}
+    (Z : F.IntermediateGroup) (p : ℕ → Aˣ) [h : P.IsLargeLatticeData F] :
+    ∀ᶠ z : (ℕ → Aˣ) × T.G in nhds (p, 1), z.2 ∈ T.floorGroup 𝔰.ϱ →
+      ∀ l ∈ T.floorGroup 𝔰.ϱ, scaledOrbitalIntegral Z z.1 (l * z.2) = scaledOrbitalIntegral Z p
+        l := by
+  -- Near `p`, the head density is locally constant, while
+  -- `eventually_besselOrbitalIntegral_mul_eq_self` handles the orbital integral factor.
+  have near_unit : ∀ᶠ r : ℕ → Aˣ in nhds p, ∀ j ∈ range 𝔰.ϱ, (p j)⁻¹ * r j ∈ O.units := by
+    refine (range 𝔰.ϱ).eventually_all.2 fun j _ ↦ ?_
+    have h_cont : Continuous fun r : ℕ → Aˣ ↦ (p j)⁻¹ * r j := by fun_prop
+    exact h_cont.continuousAt.eventually_mem ((O.isOpen_units isOpen_O).mem_nhds (by simp))
+  filter_upwards [eventually_besselOrbitalIntegral_mul_eq_self Z p, continuousAt_fst near_unit]
+    with ⟨r, s⟩ h_orb h_unit hs l hl
+  have modulus_eq (j : ℕ) (hj : j ∈ range 𝔰.ϱ) : P.modulus (r j) = P.modulus (p j) :=
+    modulus_eq_of_inv_mul_mem_units (h_unit j hj)
+  have density_eq : F.headDensity 𝔰.ϱ r 1 = F.headDensity 𝔰.ϱ p 1 := by
+    unfold headDensity
+    exact prod_congr rfl fun j hj ↦ by simp [modulus_eq j hj]
+  rw [scaledOrbitalIntegral, scaledOrbitalIntegral, density_eq, h_orb hs l hl]
 
 /-- Let `F` be a large lattice datum. The scaled orbital integral `scaledOrbitalIntegral Z p l`
 vanishes for `l` in the floor group `T.floorGroup 𝔰.ϱ` outside some compact set. -/
@@ -426,8 +488,8 @@ lemma _root_.New.Floors.IntegralPlace.IsLargeLatticeData.exists_isCompact_scaled
     (Z : F.IntermediateGroup) (p : ℕ → Aˣ) [h : P.IsLargeLatticeData F] :
     ∃ C : Set T.G, IsCompact C ∧ ∀ l ∈ T.floorGroup 𝔰.ϱ,
       scaledOrbitalIntegral Z p l ≠ 0 → l ∈ C := by
-  -- If the integral at `l` is not zero, some `y` and `y' = l w⁻¹ y` lie in the compact set `S`,
-  -- where `w` is the Weyl element of `p`, and `l = y' y⁻¹ w`.
+  -- If the integral at `l` is not zero, some `y` and `y' = l w⁻¹ y` lie in the compact set
+  -- `Γ.orbitalSupport`, where `w` is the Weyl element of `p`, and `l = y' y⁻¹ w`.
   obtain ⟨Γ, hp⟩ : ∃ Γ : Gauge F, Γ.IsHead 𝔰.ϱ p :=
     (h.exists_gauge_isHead p p).imp fun Γ ⟨h_near, _⟩ ↦ h_near.self_of_nhds
   have h_cut : F.IsCut Z.besselVector := isCut_besselVector Z
@@ -438,12 +500,13 @@ lemma _root_.New.Floors.IntegralPlace.IsLargeLatticeData.exists_isCompact_scaled
   obtain ⟨y, hy, hy'⟩ : ∃ y : T.G, Z.besselVector y ≠ 0 ∧
       Z.besselVector ((weylElem 𝔰.ϱ p * l⁻¹)⁻¹ * y) ≠ 0 :=
     exists_ne_zero_of_besselOrbitalIntegral_ne_zero (right_ne_zero_of_smul h_ne)
-  have y_mem : y ∈ S := Γ.hasMatrixSize_of_ne_zero h_cut hp (inv_mem hl) hy hy'
+  have y_mem : y ∈ Γ.orbitalSupport := Γ.hasMatrixSize_of_ne_zero h_cut hp (inv_mem hl) hy hy'
   set y' : T.G := (weylElem 𝔰.ϱ p * l⁻¹)⁻¹ * y
   -- The two points change roles for the head `star p` and the link `l`.
   have h_back : (weylElem 𝔰.ϱ (star p) * l)⁻¹ * y' = y := by
     simp [y', mul_assoc, (weylElem_mul_left_comm hl).1]
-  have y'_mem : y' ∈ S := Γ.hasMatrixSize_of_ne_zero h_cut hp.star_head hl hy' (by rwa [h_back])
+  have y'_mem : y' ∈ Γ.orbitalSupport :=
+    Γ.hasMatrixSize_of_ne_zero h_cut hp.star_head hl hy' (by rwa [h_back])
   exact ⟨(y, y'), ⟨y_mem, y'_mem⟩, by simp [y']⟩
 
 /-- At a large lattice datum `F` and for `l` in the floor group G^(ϱ), the pairing of the scaled
@@ -469,6 +532,7 @@ lemma _root_.New.Floors.IntegralPlace.IsLargeLatticeData.inner_scaledOrbitalInte
     h_density]
   simp [mul_assoc]
 
+variable {p q} in
 /-- Let `p` and `q` be heads for a gauge `Γ` of a large lattice datum, and let `l` lie in the floor
 group G^(ϱ). If the integrand `unfoldedPairing Z p q l` of the pairing of the scaled orbital
 integrals is nonzero at `(y₁, y₂)`, then the entries of `y₁` and `y₂` have size `60 * 𝔰.n ^ 2` for
@@ -538,23 +602,26 @@ lemma _root_.New.Floors.IntegralPlace.IsLargeLatticeData.integrable_unfoldedPair
       ∀ y : T.G × T.G, ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i ≤ ‖B y‖ₑ * C :=
     (exists_lintegral_enorm_unfoldedPairing_le Z p q i).imp
       fun C ⟨hC, h_bd⟩ ↦ ⟨hC, fun (y₁, y₂) ↦ h_bd l y₁ y₂⟩
-  let S : Set T.G := {y : T.G | Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y : GL 𝔰.BesselIndex A).val}
-  have hS : IsCompact S := Γ.isCompact_hasMatrixSize
-  have h_supp : support (fun y : T.G × T.G ↦ ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i) ⊆ S ×ˢ S := by
+  have h_supp : support (fun y : T.G × T.G ↦ ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i) ⊆
+      Γ.orbitalSupport ×ˢ Γ.orbitalSupport := by
     rintro ⟨y₁, y₂⟩ hy
     obtain ⟨k, hk, h_ne⟩ : ∃ k ∈ T.floorGroup i, ‖Φ k (y₁, y₂)‖ₑ ≠ 0 :=
       exists_ne_zero_of_ae (ae_descConv_mem ae_floorMeasure_mem) hy
     exact hasMatrixSize_of_unfoldedPairing_ne_zero Z hp.self_of_nhds hq.self_of_nhds
       (mul_mem (floorGroup_anti hi hk) hl) (eNorm_ne_zero.1 h_ne)
-  have hB_int : IntegrableOn B (S ×ˢ S) M₂ := hB.continuousOn.integrableOn_compact (hS.prod hS)
+  have hB_int : IntegrableOn B (Γ.orbitalSupport ×ˢ Γ.orbitalSupport) M₂ :=
+    hB.continuousOn.integrableOn_compact
+      (Γ.isCompact_orbitalSupport.prod Γ.isCompact_orbitalSupport)
   refine ⟨hΦ.aestronglyMeasurable, ?_⟩
   calc ∫⁻ z, ‖uncurry Φ z‖ₑ ∂(F.quotientMeasureFrom i).prod M₂
     _ = ∫⁻ y, ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i ∂M₂ :=
       lintegral_prod_symm _ hΦ.eNorm.aemeasurable
-    _ = ∫⁻ y in S ×ˢ S, ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i ∂M₂ :=
+    _ = ∫⁻ y in Γ.orbitalSupport ×ˢ Γ.orbitalSupport,
+          ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i ∂M₂ :=
       (setLIntegral_eq_of_support_subset h_supp).symm
-    _ ≤ ∫⁻ y in S ×ˢ S, ‖B y‖ₑ * C ∂M₂ := lintegral_mono h_le
-    _ = (∫⁻ y in S ×ˢ S, ‖B y‖ₑ ∂M₂) * C := lintegral_mul_const' C _ hC.ne
+    _ ≤ ∫⁻ y in Γ.orbitalSupport ×ˢ Γ.orbitalSupport, ‖B y‖ₑ * C ∂M₂ := lintegral_mono h_le
+    _ = (∫⁻ y in Γ.orbitalSupport ×ˢ Γ.orbitalSupport, ‖B y‖ₑ ∂M₂) * C :=
+      lintegral_mul_const' C _ hC.ne
     _ < ∞ := ENNReal.mul_lt_top hB_int.hasFiniteIntegral hC
 
 /-- If `F` is a large lattice datum and `l` lies in `T.floorGroup 𝔰.ϱ`, the group fixing every basis
@@ -574,6 +641,7 @@ lemma _root_.New.Floors.IntegralPlace.IsLargeLatticeData.integrable_inner_scaled
   filter_upwards [h_mem] with k hk
   exact (inner_scaledOrbitalIntegral Z p q (mul_mem (floorGroup_anti 𝔰.ϱ.le_succ hk) hl)).symm
 
+omit h in
 /-- For `a` and `s` in the floor group `T.floorGroup 𝔰.ϱ`, the integrand `unfoldedPairing Z p q` at
 the inverse link `a * s⁻¹` and the pair `(s * y, s * y * x)` is ⟪W (s y), W (s y x)⟫ times ⟪W (r (a
 w_p⁻¹ y) x), W (a w_p⁻¹ y)⟫. Here `W = Z.besselVector`, `w_p = weylElem 𝔰.ϱ p` and

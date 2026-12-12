@@ -221,6 +221,15 @@ lemma of_sum {s : Finset α} {c : α → ℂ} (hc : ∀ i ∈ s, (d : ℂ) * c i
       (fun _ _ ↦ by rw [map_zero, norm_zero])).trans_le (hB hp σ)
   · exact (sum_indicator_index (h := fun _ a ↦ a • v _) _ (fun _ _ ↦ zero_smul ℂ _)).symm
 
+variable (v) in
+/-- The mean `∑ i, (Fintype.card α : ℂ)⁻¹ • v i` is an admissible combination of size `1`,
+with denominator `d` away from `n`, if `Fintype.card α` divides `d * n ^ k`. -/
+lemma of_mean [Fintype α] [Nonempty α] {k : ℕ}
+    (h_card : Fintype.card α ∣ d * n ^ k) :
+    IsAdmissibleCombination v (Finset.univ : Finset α) n d p 1
+      (∑ i, (Fintype.card α : ℂ)⁻¹ • v i) :=
+  of_sum (fun _ _ ↦ div_mem_integralAway h_card) fun _ σ ↦ by simp
+
 /-- A single term `c • v x` with `x ∈ A` is an admissible combination of size `1` if `d · c` is
 integral away from `n` and, under `p`, all conjugates `σ c` have absolute value at most `1`. -/
 lemma smul_single {c : ℂ} {x : α} (hx : x ∈ A) (hc_int : (d : ℂ) * c ∈ integralAway n)
@@ -253,7 +262,6 @@ any denominator `e` divisible by `d d'` and any size `C` that is at least `B |B'
 lemma bind {v' : α' → Z} {e : ℕ} {C : ℝ} (hz : IsAdmissibleCombination v A n d p B z) (d' : ℕ)
     (B' : ℝ) (hv : ∀ x ∈ A, IsAdmissibleCombination v' A' n d' p B' (v x)) (hd : d * d' ∣ e)
     (hB : p → B * |B'| ≤ C) : IsAdmissibleCombination v' A' n e p C z := by
-  classical
   -- If `z = ∑ c x • v x` and `v x = ∑ r x y • v' y`, take the coefficients `∑ c x • r x`.
   obtain ⟨c, hc, rfl⟩ := hz
   obtain ⟨k, rfl⟩ := hd
@@ -403,6 +411,15 @@ lemma star_idem_smul_mem_translations {q : ℕ} (𝔪 : Modulus E) {d : Ô E}
   calc Valued.v (t w) = Valued.v ((q : 𝔸f E) w * t w) := by rw [map_mul, h_unit, one_mul]
     _ ≤ 1 := mem_Ô.1 h_int w
 
+section SchrodingerOp
+
+variable {g : 𝓞 E} {q : ℕ} [WeilData E] {s : n → ℤˣ} (V : Space E n s) (𝔪 : Modulus E)
+  {Ψ : (n → 𝔪.ResidueRing) → ℂ} {p : Prop} {B : ℝ} {u v : 𝒮 V} (hg : g * q ∈ 𝔪.ideal)
+  (hΨ_int : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
+  (hΨ_size : p → ∀ σ : ℂ ≃+* ℂ, ∑ x : n → 𝔪.ResidueRing, ‖σ (Ψ x)‖ ≤ B)
+  (huv : V.projOn 𝔪.places u = v)
+include hg hΨ_int hΨ_size huv
+
 /-- Let `E` be a CM field with Weil data (the choices that fix the Weil representation), `V` a
 hermitian space over `E` with coordinates `n` and signs `s`, and `𝒮 V` the space of its Weil
 representation, on which a finite adelic vector `y` acts by the Heisenberg operator
@@ -414,12 +431,8 @@ it sends `u` to a finite sum `∑ r y • finHeisenbergOp y v` over vectors `y` 
 integral away from `q`. Each `N(g) ^ card n * r y` is integral away from `q`, with `N(g)` the
 absolute norm of `(g)`. If under the proposition `p` all `∑ ‖σ (Ψ x)‖ ≤ B`, for the automorphisms
 `σ` of `ℂ`, then under `p` all `∑ ‖σ (r y)‖ ≤ B`. -/
-lemma isAdmissibleCombination_schrodingerOp_of_reduction {g : 𝓞 E} {q : ℕ} [WeilData E]
-    {s : n → ℤˣ} (V : Space E n s) (𝔪 : Modulus E) {Ψ : (n → 𝔪.ResidueRing) → ℂ} {p : Prop}
-    {B : ℝ} {u v : 𝒮 V} (hg : g * q ∈ 𝔪.ideal)
-    (hΨ_int : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
-    (hΨ_size : p → ∀ σ : ℂ ≃+* ℂ, ∑ x : n → 𝔪.ResidueRing, ‖σ (Ψ x)‖ ≤ B)
-    (huv : V.projOn 𝔪.places u = v) {d : Ô E} (hd : 𝔪.reduction (d * q) = 0) :
+lemma isAdmissibleCombination_schrodingerOp_of_reduction {d : Ô E}
+    (hd : 𝔪.reduction (d * q) = 0) :
     IsAdmissibleCombination (fun y : n → 𝔸f E ↦ V.finHeisenbergOp y v)
       (translations n q (star (d : 𝔸f E))) q
       (absNorm (span {g}) ^ card n) p B (V.schrodingerOp 𝔪.places (𝔪.liftFn Ψ) u) := by
@@ -436,23 +449,15 @@ lemma isAdmissibleCombination_schrodingerOp_of_reduction {g : 𝓞 E} {q : ℕ} 
   have hy (b : n → 𝔪.ResidueRing) : y b ∈ translations n q (star (d : 𝔸f E)) :=
     star_idem_smul_mem_translations 𝔪 hd (z b)
   let c : ℂ := (card (n → 𝔪.ResidueRing) : ℂ)⁻¹
-  have hc_int : ↑(absNorm (span {g}) ^ card n) * c ∈ integralAway q :=
-    div_mem_integralAway (card_residueRing_pi_dvd 𝔪 hg)
   have h_point (a : n → 𝔪.ResidueRing) :
       IsAdmissibleCombination (fun y ↦ V.finHeisenbergOp y v) (translations n q (star (d : 𝔸f E))) q
         (absNorm (span {g}) ^ card n) p 1 (δ a) := by
     let w (b : n → 𝔪.ResidueRing) : 𝒮 V := 𝔪.primAddChar (-a ⬝ᵥ b) • V.finHeisenbergOp (y b) v
     have h_mean : δ a = ∑ b : n → 𝔪.ResidueRing, c • w b := by
       simp only [δ, c, w, y, 𝔪.schrodingerOp_single_eq_mean_translate_projOn V u a hz, huv]
-    have h_comb : IsAdmissibleCombination w (Finset.univ : Finset (n → 𝔪.ResidueRing)) q
-        (absNorm (span {g}) ^ card n) p 1 (δ a) := by
-      simpa only [h_mean] using .of_sum (fun _ _ ↦ hc_int) (by
-        simp only [card_pi, Finset.prod_const, Finset.card_univ, Nat.cast_pow, map_inv₀,
-          map_pow, map_natCast, norm_inv, norm_pow, RCLike.norm_natCast, Finset.sum_const,
-          nsmul_eq_mul, ne_eq, pow_eq_zero_iff', Nat.cast_eq_zero, card_ne_zero, false_and,
-          not_false_eq_true, mul_inv_cancel₀, le_refl, implies_true, c])
-    exact h_comb.of_eq_isOfFinOrder_smul fun b _ ↦
-      ⟨𝔪.primAddChar (-a ⬝ᵥ b), h_root _, y b, hy b, rfl⟩
+    rw [h_mean]
+    exact (IsAdmissibleCombination.of_mean w (card_residueRing_pi_dvd 𝔪 hg)).of_eq_isOfFinOrder_smul
+      fun b _ ↦ ⟨𝔪.primAddChar (-a ⬝ᵥ b), h_root _, y b, hy b, rfl⟩
   have h_sum : V.schrodingerOp 𝔪.places (𝔪.liftFn Ψ) u = ∑ a : n → 𝔪.ResidueRing, Ψ a • δ a := by
     conv_lhs => rw [pi_eq_sum_univ' Ψ]
     simp only [map_sum, map_smul, sum_apply, smul_apply, δ]
@@ -472,16 +477,14 @@ operator `V.schrodingerOp` attached to `Ψ` sends `u` to a finite sum `∑ r y �
 over vectors `y` with `star g • y` integral away from `q`, and each `N(g) ^ card n * r y` is
 integral away from `q`, with `N(g)` the absolute norm of `(g)`. If under the proposition `p` all
 `∑ ‖σ (Ψ x)‖ ≤ B`, for the automorphisms `σ` of `ℂ`, then under `p` all `∑ ‖σ (r y)‖ ≤ B`. -/
-lemma isAdmissibleCombination_schrodingerOp {g : 𝓞 E} {q : ℕ} [WeilData E] {s : n → ℤˣ}
-    (V : Space E n s) (𝔪 : Modulus E) {Ψ : (n → 𝔪.ResidueRing) → ℂ} {p : Prop} {B : ℝ} {u v : 𝒮 V}
-    (hg : g * q ∈ 𝔪.ideal) (hΨ_int : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
-    (hΨ_size : p → ∀ σ : ℂ ≃+* ℂ, ∑ x : n → 𝔪.ResidueRing, ‖σ (Ψ x)‖ ≤ B)
-    (huv : V.projOn 𝔪.places u = v) :
+lemma isAdmissibleCombination_schrodingerOp :
     IsAdmissibleCombination (fun y : n → 𝔸f E ↦ V.finHeisenbergOp y v)
       (translations n q (star (algebraMap (𝓞 E) (Ô E) g : 𝔸f E))) q
       (absNorm (span {g}) ^ card n) p B (V.schrodingerOp 𝔪.places (𝔪.liftFn Ψ) u) :=
   isAdmissibleCombination_schrodingerOp_of_reduction V 𝔪 hg hΨ_int hΨ_size huv
     (by simpa only [map_mul, reduction_algebraMap, map_natCast] using Quotient.eq_zero_iff_mem.2 hg)
+
+end SchrodingerOp
 
 end New.Seesaw
 

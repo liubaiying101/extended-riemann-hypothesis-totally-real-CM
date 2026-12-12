@@ -2,10 +2,10 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Tactic.Monotonicity.Lemmas
 public import New.Derivatives.Divisibility.Count
-public import New.UpperBound.Size.ShortColumns
+public import New.UpperBound.Objects.Weights
+public import New.UpperBound.Size.PrimeMeasures
 import New.Derivatives.Sharpness.NearPairs
 
 /-!
@@ -65,11 +65,7 @@ height one at the places of `ev` from the diagrams `D.columnCount`, read at heig
 number of boxes before the removal. -/
 noncomputable def divisibilityBound (p : ℕ) [Fact p.Prime] [PadicPlace p] (j : ℕ)
     (ev : Finset D.Φ) : ℝ :=
-  predictedDivisibility P.d p (fun e τ ↦ P.partner D.towerExp p e τ)
-    (eraseHeightOne D.columnCount ev) (D.n (j + 1)) +
-    gammaPrime P.d p * (boxes D.columnCount (D.n (j + 1)) - boxes (eraseHeightOne D.columnCount ev)
-      (D.n (j + 1))) -
-    D.f * D.n (j + 1) ^ 3 * (1 + logb p (max (boxes D.columnCount (D.n (j + 1))) 1 : ℕ))
+  erasedDivisibilityBound P.d p (fun e τ ↦ P.partner D.towerExp p e τ) D.columnCount (D.n (j + 1)) ev D.f
 
 /-- The length of the long row at `τ` (the `a` columns of height one at an `a`-place) after removing
 the long rows at the places of `ev`. -/
@@ -102,6 +98,19 @@ lemma summable_partnerTerm [PadicPlace p] (j : ℕ) (S : Finset D.Φ) (τ : D.Φ
   · unfold longRow
     apply h_abs <;> positivity
   · simp
+
+open scoped Classical in
+/-- At a place `τ`, the series of `a / p ^ e` over the collisions `e` outside `S`
+(`New.Data.IsCollision`) is summable: its terms are among those of `∑_{e ∈ I_p} a / p ^ e`, where
+`I_p = positivePartnerExponents P.d p`. -/
+lemma summable_isCollision [PadicPlace p] (S : Finset D.Φ) (τ : D.Φ) :
+    Summable fun e : ℕ ↦ if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0 := by
+  refine (hasSum_div_pow_positivePartnerExponents P.d p D.a).summable.of_nonneg_of_le
+    (fun e ↦ by positivity) fun e ↦ ?_
+  by_cases h_collision : D.IsCollision p S τ e
+  · rw [ite_eq_left h_collision, ite_eq_left h_collision.1]
+  · rw [ite_eq_right h_collision]
+    positivity
 
 /-- After removing the long rows at the places of `S`, the number of columns of height one at `τ`
 below `n_{j+1}` is `longRow S τ`. -/
@@ -161,29 +170,39 @@ lemma IsCollision.ne_and_odd_and_dvd {p : ℕ} [Fact p.Prime] [PadicPlace p]
     ((mem_partnerExponents.1 (mem_positivePartnerExponents.1 he_pos).2).resolve_left h_ne).2
   exact ⟨h_ne, h_odd, (D.partner_mem_aPlaces_iff h_odd τ hτ_a).1 hpart_a⟩
 
-/-- Let `p` be a prime and `S` a set of infinite places of `E`. If every collision has `e ≥ o`,
-then `collisionSum p S` is at most `2 f a / p ^ o`. -/
+/-- If a predicate `Q` on `ℕ` only holds for exponents `e ≥ o`, then for any `p ≥ 2` and `0 ≤ a`,
+the series `∑' e, if Q e then a / p ^ e else 0` is bounded by the geometric series
+`a / p ^ o * 2`. -/
+private lemma tsum_ite_div_pow_le {Q : ℕ → Prop} [DecidablePred Q] {p o : ℕ} (hp : 2 ≤ p)
+    {a : ℝ} (ha : 0 ≤ a) (h_le : ∀ {e : ℕ}, Q e → o ≤ e) :
+    ∑' e : ℕ, ite (Q e) (a / (p : ℝ) ^ e) 0 ≤ a / (p : ℝ) ^ o * 2 := by
+  -- The series starts at `e = o`, and as `p ≥ 2` its terms are at most those of the geometric
+  -- series with first term `a / p ^ o` and ratio `1 / 2`.
+  set t : ℕ → ℝ := fun e ↦ ite (Q e) (a / (p : ℝ) ^ e) 0
+  have h_support : Function.support t ⊆ Set.range (o + ·) :=
+    fun e he ↦ le.dest (by grind)
+  have h_bound (e : ℕ) : ‖t (o + e)‖ ≤ a / (p : ℝ) ^ o * 2 / 2 / 2 ^ e :=
+    calc ‖t (o + e)‖ ≤ a / (p : ℝ) ^ o / (p : ℝ) ^ e := by
+          unfold t
+          split
+          · simp [pow_add, ← div_div, abs_of_nonneg ha]
+          · rw [norm_zero]; positivity
+      _ ≤ a / (p : ℝ) ^ o / 2 ^ e := by gcongr; exact mod_cast hp
+      _ = _ := by ring
+  grw [← (add_right_injective o).tsum_eq h_support, le_norm_self (tsum _)]
+  exact tsum_of_norm_bounded (hasSum_geometric_two' _) h_bound
+
+/-- Let `p` be a prime and `S` a set of infinite places of `E` (`D.Φ` is the type of these places,
+`f` their number). If every collision has `e ≥ o`, then `collisionSum p S`, the sum of `a / p ^ e`
+over the collisions, is at most `2 f a / p ^ o`; here `a = D.a` is the length of a long row. -/
 lemma collisionSum_le [PadicPlace p] {S : Finset D.Φ} {o : ℕ}
     (h_le : ∀ {τ : D.Φ} {e : ℕ}, D.IsCollision p S τ e → o ≤ e) :
     D.collisionSum p S ≤ 2 * D.f * D.a / p ^ o := by
   classical
-  -- At each of the `f` places the series starts at `e = o`, and as `p ≥ 2` its terms are at most
-  -- those of the geometric series with first term `a / p ^ o` and ratio `1 / 2`.
+  -- At each of the `f` places the series starts at `e = o` and is bounded by `D.a / p ^ o * 2`.
   have h_place (τ : D.Φ) :
-      ∑' e : ℕ, ite (D.IsCollision p S τ e) (D.a / p ^ e : ℝ) 0 ≤ D.a / p ^ o * 2 := by
-    set t : ℕ → ℝ := fun e ↦ ite (D.IsCollision p S τ e) (D.a / p ^ e : ℝ) 0
-    have h_support : Function.support t ⊆ Set.range (o + ·) :=
-      fun e he ↦ le.dest (by grind)
-    have h_bound (e : ℕ) : ‖t (o + e)‖ ≤ D.a / p ^ o * 2 / 2 / 2 ^ e :=
-      calc ‖t (o + e)‖ ≤ (D.a / p ^ o / p ^ e : ℝ) := by
-            unfold t
-            split
-            · simp [pow_add, ← div_div]
-            · rw [norm_zero]; positivity
-        _ ≤ D.a / p ^ o / 2 ^ e := by gcongr; exact mod_cast q.out.two_le
-        _ = _ := by ring
-    grw [← (add_right_injective o).tsum_eq h_support, le_norm_self (tsum _)]
-    exact tsum_of_norm_bounded (hasSum_geometric_two' _) h_bound
+      ∑' e : ℕ, ite (D.IsCollision p S τ e) (D.a / p ^ e : ℝ) 0 ≤ D.a / p ^ o * 2 :=
+    tsum_ite_div_pow_le q.out.two_le (Nat.cast_nonneg D.a) fun h ↦ h_le h
   grw [collisionSum, h_place]
   simp [field]
 
@@ -203,7 +222,7 @@ lemma mul_collisionSum_le_loss [PadicPlace p] (hp : D.IsSmallNonsplit p)
   · -- Otherwise a collision has `e` an odd multiple of `o₀`. So either there is none, or `o₀` is
     -- odd and exceeds `ceilLogLifts p`, as `p` is not exceptional; and `m ≤ p ^ ceilLogLifts p`.
     have h_far {τ : D.Φ} {e : ℕ} (hc : D.IsCollision p ∅ τ e) : D.ceilLogLifts p + 1 ≤ e := by
-      obtain ⟨h_ne, h_odd, h_dvd⟩ := hc.ne_and_odd_and_dvd
+      obtain ⟨_, h_odd, h_dvd⟩ := hc.ne_and_odd_and_dvd
       grind [IsExceptional, chiK_cases, Odd.of_dvd_nat, Nat.le_of_dvd h_odd.pos h_dvd]
     grw [collisionSum_le h_far, le_pow_clog q.out.one_lt D.m, ← ceilLogLifts]
     have hp_ne : p ≠ 0 := q.out.ne_zero
@@ -292,7 +311,7 @@ all places, in the columns of height below the rank `n_{j+1} = D.n (j + 1)`. The
 lemma one_add_logb_boxes_le (hj : j < D.m) :
     1 + logb p (max (boxes D.columnCount (D.n (j + 1))) 1 : ℕ) ≤ D.logB ^ 2 := by
   have h_low (σ : D.Φ) : (D.lowBoxes j σ : ℝ) ≤ D.M :=
-    (lowBoxes_le hj σ).trans D.le_of_hasLogBound
+    (lowBoxes_le hj σ).trans (D.le_of_hasLogBound (by scale_grind D))
   have h_boxes : ((max (boxes D.columnCount (D.n (j + 1))) 1 : ℕ) : ℝ) ≤ D.f * D.a + D.f * D.M +
     1 := by
     grw [max_le_add_of_nonneg (Nat.zero_le _) zero_le_one, cast_add_one,
@@ -304,7 +323,10 @@ lemma one_add_logb_boxes_le (hj : j < D.m) :
     linarith only [Real.log_two_gt_d9]
   calc _ ≤ 1 + Real.log (D.f * D.a + D.f * D.M + 1) / (1 / 2) := by
         grw [logb, ← h_log, h_boxes]
-    _ ≤ D.logB ^ 2 := D.le_of_hasLogBound
+    _ ≤ D.logB ^ 2 := D.le_of_hasLogBound (by scale_grind D)
+
+variable (hj : j < D.m)
+include hj
 
 /-- Let `j < m`, let the prime `p` be below the cut-off `x₁` and non-split in `K = ℚ(√-d)`, let
 `e ∈ positivePartnerExponents P.d p`, let `S` be a set of infinite places of `E`, and let
@@ -315,8 +337,7 @@ modulo `q₁`. With `a = x b` the product of the scales `x` and `b`, the weight 
 than `1`. For an a-place `τ` the number `(a / p ^ e - w τ')₊` is at most
 `(L τ / p ^ e - L τ' - c τ')₊ + x ^ 60`, plus `a / p ^ e` if `τ ∈ S` or if `(τ, e)` is a collision.
 For `τ ∈ S` and `e = 1` the bound still holds with `a / x₁` added on the left. -/
-lemma posPart_sub_weight_le_posPart_longRow [PadicPlace p] (hj : j < D.m)
-    (hp : D.IsSmallNonsplit p)
+lemma posPart_sub_weight_le_posPart_longRow [PadicPlace p] (hp : D.IsSmallNonsplit p)
     (S : Finset D.Φ) (τ : D.Φ) {e : ℕ} (he : e ∈ positivePartnerExponents P.d p)
     [Decidable (D.IsCollision p S τ e)] :
     (if τ ∈ D.aPlaces then (D.a / p ^ e - D.weight (P.partner D.towerExp p e τ) : ℝ)⁺ else 0) +
@@ -336,7 +357,7 @@ lemma posPart_sub_weight_le_posPart_longRow [PadicPlace p] (hj : j < D.m)
     positivity
   have h_nonneg : (0 : ℝ) ≤ D.weight τ' := Nat.cast_nonneg _
   simp only [IsCollision, ← hτ', mem_inter, h_aPlace, he, posPart_def, longRow]
-  by_cases h_removed : τ ∈ S
+  by_cases τ ∈ S
   · -- A removed row: only the surplus at `e = 1` is to be absorbed.
     have h_surplus (h_one : e = 1) : (D.a / D.x₁ : ℝ) ≤ D.a / p ^ e := by
       simpa [h_one] using div_le_div_of_nonneg_left (Nat.cast_nonneg D.a) hp_pos hp.1.le
@@ -347,7 +368,7 @@ lemma posPart_sub_weight_le_posPart_longRow [PadicPlace p] (hj : j < D.m)
 /-- For `j < m` and `z > 0`, the second term of the gain, `k (w(τ) / z - w(τ'))₊` with `w` the
 weight and `k` the least height of a column other than `1`, exceeds the same expression in the boxes
 of the low columns by at most `x ^ 60`. -/
-lemma mul_posPart_weight_le (hj : j < D.m) (τ τ' : D.Φ) {z : ℝ} (hz : 0 < z) :
+lemma mul_posPart_weight_le (τ τ' : D.Φ) {z : ℝ} (hz : 0 < z) :
     D.k * (D.weight τ / z - D.weight τ')⁺ ≤ (D.lowBoxes j τ / z - D.lowBoxes j τ')⁺ + D.x ^ 60 := by
   have h_lower : D.k * (D.weight τ / z) ≤ D.lowBoxes j τ / z := by
     grw [← mul_div_assoc, mul_weight_le_lowBoxes j τ]
@@ -363,7 +384,7 @@ in these columns. Then `min (L τ) (L (-τ) + c (-τ)) + c τ + min (l τ) (l (-
 (class `-1`). The term `2 (b + x⁶⁰)` bounds the low columns at b-places, where the weight is `b`;
 it is not absorbed by `a / (d m)` when `d` is large. -/
 lemma min_longRow_add_lowColumns_add_min_lowBoxes_le [PadicPlace P.d]
-    (hj : j < D.m) (S : Finset D.Φ) (τ : D.Φ) :
+    (S : Finset D.Φ) (τ : D.Φ) :
     min (longRow S τ) (longRow S (P.partner D.towerExp P.d 0 τ) +
           D.lowColumns j (P.partner D.towerExp P.d 0 τ)) + D.lowColumns j τ +
         min (D.lowBoxes j τ : ℝ) (D.lowBoxes j (P.partner D.towerExp P.d 0 τ)) ≤
@@ -406,12 +427,13 @@ lemma min_longRow_add_lowColumns_add_min_lowBoxes_le [PadicPlace P.d]
   have hu : 0 ≤ u := by positivity
   linarith [h_columns τ]
 
-/-- Let `p` be a prime, `j < m` (the number of lifts) and `S` a set of infinite places of `E`.
+/-- Let `p` be a natural number, `j < m` (the number of lifts) and `S` a set of infinite
+places of `E`.
 Remove from the diagrams `D.columnCount` the columns of height one at the places of `S`, and read
 them at heights below `n_{j+1}`. Their `predictedDivisibility` at `p`, for the partner map
 `P.partner D.towerExp p`, is `v(π_p)` times the sum over `e` and `τ` of `partnerTerm p j S τ e`,
 less a correction if `p = d`, which is at most `f (2 a / (p m)) + lossAtD p / m`. -/
-lemma sub_le_predictedDivisibility [PadicPlace p] (hj : j < D.m) (S : Finset D.Φ) :
+lemma sub_le_predictedDivisibility [PadicPlace p] (S : Finset D.Φ) :
     piPrimeValuation P.d p * ∑ τ : D.Φ, ∑' e : ℕ, partnerTerm p j S τ e -
         (D.f * (2 * (D.a / p / D.m)) + D.lossAtD p / D.m) ≤
       predictedDivisibility P.d p (fun e τ ↦ P.partner D.towerExp p e τ)
@@ -436,7 +458,7 @@ lemma sub_le_predictedDivisibility [PadicPlace p] (hj : j < D.m) (S : Finset D.�
 /-- For `j < D.m` and a place `τ`, the number `γ_p = gammaPrime P.d p` times the number
 `D.lowColumns j τ` of columns at `τ` of height below `n_{j+1}` and different from `1` is at most
 `D.a / p / D.m`. -/
-lemma gammaPrime_mul_lowColumns_le (hj : j < D.m) (τ : D.Φ) :
+lemma gammaPrime_mul_lowColumns_le (τ : D.Φ) :
     gammaPrime P.d p * D.lowColumns j τ ≤ D.a / p / D.m := by
   have h_inv : (1 / (p - 1) : ℝ) ≤ 2 / p := by
     rw [div_le_div_iff₀] <;> linarith [show (2 : ℝ) ≤ p from mod_cast q.out.two_le]
@@ -446,6 +468,10 @@ lemma gammaPrime_mul_lowColumns_le (hj : j < D.m) (τ : D.Φ) :
         rw [div_mul_eq_mul_div, div_right_comm]
         exact div_le_div_of_nonneg_right D.le_of_hasLogBound p.cast_nonneg
 
+section SmallNonsplit
+
+variable (hp : D.IsSmallNonsplit p)
+include hp
 open scoped Classical in
 /-- The bound for the gain `D.gain p` at one infinite place `τ` of `E`. Let `j < m`, let the prime
 `p` be below the cut-off `x₁` and non-split in `K = ℚ(√-d)`, and let `S` be a set of places whose
@@ -460,8 +486,7 @@ times the number `lowColumns j τ` of columns of height below `n_{j+1}` other th
 if `τ` is an a-place in `S`. The three terms are the series of `partnerTerm p j S τ e`, the series
 of `a / p ^ e` over the `e ∈ I_p` such that `τ` and `(-p ^ e) τ` are a-places outside `S`
 (collisions), and `2 x ^ 60` for each of the `clog p ⌈x₁⌉₊` exponents `e` with `p ^ e < x₁`. -/
-lemma localPrimeSum_add_le_mul_tsum_partnerTerm_add [PadicPlace p] (hj : j < D.m)
-    (hp : D.IsSmallNonsplit p) (S : Finset D.Φ) (τ : D.Φ) :
+lemma localPrimeSum_add_le_mul_tsum_partnerTerm_add [PadicPlace p] (S : Finset D.Φ) (τ : D.Φ) :
     (if τ ∈ D.aPlaces then D.localPrimeSum p D.a τ else 0) +
         D.k * D.localPrimeSum p (D.weight τ) τ +
         piPrimeValuation P.d p * (if τ ∈ D.aPlaces ∩ S then D.a / D.x₁ else 0) ≤
@@ -536,9 +561,50 @@ lemma localPrimeSum_add_le_mul_tsum_partnerTerm_add [PadicPlace p] (hj : j < D.m
       false_and, ite_false, ite_self, mul_zero, add_zero, ← add_assoc, sub_add_cancel]
     positivity
 
-/-- **Only collisions lose.** -/
-lemma le_divisibilityBound [PadicPlace p] (hj : j < D.m) (hp : D.IsSmallNonsplit p)
+/-- Let the prime `p` be below the cut-off `x₁ = D.x₁` and non-split, let `j < m` and let `S` be a
+set of infinite places. Write `v = v(π_p) = piPrimeValuation P.d p`, `γ_p = gammaPrime P.d p` and
+`f = D.f`, and write `a`, `k`, `m` and `x` for `D.a`, `D.k`, `D.m` and `D.x`. Assume that `v ≤ 1`
+and that `v` times the error term `clog p ⌈x₁⌉₊ * (2 x ^ 60)` is at most `a / (p m)`. Then, summed
+over the places, the local prime sums at `a` and `k` times those at the weights, plus `v a / x₁`
+for each a-place in `S`, are at most `v` times the sum of the `partnerTerm`s, plus `γ_p a` for each
+a-place in `S`, plus `collisionSum p S`, plus `2 f a / (p m)`. -/
+private lemma sum_localPrimeSum_add_le [PadicPlace p] (hv_le : piPrimeValuation P.d p ≤ 1)
+    (h_err : piPrimeValuation P.d p * (clog p ⌈D.x₁⌉₊ * (2 * D.x ^ 60)) ≤ D.a / p / D.m)
     (S : Finset D.Φ) :
+    ∑ τ ∈ D.aPlaces, D.localPrimeSum p D.a τ + D.k * D.localPrimeSumTotal p +
+        piPrimeValuation P.d p * #(D.aPlaces ∩ S) * (D.a / D.x₁) ≤
+      piPrimeValuation P.d p * ∑ τ, ∑' e, partnerTerm p j S τ e +
+        gammaPrime P.d p * (#(D.aPlaces ∩ S) * D.a) + D.collisionSum p S +
+        D.f * (2 * (D.a / p / D.m)) := by
+  classical
+  set u : ℝ := D.a / p / D.m
+  set γ : ℝ := gammaPrime P.d p
+  set v : ℝ := piPrimeValuation P.d p
+  have h_place (τ : D.Φ) :
+      (if τ ∈ D.aPlaces then D.localPrimeSum p D.a τ else 0) +
+          D.k * D.localPrimeSum p (D.weight τ) τ +
+          v * (if τ ∈ D.aPlaces ∩ S then D.a / D.x₁ else 0) ≤
+        v * ∑' e, partnerTerm p j S τ e + γ * (if τ ∈ D.aPlaces ∩ S then (D.a : ℝ) else 0) +
+          (∑' e : ℕ, if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0) + 2 * u := by
+    -- A collision costs at most `v ≤ 1` times its term.
+    linarith [localPrimeSum_add_le_mul_tsum_partnerTerm_add hj hp S τ,
+      gammaPrime_mul_lowColumns_le (p := p) hj τ,
+      mul_le_of_le_one_left (tsum_nonneg fun e ↦ by positivity :
+        0 ≤ ∑' e : ℕ, if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0) hv_le]
+  simpa [sum_add_distrib, ← mul_sum, localPrimeSumTotal, collisionSum, mul_assoc, mul_left_comm,
+    f,
+    Core.numInfPlaces, -mem_inter, Finset.univ_inter _] using
+    sum_le_sum (s := univ) fun τ _ ↦ h_place τ
+
+/-- **Only collisions lose.** Let the prime `p` be below the cut-off `x₁` and non-split in
+`K = ℚ(√-d)`, let `j < m`, the number of lifts, and let `S` be any set of infinite places of `E`.
+The bound `divisibilityBound p j S` is the predicted divisibility at `p` of the diagrams
+`D.columnCount`, read below height `n_{j+1}` and with the columns of height one at `S` removed, plus
+`γ_p` for each removed box, less a logarithmic term. It is at least
+`gain p / m = ∑_τ s_p(a, τ) + k ∑_σ s_p(w(σ), σ)` (with `τ` an a-place, `σ` any place,
+`s_p = localPrimeSum p` and `w = D.weight`), less `collisionSum p S`, plus `v(π_p) a / x₁` for each
+a-place in `S`, less `f a (log b)² / (m p)`, less `lossAtD p / m`. -/
+lemma le_divisibilityBound [PadicPlace p] (S : Finset D.Φ) :
     D.gain p / D.m - D.collisionSum p S +
         piPrimeValuation P.d p * #(D.aPlaces ∩ S) * (D.a / D.x₁) -
         D.f * D.logB ^ 2 * (D.a / p) / D.m - D.lossAtD p / D.m ≤
@@ -556,38 +622,28 @@ lemma le_divisibilityBound [PadicPlace p] (hj : j < D.m) (hp : D.IsSmallNonsplit
     grw [hv_le, one_mul, clog_le_of_le_pow (Nat.lt_pow_self q.out.one_lt).le,
       Nat.ceil_lt_add_one (HasLogBound.pos D).le]
     exact D.le_of_hasLogBound
-  have h_place (τ : D.Φ) :
-      (if τ ∈ D.aPlaces then D.localPrimeSum p D.a τ else 0) +
-          D.k * D.localPrimeSum p (D.weight τ) τ +
-          v * (if τ ∈ D.aPlaces ∩ S then D.a / D.x₁ else 0) ≤
-        v * ∑' e, partnerTerm p j S τ e + γ * (if τ ∈ D.aPlaces ∩ S then (D.a : ℝ) else 0) +
-          (∑' e : ℕ, if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0) + 2 * u := by
-    -- A collision costs at most `v ≤ 1` times its term.
-    linarith [localPrimeSum_add_le_mul_tsum_partnerTerm_add hj hp S τ,
-      gammaPrime_mul_lowColumns_le (p := p) hj τ,
-      mul_le_of_le_one_left (tsum_nonneg fun e ↦ by positivity :
-        0 ≤ ∑' e : ℕ, if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0) hv_le]
   have h_sum : ∑ τ ∈ D.aPlaces, D.localPrimeSum p D.a τ + D.k * D.localPrimeSumTotal p +
         v * #(D.aPlaces ∩ S) * (D.a / D.x₁) ≤
       v * ∑ τ, ∑' e, partnerTerm p j S τ e + γ * (#(D.aPlaces ∩ S) * D.a) + D.collisionSum p S +
-        D.f * (2 * u) := by
-    simpa [sum_add_distrib, ← mul_sum, localPrimeSumTotal, collisionSum, mul_assoc, mul_left_comm,
-      f,
-      Core.numInfPlaces, -mem_inter, Finset.univ_inter _] using
-      sum_le_sum (s := univ) fun τ _ ↦ h_place τ
-  have h_count : D.n (j + 1) ^ 3 * (1 + logb p (max (boxes D.columnCount (D.n (j + 1))) 1 : ℕ)) ≤
-    u := by
+        D.f * (2 * u) :=
+    sum_localPrimeSum_add_le hj hp hv_le h_err S
+  have h_count : divisibilityLoss p D.f (D.n (j + 1)) (boxes D.columnCount (D.n (j + 1))) ≤
+      D.f * u := by
+    rw [divisibilityLoss, mul_assoc]
+    gcongr
     grw [one_add_logb_boxes_le hj]
     exact D.le_of_hasLogBound
   have h_losses : D.f * (5 * u) ≤ D.f * D.logB ^ 2 * (D.a / p) / D.m := by
     grw [mul_div_assoc, mul_assoc, ← hu, (D.le_of_hasLogBound : 5 ≤ D.logB ^ 2)]
-  rw [divisibilityBound, boxes_sub_boxes_eraseHeightOne, gain,
-    mul_div_cancel_left₀ _ (HasLogBound.pos D).ne', mul_assoc (D.f : ℝ) (_ ^ 3)]
+  rw [divisibilityBound, erasedDivisibilityBound, boxes_sub_boxes_eraseHeightOne, gain,
+    mul_div_cancel_left₀ _ (HasLogBound.pos D).ne']
   have h_predicted : v * ∑ τ, ∑' e, partnerTerm p j S τ e - (D.f * (2 * u) + D.lossAtD p / D.m) ≤
-      predictedDivisibility P.d p (fun e τ ↦ P.partner D.towerExp p e τ)
-        (eraseHeightOne D.columnCount S) (D.n (j + 1)) :=
+      predictedDivisibility P.d p (fun e τ ↦ P.partner D.towerExp p e τ) (eraseHeightOne D.columnCount S)
+        (D.n (j + 1)) :=
     sub_le_predictedDivisibility (p := p) hj S
-  linarith [mul_le_mul_of_nonneg_left h_count (D.f.cast_nonneg (α := ℝ))]
+  linarith
+
+end SmallNonsplit
 
 end DivisibilityBound
 

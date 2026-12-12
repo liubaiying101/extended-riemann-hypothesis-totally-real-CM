@@ -7,6 +7,7 @@ import Lib.HilbertGalois.Carayol.CarayolSimilCurve
 import Lib.HilbertGalois.Carayol.CarayolSimilCurveConverseAux
 import Lib.HilbertGalois.Carayol.CarayolSimilTorusIsoHerm
 import Lib.HilbertGalois.Carayol.CarayolThetaNullFamily
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 
 /-!
 # Blocker B (Part 3b): Fiber-Point Invariance Under Base Level `K_base`
@@ -266,7 +267,7 @@ theorem carayol_base_e_eq_of_simil {D : QuatAlg F} {τ₀ : InfinitePlace F}
       obtain ⟨m, hm⟩ := (carayol_map_mem_dualLattice h₂ _ t₂.out.2) _ hl_L₂'
       have h1 : Real.fourierChar ((pkg.B_f n₂).riemannForm
           (pkg.Fcm n₂ (carayolRescaledBeta (pkg.B_f n₂) (carayolHalfInt F d)) t₂.out.1) (Φ t₁.out.1 - t₂.out.1)) = 1 :=
-        New.fourierChar_eq_one_iff.mpr ⟨m, hm⟩
+        Real.fourierChar_eq_one_iff.mpr ⟨m, hm⟩
       rw [New.RealComplexForm.riemannPhase, h1]; rfl
     rw [h_norm_l, h_phase, one_smul, add_sub_cancel] at h_comp
     have h_mult : h₂.multiplier (Φ t₁.out.1) = h₁.multiplier t₁.out.1 := by

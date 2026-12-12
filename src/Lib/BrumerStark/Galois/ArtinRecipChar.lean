@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
 import Mathlib.Topology.Algebra.Group.Quotient
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Adically Continuous Characters and Global Artin Reciprocity
@@ -145,7 +146,7 @@ lemma continuous_charModHom_discrete {χ : Gal(New.Ω/K) →* O'ˣ} (hχ : IsAdi
     Continuous (charModHom χ n) := by
   let _ : TopologicalSpace (O' ⧸ IsLocalRing.maximalIdeal O' ^ n)ˣ := ⊥
   have : DiscreteTopology (O' ⧸ IsLocalRing.maximalIdeal O' ^ n)ˣ := ⟨rfl⟩
-  exact Continuous.of_isOpen_ker (charModHom χ n) (isOpen_ker_charModHom hχ n)
+  exact (charModHom χ n).continuous_of_isOpen_ker (isOpen_ker_charModHom hχ n)
 
 /-- Descent of `charModHom χ n` to `TopologicalAbelianization Gal(New.Ω/K)`. -/
 def charModLift {χ : Gal(New.Ω/K) →* O'ˣ} (hχ : IsAdicContinuousChar χ) (n : ℕ) :

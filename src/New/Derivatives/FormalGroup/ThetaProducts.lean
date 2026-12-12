@@ -109,29 +109,29 @@ lemma piPrimeInt_dvd_iff {d p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [Padi
 
 namespace Parameters
 
+variable {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p]
+
+variable (P) in
 /-- Let `p` be non-split in `K = ℚ(√-d)` (`χ_K(p) ≠ 1`) and let `ϖ` have valuation
 `ρ_p = varpiValuation P.d p`, which is `1 / (p² - 1)` if `p` is inert and `1 / (2 p - 2)` if
 `p = d`. Then `c_ϖ π_p` has valuation `1 / (p - 1)`, where `c_ϖ = ϖ ^ (p + 1) / p` and `π_p` is
 `√-d` if `p = d` and `p` otherwise. -/
-lemma norm_pow_succ_div_mul_piPrimeInt (P : Parameters) {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    (hp : chiK P.d p ≠ 1) {ϖ : ℂ_[p]} (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p)) :
+lemma norm_pow_succ_div_mul_piPrimeInt (hp : chiK P.d p ≠ 1) {ϖ : ℂ_[p]}
+    (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p)) :
     ‖ϖ ^ (p + 1) / p * (piPrimeInt P.d : valRingCp p)‖ = p ^ (-(1 / (p - 1)) : ℝ) := by
   rw [one_div]
   obtain ⟨rfl, -⟩ | ⟨h_ne, h_split | h_inert⟩ := chiK_cases P.d p
-  · rw [varpiValuation_self, show (2 * (P.d : ℝ) - 2) = 2 * ((P.d : ℝ) - 1) by ring] at hϖ
-    exact TauCeti.norm_pow_succ_div_mul_eq_rpow_of_norm_eq_rpow_neg_half hϖ
-      (by rw [norm_piPrimeInt, piPrimeValuation_self])
+  · exact TauCeti.norm_pow_succ_div_mul_eq_rpow_of_norm_eq_rpow_neg_half
+      (by rw [hϖ, varpiValuation_self]; congr 2; ring)
+      (by simpa [piPrimeValuation_self] using norm_piPrimeInt P.d)
   · exact absurd h_split hp
   · rw [varpiValuation_of_inert h_inert] at hϖ
-    have hπ : ((piPrimeInt P.d : valRingCp p) : ℂ_[p]) = (p : ℂ_[p]) := by
-      simp [piPrimeInt, piPrime, h_ne]
-    rw [hπ]
-    exact TauCeti.norm_pow_succ_div_mul_prime_eq_rpow hϖ
+    simpa [piPrimeInt, piPrime, h_ne] using TauCeti.norm_pow_succ_div_mul_prime_eq_rpow hϖ
 
 /-- Let `E = P.E s`, `e ∈ partnerExponents P.d p`, and `τ : P.Φ s`. Then
 `conj (τ(y)) ^ p ^ e ≡ partner(τ)(y)` modulo `π_p` for `y` in `E` integral at all primes above `p`. -/
-lemma norm_conj_pow_sub_partner_le {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p] {e : ℕ}
-    (he : e ∈ partnerExponents P.d p) (τ : P.Φ s) {y : P.E s} (hy : IsIntegralAbove p y) :
+lemma norm_conj_pow_sub_partner_le {e : ℕ} (he : e ∈ partnerExponents P.d p) (τ : P.Φ s)
+    {y : P.E s} (hy : IsIntegralAbove p y) :
     ‖ιₚ (conj (Φ τ y)) ^ p ^ e - ιₚ (Φ (P.partner s p e τ) y)‖ ≤ ‖ιₚ (piPrime P.d p)‖ := by
   -- Write `y = α / N` with `N` prime to `p`, use the congruence for `conj α`, and cancel the unit
   -- `N ^ p ^ e ≡ N`.
@@ -146,8 +146,9 @@ lemma norm_conj_pow_sub_partner_le {P : Parameters} {s p : ℕ} [Fact p.Prime] [
   have h_fermat : piPrimeInt P.d ∣ (N : valRingCp p) ^ p ^ e - N := by
     have h_mod : (p : ℤ) ∣ (N : ℤ) ^ p ^ e - N :=
       (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 (by simp [ZMod.pow_card_pow])
+    -- `exact_mod_cast t` elaborates `t` without the goal as expected type, which is faster here
     exact (piPrimeInt_dvd_natCast P.d).trans
-      (mod_cast map_dvd (Int.castRingHom (valRingCp p)) h_mod)
+      (by exact_mod_cast map_dvd (Int.castRingHom (valRingCp p)) h_mod)
   have h_unit : IsUnit ((N : valRingCp p) ^ p ^ e) :=
     (isUnit_integer_iff_norm_eq_one.2 (hN.norm_natCast_eq_one ℂ_[p])).pow _
   have h_mul : piPrimeInt P.d ∣ (N : valRingCp p) ^ p ^ e * (a ^ p ^ e - b) := by
@@ -157,11 +158,11 @@ lemma norm_conj_pow_sub_partner_le {P : Parameters} {s p : ℕ} [Fact p.Prime] [
     exact h_int.sub (h_fermat.mul_right b)
   exact (piPrimeInt_dvd_iff (x := a ^ p ^ e - b)).1 (h_unit.dvd_mul_left.1 h_mul)
 
+variable (P s) in
 /-- For vectors `u_j` over `E = P.E s` integral above `p`, the linear forms `u_j† z`, whose
 coefficient at `z_(τ,c)` is `conj (τ(u_{j,c}))` read in `ℂ_p` through the embedding `ιₚ` of `ℂ`,
 have integral coefficients. -/
-lemma norm_daggerForms_le_one (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    {n J : Type} {u : J → n → P.E s}
+lemma norm_daggerForms_le_one {n J : Type} {u : J → n → P.E s}
     (hu : ∀ (j : J) (i : n), IsIntegralAbove p (u j i)) (j : J) (x : P.Φ s × n) :
     ‖(daggerForms u j x : ℂ_[p])‖ ≤ 1 :=
   (hu j x.2).norm_conj_le_one _
@@ -261,7 +262,7 @@ lemma _root_.New.CMLattice.rescale_mem_range_of_mem_multiSeriesRing [PrimeSevenM
     {H : MvPowerSeries X ℂ_[p]} (hH : H ∈ C.multiSeriesRing fun (i : I) (x : X) ↦ (μ i x : ℂ_[p])) :
     H.rescale (fun _ : X ↦ ϖ) ∈ seriesToCp.range := by
   -- `y(ϖ w) = Y(w)` with `Y` integral, so `G(y(μ z))` at `ϖ z` is `G(Y(μ z))`.
-  obtain ⟨G, rfl⟩ := hH
+  obtain ⟨G, hG⟩ := C.mem_multiSeriesRing_iff.1 (C.rescale_mem_multiSeriesRing ϖ hH)
   obtain ⟨Y, hY⟩ : PowerSeries.rescale ϖ (taylorVia ιₚ C.translatedY) ∈ seriesToCp.range :=
     C.rescale_mem_range_seriesToCp hϖ C.isSeriesGenerator_translatedY.generator_mem
   have hY_zero : constantCoeff Y = 0 := by simpa using congrArg constantCoeff hY
@@ -272,10 +273,8 @@ lemma _root_.New.CMLattice.rescale_mem_range_of_mem_multiSeriesRing [PrimeSevenM
   have h_subst : HasSubst Z := hasSubst_of_constantCoeff_zero fun i ↦
     PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_linearSeries _) Y hY_zero
   refine ⟨G.subst Z, ?_⟩
-  -- Scaling is a substitution, and substitutions compose.
-  simp only [map_subst h_subst, hZ, rescale_eq_subst]
-  rw [← subst_comp_subst_apply (C.hasSubst_translatedY_subst _) (HasSubst.smul_X _)]
-  simp [Function.comp_def]
+  rw [← hG, map_subst h_subst]
+  simp only [hZ, rescale_subst_linearSeries_eq_subst_smul, Pi.smul_apply]
 
 end CMLattice
 

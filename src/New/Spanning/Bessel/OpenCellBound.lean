@@ -1,5 +1,7 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
+import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
@@ -72,6 +74,8 @@ open New.RealPlace
 
 open Real Matrix Complex Fintype Metric Norms.L2Operator
 
+variable {𝔰 : Shape} {Z : 𝔰.FrameMatrix}
+
 /-- A complex matrix of size `l ≤ M` with entries of norm at most `M ^ 2` has operator norm at most
 `M ^ 4`. -/
 lemma l2_opNorm_le_pow_four {l : ℕ} {M : ℝ} (hl : l ≤ M) {A : Matrix (Fin l) (Fin l) ℂ}
@@ -86,95 +90,43 @@ lemma l2_opNorm_le_pow_four {l : ℕ} {M : ℝ} (hl : l ≤ M) {A : Matrix (Fin 
 lemma oneSubNormSqInvCorner_le_one {𝔰 : Shape} (Z : 𝔰.FrameMatrix) : oneSubNormSqInvCorner Z ≤ 1 :=
   sub_le_self 1 (sq_nonneg _)
 
+/-- The real part of the frame discriminant is the matrix discriminant at level one. -/
+private lemma gramDiscReal_eq_gramDisc (Z : 𝔰.FrameMatrix) :
+    gramDiscReal Z = Z.gramDisc 1 := by
+  have h_minor : leadingMinor Z 𝔰.top.castSucc = (Z.submatrix Fin.castSucc Fin.castSucc).det := rfl
+  simp [gramDiscReal, frameDisc, Matrix.gramDisc_def, h_minor, mul_conj', ← ofReal_pow]
+
+/-- Tau Ceti's cell bounds give the four bounds for a frame matrix. -/
+private lemma isBoundedInCell_of_matrix {P : ℝ} (h : Matrix.IsBoundedInCell P Z) :
+    IsBoundedInCell Z P := by
+  obtain ⟨h_cell, h_norm, h_inv, h_nu⟩ := Matrix.isBoundedInCell_iff.mp h
+  obtain ⟨h_unit, h_corner⟩ := TauCeti.Matrix.mem_besselOpenCell_iff.mp h_cell
+  exact ⟨⟨((Matrix.isUnit_iff_isUnit_det _).mp h_unit).ne_zero, h_corner⟩, h_inv, h_norm,
+    by simpa only [Matrix.openCellNu_def, oneSubNormSqInvCorner, invCorner] using h_nu⟩
+
 /-- Sizes at a point of Ω. Let `Z` be a complex matrix of size `n = ϱ + 1 ≤ M` with entries of norm
 at most `M ^ 2` and with `M⁻¹ ≤ 𝗀(Z)`. Then `Z` lies in Ω, and every `T ≥ M ^ (8 n)` bounds `‖Z⁻¹‖`,
 `‖Z‖` and `1 / ν(Z)` (`IsBoundedInCell`). -/
-lemma isBoundedInCell_of_inv_le_gramDiscReal {𝔰 : Shape} {M T : ℝ} {Z : 𝔰.FrameMatrix}
+lemma isBoundedInCell_of_inv_le_gramDiscReal {M T : ℝ}
     (h_disc : M⁻¹ ≤ gramDiscReal Z) (hM : 𝔰.n ≤ M) (hZ : ∀ a b : Fin (𝔰.ϱ + 1), ‖Z a b‖ ≤ M ^ 2)
     (hT : M ^ (8 * 𝔰.n) ≤ T) : IsBoundedInCell Z T := by
-  -- In `M⁻¹ ≤ 𝗀(Z) = |det Z|² ν(Z)²` each factor is bounded above, so each is bounded below.
-  have hM_one : 1 ≤ M := (Nat.one_le_cast.2 𝔰.ϱ.succ_pos).trans hM
-  have hM_pos : 0 < M := one_pos.trans_le hM_one
-  have h_pow (k : ℕ) (hk : k ≤ 8 * 𝔰.n) : M ^ k ≤ T := (pow_le_pow_right₀ hM_one hk).trans hT
-  have h_det_le {l : ℕ} (hl : l ≤ 𝔰.n) {A : Matrix (Fin l) (Fin l) ℂ}
-      (hA : ∀ a b : Fin l, ‖A a b‖ ≤ M ^ 2) : ‖A.det‖ ≤ (M ^ 4) ^ l := by
-    refine norm_det_le_norm_pow.trans ?_
-    rw [card_fin]
-    exact pow_le_pow_left₀ (norm_nonneg A)
-      (l2_opNorm_le_pow_four ((Nat.cast_le.2 hl).trans hM) hA) l
-  have h_mem : Z ∈ 𝔰.openCell := mem_openCell_iff.2 (h_disc.trans_lt' (inv_pos.2 hM_pos))
-  have h_det_pos : 0 < ‖Z.det‖ := norm_pos_iff.2 h_mem.1
-  have h_defect_pos : 0 < oneSubNormSqInvCorner Z := oneSubNormSqInvCorner_pos h_mem
-  have h_inv : (‖Z.det‖ * √(oneSubNormSqInvCorner Z))⁻¹ ≤ M := by
-    refine inv_le_of_inv_le₀ hM_pos
-      (le_of_sq_le_sq ?_ (mul_nonneg h_det_pos.le (Real.sqrt_nonneg _)))
-    calc M⁻¹ ^ 2 ≤ M⁻¹ :=
-          pow_le_of_le_one (inv_nonneg.2 hM_pos.le) (inv_le_one_of_one_le₀ hM_one) two_ne_zero
-      _ ≤ ‖Z.det‖ ^ 2 * oneSubNormSqInvCorner Z :=
-        h_disc.trans_eq (gramDiscReal_eq_norm_det_sq_mul h_mem.1)
-      _ = (‖Z.det‖ * √(oneSubNormSqInvCorner Z)) ^ 2 := by rw [mul_pow, sq_sqrt h_defect_pos.le]
-  refine ⟨h_mem, ?_, (l2_opNorm_le_pow_four hM hZ).trans (h_pow 4 (by dsimp only [Shape.n]; omega)),
-    ?_⟩
-  · -- Cramer's rule: the entries of the adjugate are minors of size `𝔰.ϱ`, up to sign
-    have h_det_inv : ‖Z.det‖⁻¹ ≤ M := by
-      have h_le : ‖Z.det‖ * √(oneSubNormSqInvCorner Z) ≤ ‖Z.det‖ :=
-        mul_le_of_le_one_right h_det_pos.le
-          ((Real.sqrt_le_sqrt (oneSubNormSqInvCorner_le_one Z)).trans_eq Real.sqrt_one)
-      exact (inv_anti₀ (mul_pos h_det_pos (Real.sqrt_pos.2 h_defect_pos)) h_le).trans h_inv
-    have h_adj (a b : Fin (𝔰.ϱ + 1)) : ‖Z.adjugate a b‖ ≤ (M ^ 4) ^ 𝔰.ϱ := by
-      rw [adjugate_fin_succ_eq_det_submatrix, norm_mul, norm_pow, norm_neg, norm_one, one_pow,
-        one_mul]
-      exact h_det_le (A := Z.submatrix b.succAbove a.succAbove) 𝔰.ϱ.le_succ fun i j ↦ hZ _ _
-    have h_adj_norm : ‖Z.adjugate‖ ≤ M ^ 2 * (M ^ 4) ^ 𝔰.ϱ := by
-      calc ‖Z.adjugate‖ ≤ (card (Fin (𝔰.ϱ + 1)) : ℝ) * card (Fin (𝔰.ϱ + 1)) * (M ^ 4) ^ 𝔰.ϱ :=
-            l2_opNorm_le_of_apply h_adj
-        _ = (𝔰.n : ℝ) * 𝔰.n * (M ^ 4) ^ 𝔰.ϱ := by rw [card_fin]
-        _ ≤ M * M * (M ^ 4) ^ 𝔰.ϱ :=
-            mul_le_mul_of_nonneg_right
-              (mul_le_mul hM hM (Nat.cast_nonneg _) hM_pos.le)
-              (pow_nonneg (pow_nonneg hM_pos.le 4) _)
-        _ = M ^ 2 * (M ^ 4) ^ 𝔰.ϱ := by rw [← sq]
-    calc ‖Z⁻¹‖ = ‖Z.det‖⁻¹ * ‖Z.adjugate‖ := by
-          rw [Z.inv_def, Ring.inverse_eq_inv', norm_smul, norm_inv]
-      _ ≤ M * (M ^ 2 * (M ^ 4) ^ 𝔰.ϱ) :=
-          mul_le_mul h_det_inv h_adj_norm (norm_nonneg _) hM_pos.le
-      _ = M ^ (3 + 4 * 𝔰.ϱ) := by rw [← pow_mul, ← mul_assoc, ← pow_succ', ← pow_add]
-      _ ≤ T := h_pow _ (by dsimp only [Shape.n]; omega)
-  · calc (√(oneSubNormSqInvCorner Z))⁻¹ ≤ ‖Z.det‖ * M := by
-          rwa [mul_inv, inv_mul_le_iff₀ h_det_pos] at h_inv
-      _ ≤ M ^ (4 * 𝔰.n + 1) := by
-          rw [pow_succ, pow_mul]
-          exact mul_le_mul_of_nonneg_right (h_det_le le_rfl hZ) hM_pos.le
-      _ ≤ T := h_pow _ (by dsimp only [Shape.n]; omega)
+  apply isBoundedInCell_of_matrix
+  exact Matrix.isBoundedInCell_of_inv_le_gramDisc (by simpa [Shape.n] using hM) hZ
+    (h_disc.trans_eq (gramDiscReal_eq_gramDisc Z)) hT
 
 /-- Sizes near a point of Ω. Let `Z` be a complex matrix of size `n = ϱ + 1` and `M ≥ 8 n`, with
 `M⁻¹ ≤ 𝗀(Z)` and entries of `Z` of norm at most `M ^ 2`; let `P ≥ M ^ (9 n)`. Every `Z'` at operator
 distance less than `(P ^ 6)⁻¹` from `Z` has `𝗀(Z) / 2 ≤ 𝗀(Z')` and satisfies `IsBoundedInCell Z' P`:
 it lies in Ω, and `‖Z'⁻¹‖`, `‖Z'‖`, `1 / ν(Z')` are at most `P`. -/
-lemma gramDiscReal_div_two_le_and_isBoundedInCell {𝔰 : Shape} {M P : ℝ} {Z Z' : 𝔰.FrameMatrix}
+lemma gramDiscReal_div_two_le_and_isBoundedInCell {M P : ℝ} {Z' : 𝔰.FrameMatrix}
     (h_disc : M⁻¹ ≤ gramDiscReal Z) (hM : 8 * (𝔰.ϱ + 1) ≤ M)
     (hZ : ∀ a b : Fin (𝔰.ϱ + 1), ‖Z a b‖ ≤ M ^ 2) (hP : M ^ (9 * 𝔰.n) ≤ P)
     (hZ' : Z' ∈ ball Z (P ^ 6)⁻¹) :
     gramDiscReal Z / 2 ≤ gramDiscReal Z' ∧ IsBoundedInCell Z' P := by
-  -- The number `P / 2` bounds the sizes at `Z`, and `Z'` is a small perturbation of `Z`.
-  have hnM : 𝔰.n ≤ M := (Nat.cast_succ 𝔰.ϱ).trans_le (by linarith)
-  have hM_one : 1 ≤ M := by linarith
-  have h_pow : M ^ (8 * 𝔰.n) ≤ P / 2 := by
-    have h_succ : M ^ (8 * 𝔰.n + 1) ≤ P :=
-      (pow_le_pow_right₀ hM_one (by dsimp only [Shape.n]; omega)).trans hP
-    nlinarith [pow_pos (one_pos.trans_le hM_one) (8 * 𝔰.n), pow_succ M (8 * 𝔰.n)]
-  have hM_half : M ≤ P / 2 :=
-    (le_self_pow₀ hM_one (by dsimp only [Shape.n]; omega)).trans h_pow
-  have h_cell : IsBoundedInCell Z (P / 2) :=
-    isBoundedInCell_of_inv_le_gramDiscReal h_disc hnM hZ h_pow
-  have hP_pos : 0 < P := by linarith
-  have h_near : Z' ∈ ball Z ((P / 2) ^ 6)⁻¹ :=
-    ball_subset_ball
-      (inv_anti₀ (pow_pos (half_pos hP_pos) 6)
-        (pow_le_pow_left₀ (half_pos hP_pos).le (half_le_self hP_pos.le) 6))
-      hZ'
-  refine ⟨h_cell.gramDiscReal_div_two_le (by linarith) (hnM.trans hM_half) h_near, ?_⟩
-  simpa only [mul_div_cancel₀ P two_ne_zero] using h_cell.of_mem_ball (by linarith) h_near
+  obtain ⟨h_disc', h_cell⟩ := Matrix.gramDisc_div_two_le_and_isBoundedInCell hZ
+    (h_disc.trans_eq (gramDiscReal_eq_gramDisc Z)) hM hP (mem_ball_iff_norm.1 hZ').le
+  rw [gramDiscReal_eq_gramDisc, gramDiscReal_eq_gramDisc]
+  exact ⟨h_disc', isBoundedInCell_of_matrix h_cell⟩
 
 theorem euclidean_enorm_sq_eq_sum {I : Type*} [Fintype I] (u : EuclideanSpace ℂ I) :
     ‖u‖ₑ ^ 2 = ∑ i : I, ‖u i‖ₑ ^ 2 := by
@@ -194,10 +146,12 @@ total mass at most `pairingBoundSq`. In this part the letter `Ω` in the code de
 -/
 
 section OpenCellBound
-open New
+open New New.Tower
 
 open Finset Fintype Subgroup Matrix New.RealPlace New.Tower.RealPlace MeasureTheory Norms.L2Operator ProbabilityTheory
   ENNReal Metric IdemSemiring Measure ComplexConjugate Fin
+
+variable {𝔰 : New.Shape} {Z : 𝔰.FrameMatrix}
 
 private lemma mul_conjTranspose_inclMatrix_apply {l m n : Type*} [Fintype m] [DecidableEq n]
     (M : Matrix l m ℂ) (u : m → n) (x : l) (j : n) :
@@ -207,25 +161,26 @@ private lemma mul_conjTranspose_inclMatrix_apply {l m n : Type*} [Fintype m] [De
   simp only [conjTranspose_apply, New.inclMatrix, submatrix_apply, id_eq, Matrix.one_apply,
     apply_ite star, star_one, star_zero, mul_ite, mul_one, mul_zero]
 
-private lemma mul_frameCols_conjTranspose_eStar {𝔰 : New.Shape} {l : Type*}
-    (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ) :
-    (M * 𝔰.frameColsᴴ) x (New.eStar a) = 0 := by
-  rw [mul_conjTranspose_inclMatrix_apply]
-  refine sum_eq_zero fun k _ ↦ ?_
-  have h_ne : New.eStar a ≠ 𝔰.besselFrame k :=
-    Fin.lastCases (by simp [New.Shape.besselFrame]) (fun _ ↦ by simp [New.Shape.besselFrame]) k
-  simp only [h_ne, ↓reduceIte]
+section EStarCols
 
-private lemma mul_dualFrameCols_conjTranspose_eStar {𝔰 : New.Shape} {l : Type*}
-    (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ) :
+variable {l : Type*} (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ)
+
+private lemma mul_frameCols_conjTranspose_eStar :
+    (M * 𝔰.frameColsᴴ) x (New.eStar a) = 0 := by
+  simp [mul_conjTranspose_inclMatrix_apply]
+
+private lemma mul_dualFrameCols_conjTranspose_eStar :
     (M * 𝔰.dualFrameColsᴴ) x (New.eStar a) = M x a.castSucc := by
   rw [mul_conjTranspose_inclMatrix_apply, sum_univ_castSucc]
   simp only [snoc_castSucc, snoc_last, Sum.inr.injEq, reduceCtorEq, ↓reduceIte, add_zero,
     Finset.sum_ite_eq, mem_univ]
 
+end EStarCols
+
+variable (Z) in
 /-- In the columns before the last, the ordinary rows of `sectionCoeff Zᴴ Z` have coefficient
 `-1/2` and its last row vanishes. -/
-private lemma sectionCoeff_apply_castSucc {𝔰 : New.Shape} (Z : 𝔰.FrameMatrix)
+private lemma sectionCoeff_apply_castSucc
     (i : Fin (𝔰.ϱ + 1)) (a : Fin 𝔰.ϱ) :
     sectionCoeff Zᴴ Z i a.castSucc =
       -(snoc (α := fun _ ↦ ℂ) 1 0 i * (2⁻¹ * Z⁻¹ i 𝔰.top * Zᴴ⁻¹ 𝔰.top a.castSucc)) := by
@@ -421,20 +376,12 @@ lemma New.Tower.sum_enorm_sq_integral_mul_star {𝔰 : Shape} {I : Type*} [Finty
     have h_conj : ∑ j, ‖∫ y, conj (star (ψ y * W (s * g * y) i) * W (t * 1 * y) j)‖ₑ ^ 2 =
         ∑ j, ‖∫ y, conj (star (ψ y * W (s * g * y) i) * W (1 * y) j)‖ₑ ^ 2 := by
       simp only [integral_conj, RCLike.eNorm_conj, h_invariant h_int ht 1]
-    have h_lhs (j : I) :
-        (fun y : 𝔰.G₁ ↦ ψ y * (W (s * g * y) i * star (W (t * y) j))) =
-        (fun y : 𝔰.G₁ ↦ conj (star (ψ y * W (s * g * y) i) * W (t * 1 * y) j)) := by
-      funext y
-      rw [mul_one, map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply,
-        mul_assoc (ψ y)]
-    have h_rhs (j : I) :
-        (fun y : 𝔰.G₁ ↦ conj (star (ψ y * W (s * g * y) i) * W (1 * y) j)) =
-        (fun y : 𝔰.G₁ ↦ ψ y * star (W y j) * W (s * g * y) i) := by
-      funext y
-      rw [one_mul, map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply,
-        mul_assoc (ψ y), mul_comm (W (s * g * y) i), ← mul_assoc (ψ y)]
-    simp_rw [h_lhs, ← h_rhs]
-    exact h_conj
+    have row_mul (a b c : ℂ) : conj (star (a * b) * c) = a * (b * star c) := by
+      rw [map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply, mul_assoc]
+    have row_swap (y : 𝔰.G₁) (j : I) :
+        ψ y * star (W y j) * W (s * g * y) i = ψ y * (W (s * g * y) i * star (W y j)) := by
+      rw [mul_right_comm, mul_assoc]
+    simpa only [mul_one, one_mul, row_mul, row_swap] using h_conj
   -- each column: remove `s`
   have h_int (j : I) : Integrable fun y ↦ ψ y * star (W y j) :=
     hψ.mul_of_top_left (hW.memLp_top.eval_piLp j).star
@@ -448,7 +395,7 @@ lemma New.Tower.gramDiscReal_le_pow {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameMat
     (hρ_n : 𝔰.n ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
     gramDiscReal Z ≤ ρ ^ (8 * 𝔰.n) := by
   have h_det : ‖Z.det‖ ≤ (ρ ^ 4) ^ 𝔰.n := by
-    refine norm_det_le_norm_pow.trans ?_
+    refine (Matrix.norm_det_le_l2_opNorm_pow _).trans ?_
     rw [Fintype.card_fin]
     exact pow_le_pow_left₀ (norm_nonneg Z) (l2_opNorm_le_pow_four hρ_n hZρ) 𝔰.n
   calc gramDiscReal Z = ‖Z.det‖ ^ 2 * oneSubNormSqInvCorner Z :=
@@ -467,11 +414,12 @@ lemma New.Tower.inv_pow_div_gramDiscReal_le {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.
   (inv_div _ _).trans_le (div_le_self hZ.le (one_le_pow₀ hρ_one))
 
 /-- Let `0 < 𝗀(Z)`, where 𝗀(Z) = |det Z|² − |D_ϱ|² is `gramDiscReal`, D_ϱ the leading principal
-minor of order ϱ. Let `n ≤ ρ` and `1 ≤ ρ` with `n = ϱ + 1`, and let the entries of `Z` have norm at
+minor of order ϱ. Let `n ≤ ρ` with `n = ϱ + 1`, and let the entries of `Z` have norm at
 most `ρ ^ 2`. Then `ρ ≤ ρ ^ (9 n) / 𝗀(Z)`. -/
 lemma New.Tower.le_pow_div_gramDiscReal {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameMatrix} (hZ : 0 < gramDiscReal Z)
-    (hρ_n : 𝔰.n ≤ ρ) (hρ_one : 1 ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
+    (hρ_n : 𝔰.n ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
     ρ ≤ ρ ^ (9 * 𝔰.n) / gramDiscReal Z := by
+  have hρ_one : 1 ≤ ρ := le_trans (by exact_mod_cast Nat.succ_pos 𝔰.ϱ) hρ_n
   rw [le_div_iff₀ hZ]
   calc ρ * gramDiscReal Z ≤ ρ * ρ ^ (8 * 𝔰.n) :=
         mul_le_mul_of_nonneg_left (gramDiscReal_le_pow hZ hρ_n hZρ) (zero_le_one.trans hρ_one)
@@ -507,6 +455,31 @@ lemma New.Tower.BesselSystem.lintegral_indicator_mul_enorm_sq_le {𝔰 : Shape} 
     (measurable_one.indicator hA) h_invariant h_fibre h_frame (one_le_mul_of_one_le_of_one_le hR hR)
   rwa [X.isCutPair.lintegral_sq_full_eq] at h_le
 
+/-- For a measurable set `A`, a measurable function `φ : α → ℂ`, and a measurable function
+`W : α → EuclideanSpace ℂ I`, summing `∫⁻ y, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ` over `j : I`
+equals `∫⁻ y, ‖φ y‖ₑ ^ 2` against `μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2`. -/
+private lemma New.sum_lintegral_enorm_indicator_mul_star_sq {α I : Type*} [MeasurableSpace α]
+    [Fintype I] {μ : Measure α} {A : Set α} (hA : MeasurableSet A) {φ : α → ℂ} (hφ : Measurable φ)
+    {W : α → EuclideanSpace ℂ I} (hW : Measurable W) :
+    ∑ j : I, ∫⁻ y : α, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ =
+      ∫⁻ y : α, ‖φ y‖ₑ ^ 2 ∂μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 := by
+  have h_dens_meas : Measurable fun y : α ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
+    (measurable_one.indicator hA).mul ((continuous_eNorm.measurable.comp hW).pow_const 2)
+  have h_term_meas (j : I) : Measurable fun y : α ↦ ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 :=
+    ((hφ.indicator hA).mul
+      (continuous_star.measurable.comp
+        ((PiLp.continuous_apply 2 _ j).measurable.comp hW))).eNorm.pow_const 2
+  rw [← lintegral_finsetSum _ fun j _ ↦ h_term_meas j,
+    lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
+  refine lintegral_congr fun y ↦ ?_
+  -- Pull out the scalar weight before summing the squared coordinates of W.
+  simp only [eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj, ← mul_sum,
+    ← euclidean_enorm_sq_eq_sum, Pi.mul_apply]
+  by_cases hy : y ∈ A
+  · simp only [Set.indicator_of_mem hy, Pi.one_apply, one_mul]
+    exact mul_comm _ _
+  · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
+
 /-- Let `W` be a continuous Bessel function on the unitary group `G₁`. Let `A` be compact, `g`
 measurable, and `s` and all `t x` in the Bessel subgroup `besselS`. Suppose that
 `∫_S ‖∫ β y • W (g x * y)‖² dμ(x) ≤ K ∫ ‖β‖²` for all measurable integrable weights `β` that vanish
@@ -536,34 +509,15 @@ lemma New.Tower.isL2Contraction_of_columns {𝔰 : Shape} {I : Type*} [Fintype I
   have h_columns (x : T) :
       ∑ i : I × I, ‖∫ y in A, φ y * (W (s * g x * y) i.1 * star (W (t x * y) i.2))‖ₑ ^ 2 =
         ∑ j, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 := by
-    rw [← sum_enorm_sq_integral_mul_star hW hψ hs (ht x)]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [← integral_indicator hA_meas]
-    congr 2
-    exact integral_congr_ae (.of_forall fun y ↦ Set.indicator_mul_left A φ _)
+    simp only [← integral_indicator hA_meas, Set.indicator_mul_left]
+    exact sum_enorm_sq_integral_mul_star hW hψ hs (ht x) (g x)
   have h_column (j : I) :
       ∫⁻ x in S, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 ∂μ ≤ K * ∫⁻ y, ‖β j y‖ₑ ^ 2 :=
     h_bound (β j) (hβ_meas j) (hβ j) fun y hy ↦
       Set.mem_of_indicator_ne_zero (left_ne_zero_of_mul hy)
-  have h_dens_meas : Measurable fun y : 𝔰.G₁ ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
-    (measurable_one.indicator hA_meas).mul
-      ((continuous_eNorm.comp W.continuous).measurable.pow_const 2)
   have h_weight : ∑ j, ∫⁻ y, ‖β j y‖ₑ ^ 2 =
-      ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂volume.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 := by
-    rw [← lintegral_finsetSum' _ fun j _ ↦ (hβ j).aestronglyMeasurable.eNorm.pow_const 2,
-      lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
-    refine lintegral_congr fun y ↦ ?_
-    rw [Pi.mul_apply]
-    by_cases hy : y ∈ A
-    · rw [Set.indicator_of_mem hy, Pi.one_apply, one_mul, mul_comm (‖W y‖ₑ ^ 2),
-        euclidean_enorm_sq_eq_sum, mul_sum]
-      refine sum_congr rfl fun j _ ↦ ?_
-      dsimp only [β]
-      rw [Set.indicator_of_mem hy, eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj]
-    · rw [Set.indicator_of_notMem hy, zero_mul, zero_mul]
-      refine sum_eq_zero fun j _ ↦ ?_
-      dsimp only [β]
-      rw [Set.indicator_of_notMem hy, zero_mul, eNorm_zero, zero_pow two_ne_zero]
+      ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂volume.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
+    New.sum_lintegral_enorm_indicator_mul_star_sq hA_meas hφ W.continuous.measurable
   have h_col_meas (j : I) : Measurable fun x : T ↦ ‖∫ y : 𝔰.G₁, β j y • W (g x * y)‖ₑ ^ 2 :=
     (continuous_eNorm.measurable.comp <| New.measurable_integral <|
       ((hβ_meas j).comp measurable_snd).smul <|
@@ -580,6 +534,7 @@ lemma New.Tower.isL2Contraction_of_columns {𝔰 : Shape} {I : Type*} [Fintype I
           volume.withDensity fun y : 𝔰.G₁ ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2) := by
         rw [← mul_sum, h_weight, lintegral_smul_measure, smul_eq_mul, ← mul_assoc]
 
+variable (𝔰) in
 /-- The pairs `(h, v)` with `h` in the unitary group `U(κ)` of the positive definite middle part and
 `v` in the frame-fixing unipotent subgroup `besselU0` of `G₁`. -/
 abbrev _root_.New.Shape.FixerFactors (𝔰 : Shape) : Type :=
@@ -790,9 +745,70 @@ structure New.Tower.BesselSystem.IsKernelBound {𝔰 : Shape} {B : ℝ} {f : ℕ
   ae_mem_of_besselLength_le :
     ∀ᵐ x : T ∂m, ∀ z ∈ frameBox M, besselLength (g x * z) ≤ M → z ∈ A
 
-private lemma cast_frameRank_le_rank {𝔰 : New.Shape} : (𝔰.n : ℝ) ≤ 𝔰.r :=
+private lemma cast_frameRank_le_rank : (𝔰.n : ℝ) ≤ 𝔰.r :=
   Nat.cast_le.2 (by simpa only [Fintype.card_fin] using
     Fintype.card_le_of_injective 𝔰.besselFrame New.besselFrame_injective)
+
+/-- The mass of `‖W‖²` on a tube, for the uncut function `W = X.besselFn .full` of a Bessel system
+`X`. Let `A` be a tube of size `T ≥ 3` over a set `Ω` of the frame-fixing unipotent subgroup
+`besselU0` (`IsTube`), and let all `y ∈ A` have operator norm at most `R`, where `1 ≤ R`. Then for
+`M ≥ 2` the integral of `‖W‖²` over `A` is at most `T · besselHaar₀ Ω · (M R²) ^ (2 n²) · |I|`,
+where `n = ϱ + 1` and `I = X.Index`. -/
+private lemma New.Tower.BesselSystem.lintegral_indicator_mul_enorm_sq_le_of_isTube
+    {𝔰 : Shape} {B : ℝ} {f : ℕ} (X : New.Tower.BesselSystem 𝔰 B f) {T M R : ℝ}
+    {A : Set 𝔰.G₁} {Ω : Set (𝔰.middleGram (1 : ℂ)).besselU0} (h_tube : IsTube T A Ω) (hT : 3 ≤ T)
+    (hM : 2 ≤ M) (hR : 1 ≤ R)
+    (hA_norm : ∀ y ∈ A, ‖(y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ R) :
+    ∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2 ≤
+      .ofReal T * 𝔰.besselHaar₀ Ω * .ofReal ((M * (R * R)) ^ (2 * 𝔰.n ^ 2)) * card X.Index := by
+  have hR_sq : 0 ≤ R * R := mul_nonneg (zero_le_one.trans hR) (zero_le_one.trans hR)
+  refine (X.lintegral_indicator_mul_enorm_sq_le h_tube.isCompact.measurableSet hR hA_norm
+    h_tube.lintegral_indicator_le).trans (mul_le_mul' (mul_le_mul' ?_ ?_) le_rfl)
+  · exact mul_le_mul' (ofNat_le_ofReal.2 hT) le_rfl
+  · exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (mul_nonneg (by norm_num) hR_sq)
+      (mul_le_mul_of_nonneg_right hM hR_sq) _)
+
+/-- A tube contains the points of the open cell bound. Let `8 n ≤ M`, where `n = ϱ + 1`, let
+`M⁻¹ ≤ gramDiscReal Z = |det Z|² − |D_ϱ|²`, D_ϱ the leading principal minor of order ϱ, and let the
+entries of `Z` have norm at most `M ^ 2`. Let `A` be a tube of size `M₀ ^ 5` over `Ω`, where
+`M₀ = M ^ (9 n)`, and let `s` lie in the Bessel subgroup `besselS`, `v` in `Ω` and `h` in `U(κ)`.
+Then `A` contains every `z` in `frameBox M` with `besselLength (s γ_Z (v h)⁻¹ z) ≤ M`, where
+`γ_Z = gramSection Z`. -/
+private lemma New.RealPlace.IsTube.mem_of_besselLength_le {𝔰 : Shape} {Z : 𝔰.FrameMatrix} {M : ℝ}
+    {A : Set 𝔰.G₁} {Ω : Set (𝔰.middleGram (1 : ℂ)).besselU0}
+    (h_tube : IsTube ((M ^ (9 * 𝔰.n)) ^ 5) A Ω) (hM_eight : 8 * (𝔰.ϱ + 1) ≤ M)
+    (h_disc : M⁻¹ ≤ gramDiscReal Z) (hZ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ M ^ 2) {s : 𝔰.G₁}
+    (hs : s ∈ besselS) {v : (𝔰.middleGram (1 : ℂ)).besselU0} (hv : v ∈ Ω)
+    {h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)} {z : 𝔰.G₁} (hz : z ∈ frameBox M)
+    (hgz : besselLength (s * (gramSection Z * (v * embedH h)⁻¹) * z) ≤ M) : z ∈ A := by
+  -- since `z = v * (v⁻¹ * z)` and `‖v⁻¹ * z‖ ≤ M₀ ^ 5`, the tube property applies
+  have hM_one : 1 ≤ M := by linarith
+  have h_cell : IsBoundedInCell Z (M ^ (9 * 𝔰.n)) := isBoundedInCell_of_inv_le_gramDiscReal h_disc
+    ((Nat.cast_succ 𝔰.ϱ).trans_le (by linarith)) hZ
+    (pow_le_pow_right₀ hM_one (by dsimp only [Shape.n]; omega))
+  have hmem := h_tube.mul_mem v hv ((v : 𝔰.G₁)⁻¹ * z)
+    (norm_inv_mul_le_of_besselLength_le hM_eight le_rfl h_disc h_cell.norm_inv_le hs v.prop hz hgz)
+  rwa [mul_inv_cancel_left] at hmem
+
+/-- The volume of `Ω` and the scales cancel in the mass of the bounding measure. Let `1 ≤ M`,
+`M₀ = M ^ (9 n)` and `P = (M₀ ^ 5) ^ n`, let `c, δ > 0` and let `ω` be finite and nonzero. If
+`m ≤ M₀ ^ 5 · ω · (M P²⁰ P²⁰) ^ (2 n²) · d`, then
+`(c ω)⁻¹ · (P ^ (2000 n²) · (δ⁻¹ d)) · m ≤ M ^ (10⁵ n⁴) · (d² / (δ c))` as reals. -/
+private lemma New.Tower.toReal_inv_mul_mul_le_pow {m ω : ℝ≥0∞} {M M₀ P c δ : ℝ} {n d : ℕ}
+    (hM : 1 ≤ M)
+    (hM₀ : M₀ = M ^ (9 * n)) (hP : P = (M₀ ^ 5) ^ n) (hc : 0 < c) (hδ : 0 < δ)
+    (hω_zero : ω ≠ 0) (hω_top : ω ≠ ∞)
+    (hm : m ≤ .ofReal (M₀ ^ 5) * ω * .ofReal ((M * (P ^ 20 * P ^ 20)) ^ (2 * n ^ 2)) * d) :
+    ((.ofReal c * ω)⁻¹ * (.ofReal (P ^ (2000 * n ^ 2)) * (.ofReal δ⁻¹ * d)) * m).toReal ≤
+      M ^ (10 ^ 5 * n ^ 4) * (d ^ 2 / (δ * c)) := by
+  have hM₀_nonneg : 0 ≤ M₀ := hM₀ ▸ pow_nonneg (zero_le_one.trans hM) _
+  have hP_nonneg : 0 ≤ P := hP ▸ pow_nonneg (pow_nonneg hM₀_nonneg 5) _
+  refine (toReal_inv_mul_mul_le (pow_nonneg hM₀_nonneg 5)
+    (pow_nonneg (mul_nonneg (zero_le_one.trans hM)
+      (mul_nonneg (pow_nonneg hP_nonneg 20) (pow_nonneg hP_nonneg 20))) _)
+    hc (pow_nonneg hP_nonneg _) hδ hω_zero hω_top hm).trans ?_
+  exact mul_le_mul_of_nonneg_right (scale_mul_le_pow hM hM₀ hP)
+    (div_nonneg (sq_nonneg _) (mul_pos hδ hc).le)
 
 /-- The open cell bound at the section `γ_Z = gramSection Z`, for the uncut function
 `W = X.besselFn .full` of a Bessel system `X` with scale `B`. Here `n = ϱ + 1` and `I = X.Index`.
@@ -840,16 +856,9 @@ lemma New.Tower.BesselSystem.exists_isKernelBound_gramSection {𝔰 : Shape} {B 
         (pow_le_pow_right₀ hP_one (by norm_num)))
   have h_mass : ∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2 ≤
       .ofReal (M₀ ^ 5) * 𝔰.besselHaar₀ Ω * .ofReal ((M * (P ^ 20 * P ^ 20)) ^ (2 * 𝔰.n ^ 2)) *
-        card X.Index := by
-    have h1 := X.lintegral_indicator_mul_enorm_sq_le h_tube.isCompact.measurableSet
-      (one_le_pow₀ hP_one) hA_norm h_tube.lintegral_indicator_le
-    refine h1.trans (mul_le_mul' (mul_le_mul' ?_ ?_) le_rfl)
-    · exact mul_le_mul' (ofNat_le_ofReal.2 (by linarith)) le_rfl
-    · refine ENNReal.ofReal_le_ofReal (pow_le_pow_left₀
-        (mul_nonneg (by norm_num) (mul_nonneg (pow_nonneg (zero_le_one.trans hP_one) 20)
-          (pow_nonneg (zero_le_one.trans hP_one) 20)))
-        (mul_le_mul_of_nonneg_right hM_two (mul_nonneg (pow_nonneg (zero_le_one.trans hP_one) 20)
-          (pow_nonneg (zero_le_one.trans hP_one) 20))) _)
+        card X.Index :=
+    X.lintegral_indicator_mul_enorm_sq_le_of_isTube h_tube (by linarith) hM_two
+      (one_le_pow₀ hP_one) hA_norm
   -- `μ` is the measure and `K` the constant of Schur's bound
   set c : ℝ := 𝔰.towerOpenCellConst * (gramDiscReal Z / 2) ^ (𝔰.k - 1) with hc_def
   have hc : 0 < c := mul_pos 𝔰.towerOpenCellConst_pos (pow_pos h_disc_half _)
@@ -888,26 +897,12 @@ lemma New.Tower.BesselSystem.exists_isKernelBound_gramSection {𝔰 : Shape} {B 
         ∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2).toReal := by
       rw [Measure.real_def, smul_apply, smul_eq_mul,
         withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-    have h_deg : 0 < X.deg := X.deg_pos
     rw [hν, hμΩ, mul_assoc X.deg, ← hc_def]
-    refine (toReal_inv_mul_mul_le (pow_nonneg (by linarith) 5)
-      (pow_nonneg (mul_nonneg (zero_le_one.trans hM_one)
-        (mul_nonneg (pow_nonneg (zero_le_one.trans hP_one) 20)
-          (pow_nonneg (zero_le_one.trans hP_one) 20))) _)
-      hc (pow_nonneg (zero_le_one.trans hP_one) _) h_deg
-      h_tube.measure_ne_zero h_tube.measure_ne_top h_mass).trans ?_
-    exact mul_le_mul_of_nonneg_right (scale_mul_le_pow hM_one hM₀_def hP_def)
-      (div_nonneg (sq_nonneg _) (mul_pos h_deg hc).le)
-  · -- since `z = v * (v⁻¹ * z)` and `‖v⁻¹ * z‖ ≤ M₀ ^ 5`, the tube property applies
-    have h_cell : IsBoundedInCell Z M₀ := isBoundedInCell_of_inv_le_gramDiscReal h_disc
-      ((Nat.cast_succ 𝔰.ϱ).trans_le (by linarith)) hZ
-      (pow_le_pow_right₀ hM_one (by dsimp only [Shape.n]; omega))
-    filter_upwards [ae_cond_mem (.prod .univ h_tube.measurableSet)] with ⟨h, v⟩ ⟨_, hv⟩ z hz hgz
+    exact toReal_inv_mul_mul_le_pow hM_one hM₀_def hP_def hc X.deg_pos h_tube.measure_ne_zero
+      h_tube.measure_ne_top h_mass
+  · filter_upwards [ae_cond_mem (.prod .univ h_tube.measurableSet)] with ⟨h, v⟩ ⟨_, hv⟩ z hz hgz
     rw [hg_eq] at hgz
-    have hmem := h_tube.mul_mem v hv ((v : 𝔰.G₁)⁻¹ * z)
-      (norm_inv_mul_le_of_besselLength_le hM_eight le_rfl h_disc h_cell.norm_inv_le hs v.prop hz
-        hgz)
-    rwa [mul_inv_cancel_left] at hmem
+    exact h_tube.mem_of_besselLength_le hM_eight h_disc hZ hs hv hz hgz
 
 /-- The open cell bound, for the uncut function `W = X.besselFn .full` of a Bessel system `X` of
 scale `B`. Let `Z = realFrameGram γ`, the matrix of products of the frame `f_a` with its translate
@@ -935,7 +930,7 @@ lemma New.Tower.BesselSystem.exists_isOpenCellBound {𝔰 : Shape} {B : ℝ} {f 
       ((mul_le_mul (hy a) (hγy c) (norm_nonneg _) (zero_le_one.trans hρ_one)).trans_eq (sq ρ).symm)
   set Z : 𝔰.FrameMatrix := realFrameGram γ
   let M : ℝ := ρ ^ (9 * 𝔰.n) / gramDiscReal Z
-  have hρM : ρ ≤ M := le_pow_div_gramDiscReal hγ hρ_n hρ_one hZρ
+  have hρM : ρ ≤ M := le_pow_div_gramDiscReal hγ hρ_n hZρ
   have hZM (a c : Fin (𝔰.ϱ + 1)) : ‖Z a c‖ ≤ M ^ 2 :=
     (hZρ a c).trans (pow_le_pow_left₀ (zero_le_one.trans hρ_one) hρM 2)
   obtain ⟨s, hs, t, h_meas, h_fixer, h_shift⟩ : ∃ s ∈ besselS, ∃ t : 𝔰.FixerFactors → 𝔰.G₁,

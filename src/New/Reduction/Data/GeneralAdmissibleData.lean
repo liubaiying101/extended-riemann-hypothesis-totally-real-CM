@@ -2,6 +2,8 @@ module
 
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.NumberTheory.NumberField.Discriminant.Tower
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 public import New.Derivatives.Vacuum.GeneralIntegralVacuum
 public import New.Derivatives.Vacuum.RelativeTightFrames
 public import New.Reduction.Lattices.AvgHeights
@@ -337,17 +339,9 @@ open Real Module
 discriminant of `K` lies between `1` and `c`. -/
 lemma rootDiscr_mem_Icc {K : Type*} [Field K] [NumberField K] {c : ℕ} (hc : c ≠ 0)
     (h_mem : (c : 𝓞 K) ∈ differentIdeal ℤ (𝓞 K)) : rootDiscr K ∈ Icc (1 : ℝ) c := by
-  refine ⟨one_le_rootDiscr K, ?_⟩
-  -- the norm of the different is `|discr K|`, and it divides the norm `c ^ [K : ℚ]` of `c`
-  have h_dvd : (discr K).natAbs ∣ c ^ finrank ℚ K := by
-    rw [← absNorm_differentIdeal K (𝓞 K), ← RingOfIntegers.rank, ← Ideal.absNorm_span_natCast]
-    exact Ideal.absNorm_dvd_absNorm_of_le ((Ideal.span_singleton_le_iff_mem _).2 h_mem)
-  have h_le : |(discr K : ℝ)| ≤ (c : ℝ) ^ (finrank ℚ K : ℝ) := by
-    rw [rpow_natCast, ← Int.cast_abs, ← Nat.cast_natAbs]
-    exact_mod_cast Nat.le_of_dvd (by positivity) h_dvd
-  rw [rootDiscr_def, Int.cast_abs, rpow_inv_le_iff_of_pos (by positivity) c.cast_nonneg
-    (mod_cast finrank_pos)]
-  exact h_le
+  have h := TauCeti.NumberField.rootDiscr_mem_Icc_of_natCast_mem_differentIdeal ℚ K
+    (Nat.pos_of_ne_zero hc) (by rwa [TauCeti.differentIdeal_ringOfIntegers_rat_eq_int])
+  rwa [rootDiscr_rat, one_mul] at h
 
 /-- If real numbers `κ i`, indexed by a nonempty finite type, lie in `[1, exp L]`, then the mean of
 their logarithms lies in `[0, L]`. -/
@@ -365,8 +359,8 @@ lemma sum_log_div_card_mem_Icc {ι : Type*} [Fintype ι] [Nonempty ι] {κ : ι 
 `M R / 2π` lies in `[b ^ 19, b ^ 23]`; the bounds are stated for the logarithm. -/
 lemma log_mul_div_two_pi_mem_Icc {M R L : ℝ} (hL : 7 ≤ L) (hM : M ∈ Icc (exp L ^ 20) (exp L ^ 22))
     (hR : R ∈ Icc 1 (exp L)) : log (M * R / (2 * π)) ∈ Icc (19 * L) (23 * L) := by
-  obtain ⟨hM_lower, hM_upper⟩ := hM
-  obtain ⟨hR_lower, hR_upper⟩ := hR
+  obtain ⟨hM_lower, _⟩ := hM
+  obtain ⟨_, _⟩ := hR
   have hM_pos : 0 < M := hM_lower.trans_lt' (by positivity)
   have h_pi_upper : 2 * π ≤ exp L := by linarith [pi_le_four, add_one_le_exp L]
   constructor

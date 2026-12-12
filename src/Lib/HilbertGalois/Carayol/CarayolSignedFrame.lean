@@ -7,6 +7,7 @@ import Lib.Adelic.Adeles.StrongApproximation
 import Lib.HilbertGalois.Carayol.CarayolSelfDualLocalDuality
 import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Mathlib.Tactic.Lemma
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 
 /-!
 # Signed Carayol frames `(β, x)`, uniform polarization integrality, and fixed dual torsion
@@ -218,7 +219,7 @@ private lemma psi_rat_unit_mul_eq_one_iff (ε : (New.Ô ℚ)ˣ) (r : ℚ) :
     rw [← Algebra.trace_self_apply q, ← New.ψf_coe]
     have hsub : New.ψf ℚ (x - algebraMap ℚ (New.𝔸f ℚ) q) = 1 := New.ψf_eq_one_of_mem hq
     rwa [AddChar.map_sub_eq_div, h, one_div, inv_eq_one] at hsub
-  obtain ⟨m, hm⟩ := New.fourierChar_eq_one_iff.mp hfq
+  obtain ⟨m, hm⟩ := Real.fourierChar_eq_one_iff.mp hfq
   have hx_mem : x ∈ New.Ô ℚ := by
     simpa using add_mem hq (show algebraMap ℚ (New.𝔸f ℚ) q ∈ New.Ô ℚ from by
       rw [show q = (m : ℚ) from by exact_mod_cast hm, map_intCast]; exact intCast_mem (New.Ô ℚ) m)

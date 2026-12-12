@@ -189,7 +189,7 @@ variable (E : Type) [Field E] [CMFieldWithRoot5040 E]
 of the `G1` audit): `[E : ℚ] ≥ φ(5040) = 1152` and `[E : E⁺] = 2`. -/
 theorem one_lt_finrank_maximalRealSubfield :
     1 < Module.finrank ℚ (maximalRealSubfield E) := by
-  obtain ⟨ζ, hζ⟩ := New.HasPrimitiveRoot5040.exists_primitive_root (E := E)
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   have h1 : Nat.totient 5040 ≤ Module.finrank ℚ E := by
     rw [← Polynomial.natDegree_cyclotomic 5040 ℚ,
       Polynomial.cyclotomic_eq_minpoly_rat hζ (by norm_num)]

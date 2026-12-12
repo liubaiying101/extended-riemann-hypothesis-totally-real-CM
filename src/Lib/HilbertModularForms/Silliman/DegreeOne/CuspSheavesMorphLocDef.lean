@@ -5,6 +5,7 @@ public import Lib.HilbertModularForms.Silliman.DegreeOne.CuspSheavesMorphBase
 public import Lib.HilbertModularForms.Silliman.DegreeOne.CuspSheavesTarget
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import Mathlib.Tactic.Lemma
+import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
@@ -93,7 +94,7 @@ def φ_loc_inf_hom {pe w : ℕ} [NeZero pe] {B : RLocCyclotomicBridge p hm hcop 
           rw [hfun, e_top.hom.map_smul, ← hi]
           exact (Scheme.Modules.smul_Spec_def (M := M_bdry B pe) (U := ⊤)
             (evBdry C hcop_pe r : CommRingCat.of (bdryRing B pe)) y₀).trans (by
-            rw [TopCat.Presheaf.map_apply_eq_self])
+            rw [Functor.map_apply_eq_self])
         exact htop_eq }
   (Scheme.Modules.moduleSpecΓFunctor_map_bijective N₁ N₂).2 g_lin |>.choose
 
@@ -150,7 +151,7 @@ lemma φ_loc_base_app_top {pe w : ℕ} [NeZero pe] {B : RLocCyclotomicBridge p h
   have hpre_top : (M_bdry B pe).presheaf.map (eqToHom (by
         rw [← i_inf_comp_j_inf C hcop_pe, Scheme.Hom.comp_preimage] :
         iBdry C hcop_pe ⁻¹ᵁ ⊤ = i_inf C hcop_pe ⁻¹ᵁ (j_inf B pe ⁻¹ᵁ ⊤))).op (ψ.app ⊤ x_u) =
-      ψ.app ⊤ x_u := by erw [TopCat.Presheaf.map_apply_eq_self]
+      ψ.app ⊤ x_u := by erw [Functor.map_apply_eq_self]
   change (M_bdry B pe).presheaf.map (eqToHom _).op (ψ.app ⊤ x_u) = _
   erw [hpre_top]
   rw [φ_loc_inf_hom_app_top]

@@ -6,6 +6,7 @@ import Lib.HilbertGalois.Carayol.CarayolSelfDualLocalDuality
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 
 /-!
 # Concrete `A1-later` Assembly: Finite Generic Dense Family & Unconditional Flat Theta Closure
@@ -135,7 +136,7 @@ lemma carayol_phase_compat {D : QuatAlg F} {τ₀ : InfinitePlace F}
   have h_ph2 : (B n₂).riemannPhase x₂ y₂ = (B n₂).riemannPhase (carayolBetaPeriodMap (fOf n₂.1) n₂.2 a₂.1) (carayolBetaPeriodMap (fOf n₂.1) n₂.2 b₂.1) := by rw [← hew₂, hax₂', hay₂']; exact hew₂ ⟨_, (hDual_iff n₂ a₂.1).mpr a₂.2⟩ ⟨_, (hDual_iff n₂ b₂.1).mpr b₂.2⟩
   have hcoe (z : Circle) : (z : ℂ) = 1 ↔ z = 1 := ⟨fun h ↦ Subtype.ext h, fun h ↦ h ▸ rfl⟩
   have hcast (q : ℚ) (m : ℤ) : ((N₁ : ℝ) * (q : ℝ) = (m : ℝ)) ↔ ((N₁ : ℚ) * q = m) := by rw [← Rat.cast_natCast N₁, ← Rat.cast_mul, ← Rat.cast_intCast m, Rat.cast_inj]
-  rw [h_ph1, h_ph2, New.RealComplexForm.riemannPhase, New.RealComplexForm.riemannPhase]; simp_rw [hcoe, New.fourierChar_eq_one_iff, hriem n₁, hriem n₂, hcast]
+  rw [h_ph1, h_ph2, New.RealComplexForm.riemannPhase, New.RealComplexForm.riemannPhase]; simp_rw [hcoe, Real.fourierChar_eq_one_iff, hriem n₁, hriem n₂, hcast]
   exact (carayolAdelicPairing_frame_iff' P_pel.α (fOf n₁.1).isFrame N₁ a₁.1 b₁.1).symm.trans ((by rw [h_pair_eq] :
     carayolAdelicPairing P_pel.α (carayolDiagEmbE D _ a₁.1 * (fOf n₁.1).x.val) (N₁ • (carayolDiagEmbE D _ b₁.1 * (fOf n₁.1).x.val)) = 1 ↔
     carayolAdelicPairing P_pel.α (carayolDiagEmbE D _ a₂.1 * (fOf n₂.1).x.val) (N₁ • (carayolDiagEmbE D _ b₂.1 * (fOf n₂.1).x.val)) = 1).trans (carayolAdelicPairing_frame_iff' P_pel.α (fOf n₂.1).isFrame N₁ a₂.1 b₂.1))

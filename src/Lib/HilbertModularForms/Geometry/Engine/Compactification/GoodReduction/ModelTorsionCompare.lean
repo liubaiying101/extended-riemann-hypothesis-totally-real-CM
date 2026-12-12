@@ -28,6 +28,13 @@ open scoped NNReal
 
 namespace Lib.HilbertModularForms.Geometry.Engine
 
+private lemma val_eq_one_of_pow_eq_one {v : Valuation ℂ ℝ≥0} {c : ℂ} {n : ℕ}
+    (hn : n ≠ 0) (hc : c ^ n = 1) : v c = 1 := by
+  by_contra h
+  rcases lt_or_gt_of_ne h with hlt | hgt
+  · exact (pow_lt_one₀ zero_le hlt hn).ne (by rw [← map_pow, hc, map_one])
+  · exact (one_lt_pow₀ hgt hn).ne' (by rw [← map_pow, hc, map_one])
+
 /-- Compare `sizeAt` at two torsion points `y` and `x` killed by `m ≠ 0` using an isomorphism
 `L₀ ≅ M_ℂ` over `A_ℂ` and a canonical trivialization frame `w_M` of `[m]^* M_ℂ ⊗ M_ℂ^{-m²}`. -/
 lemma sizeAt_le_of_frame_torsion
@@ -54,8 +61,8 @@ lemma sizeAt_le_of_frame_torsion
     (hv_wx : v (w_M (q₁, q_x) (.of ℂ) (atGeneric u.expMap x)) = 1)
     (hv_Fy : v (F_M.val q_y (.of ℂ) (atGeneric u.expMap y)) ≤ 1)
     (hv_Fx : v (F_M.val q_x (.of ℂ) (atGeneric u.expMap x)) = 1) :
-    B.sizeAt v (thetaEval h (Φ F_M)) ⟨y, m, hm, hy ▸ hl_y⟩ ≤
-      B.sizeAt v (thetaEval h (Φ F_M)) ⟨x, m, hm, hx ▸ hl_x⟩ := by
+    B.sizeAt v (thetaEval h (Φ F_M)) ⟨y, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hy ▸ hl_y⟩⟩ ≤
+      B.sizeAt v (thetaEval h (Φ F_M)) ⟨x, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hx ▸ hl_x⟩⟩ := by
   let B₁ := (L₀.pull (m • 𝟙 A_ℂ).left).mul (lineBundlePow L₀ (m ^ 2)).inv
   let B₂ := (M_ℂ.pull (m • 𝟙 A_ℂ).left).mul (lineBundlePow M_ℂ (m ^ 2)).inv
   let u_inv : α × κ → PointFn A_ℂ.left := fun p A t ↦ Ring.inverse (u_iso p A t)
@@ -171,8 +178,8 @@ lemma sizeAt_le_of_frame_torsion
     (hu_iso.2 (p₀, q₁) (.of ℂ) (atGeneric u.expMap 0)
       (landsIn_inf.2 ⟨((h.hasFieldCoords 0).landsIn_iff_isUnit p₀).2 hp₀.isUnit, hq₁⟩)).ne_zero
   have hvid := congrArg v (mul_left_cancel₀ hu0_ne hid)
-  have hv_l_y : v (χ l_y) = 1 := valuation_eq_one_of_pow_eq_one two_ne_zero (h_chi_sq l_y hl_y)
-  have hv_l_x : v (χ l_x) = 1 := valuation_eq_one_of_pow_eq_one two_ne_zero (h_chi_sq l_x hl_x)
+  have hv_l_y : v (χ l_y) = 1 := val_eq_one_of_pow_eq_one two_ne_zero (h_chi_sq l_y hl_y)
+  have hv_l_x : v (χ l_x) = 1 := val_eq_one_of_pow_eq_one two_ne_zero (h_chi_sq l_x hl_x)
   simp only [map_mul, map_pow, hv_wx, hv_wy, hv_l_y, hv_l_x, hv_Fx, mul_one, one_mul, one_pow] at hvid
   have hexp_cancel (z : V) :
       v (Complex.exp ((m : ℂ) ^ 2 * B z z / 2)) * v (Complex.exp (-(B z z / 2))) ^ (m ^ 2) = 1 := by
@@ -180,12 +187,12 @@ lemma sizeAt_le_of_frame_torsion
       show (m : ℂ) ^ 2 * B z z / 2 + ((m ^ 2 : ℕ) : ℂ) * -(B z z / 2) = 0 by push_cast; ring,
       Complex.exp_zero, map_one]
   have hpow :
-      (B.sizeAt v (thetaEval h F) ⟨y, m, hm, hy ▸ hl_y⟩) ^ (m ^ 2) =
-        (B.sizeAt v (thetaEval h F) ⟨x, m, hm, hx ▸ hl_x⟩) ^ (m ^ 2) *
+      (B.sizeAt v (thetaEval h F) ⟨y, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hy ▸ hl_y⟩⟩) ^ (m ^ 2) =
+        (B.sizeAt v (thetaEval h F) ⟨x, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hx ▸ hl_x⟩⟩) ^ (m ^ 2) *
           v (F_M.val q_y (.of ℂ) (atGeneric u.expMap y)) ^ (m ^ 2) := by
-    have hsy : B.sizeAt v (thetaEval h F) ⟨y, m, hm, hy ▸ hl_y⟩ =
+    have hsy : B.sizeAt v (thetaEval h F) ⟨y, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hy ▸ hl_y⟩⟩ =
         v (Complex.exp (-(B y y / 2))) * v (thetaEval h F y) := by simp [LatticeForm.sizeAt, thetaShift_apply]
-    have hsx : B.sizeAt v (thetaEval h F) ⟨x, m, hm, hx ▸ hl_x⟩ =
+    have hsx : B.sizeAt v (thetaEval h F) ⟨x, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hx ▸ hl_x⟩⟩ =
         v (Complex.exp (-(B x x / 2))) * v (thetaEval h F x) := by simp [LatticeForm.sizeAt, thetaShift_apply]
     rw [hsy, hsx, mul_pow, mul_pow]
     calc v (Complex.exp (-(B y y / 2))) ^ (m ^ 2) * v (thetaEval h F y) ^ (m ^ 2)

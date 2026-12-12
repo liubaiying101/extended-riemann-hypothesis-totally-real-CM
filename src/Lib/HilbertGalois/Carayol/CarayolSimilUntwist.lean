@@ -147,7 +147,8 @@ theorem carayol_cmSplit_mostFrobenii {ℓ d : ℕ} [New.ThePrime ℓ] [New.Prime
         simpa [v, New.FinPlace.below] using Ideal.absNorm_mem v.asIdeal
       exact y.place.asIdeal.mul_mem_right _ hmemE
     have hv_notℓ : (ℓ : 𝓞 F) ∉ v.asIdeal := fun h ↦ hℓE (by simpa [v, New.FinPlace.below] using h)
-    have hq_eq : y.place.q = v.q := New.FinPlace.q_eq_q_below_of_prime y.prime_q
+    have hq_eq : y.place.q = v.q :=
+      (y.prime_q.pow_eq_iff.mp ((y.place.below F).asIdeal.absNorm_pow_inertiaDeg y.place.asIdeal)).1.symm
     have hv_unram : (v.q : 𝓞 F) ∉ v.asIdeal ^ 2 := fun hsq ↦
       not_mem_sq_of_not_dvd_diff y.prime_q hdiff <| by
         have hle : Ideal.map (algebraMap (𝓞 F) (𝓞 E)) (v.asIdeal ^ 2) ≤ y.place.asIdeal ^ 2 := by

@@ -4,6 +4,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.RelationModule.TiedRows
 public import TauCeti.RepresentationTheory.GroupAlgebra.TieIdeal
 public import New.Congruences.FirstOrder.FittingBlock
+public import TauCeti.RepresentationTheory.GroupAlgebra.TieIdeal
 
 /-!
 # Tied rows and the matrices of Ribet's method to first order
@@ -54,14 +55,14 @@ attribute [local instance] algebraMvPolynomial
 
 /-! ### The set-up of Ribet's method to first order
 
-The group algebra `Λ[G]`, `Λ = O[X j]`, acts through every representation and character over `O`
+The monoid algebra `Λ[G]`, `Λ = O[X j]`, acts through every representation and character over `O`
 (`polyAction`, `polyChar`). -/
 
 section SetUp
 
-variable {O L Y G J σ W : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
-  [Group G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
-  (𝒥 : Submodule S (Y → MvPolynomial J L))
+section
+
+variable {O G J : Type} [CommSemiring O] [Monoid G]
 
 /-- The action of `O[X j][G]` that extends a representation `ρ` of `G` over `O`. -/
 noncomputable def polyAction (J : Type) {n : Type} [Fintype n] [DecidableEq n]
@@ -77,7 +78,7 @@ lemma polyAction_single {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matr
       c • (Algebra.ofId O (MvPolynomial J O)).mapMatrix (ρ g) := by
   simp [polyAction]
 
-/-- The action of a polynomial in a group element `g` is that polynomial in the matrix `ρ g`. -/
+/-- The action of a polynomial in an element `g` of `G` is that polynomial in the matrix `ρ g`. -/
 lemma polyAction_aeval {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matrix n n O) (g : G)
     (P : O[X]) :
     polyAction J ρ (aeval (MonoidAlgebra.single g (1 : MvPolynomial J O)) P) =
@@ -98,6 +99,15 @@ noncomputable def polyChar (J : Type) (ξ : G →* O) :
 lemma polyChar_single (ξ : G →* O) (g : G) (c : MvPolynomial J O) :
     polyChar J ξ (MonoidAlgebra.single g c) = c * .C (ξ g) := by
   simp [polyChar]
+
+/-- A character sends `P(g)` to the constant polynomial `P(ξ g)`. The tied row uses the character
+value at Frobenius, and the tame determinant uses `ξ g = 1`. -/
+private lemma polyChar_aeval (ξ : G →* O) (g : G) (P : O[X]) :
+    polyChar J ξ (aeval (MonoidAlgebra.single g (1 : MvPolynomial J O)) P) =
+      MvPolynomial.C (P.eval (ξ g)) := by
+  change (polyChar J ξ).restrictScalars O (aeval _ P) = _
+  rw [← aeval_algHom_apply, AlgHom.restrictScalars_apply, polyChar_single, one_mul]
+  exact aeval_algebraMap_apply_eq_algebraMap_eval (ξ g) P
 
 /-- Vectors over `O` as rows over `O[X j][G]`: the entries times the unit. -/
 noncomputable def coordRows (J ι : Type) : (ι → O) →ₗ[O] ι → (MvPolynomial J O)[G] :=
@@ -120,7 +130,7 @@ lemma polyChar_coordRows {ι : Type} (ξ : G →* O) (m : ι → O) (j : ι) :
     polyChar J ξ (coordRows J ι m j) = MvPolynomial.C (m j) := by
   rw [coordRows_apply, AlgHom.map_smul_of_tower, map_one, MvPolynomial.C_eq_smul_one]
 
-/-- At `X j = 0` the group element `g` acts as the matrix `ρ g`. -/
+/-- At `X j = 0` an element `g` of `G` acts as the matrix `ρ g`. -/
 lemma polyActionAtZero_single {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matrix n n O)
     (g : G) :
     polyActionAtZero J ρ (MonoidAlgebra.single g 1) = ρ g := by
@@ -139,6 +149,12 @@ lemma polyActionAtZero_coordRows {n ι : Type} [Fintype n] [DecidableEq n] (ρ :
     (m : ι → O) (j : ι) :
     polyActionAtZero J ρ (coordRows J ι m j) = m j • 1 := by
   rw [coordRows_apply, map_smul, map_one]
+
+end
+
+variable {O L Y G J σ W : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
+  [Monoid G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
+  (𝒥 : Submodule S (Y → MvPolynomial J L))
 
 /-- The row `r` as the element `∑ r i (gen i - 1)` of `O[X j][G]`. -/
 noncomputable def rowValue (J : Type) {ι : Type} [Fintype ι] (gen : ι → G) :
@@ -213,7 +229,7 @@ end SetUp
 
 section TiedRows
 
-variable {O Y G J σ : Type} [CommRing O] [Fintype σ] [DecidableEq σ] [Group G]
+variable {O Y G J σ : Type} [CommRing O] [Fintype σ] [DecidableEq σ] [Monoid G]
   (u : Y → G →* Matrix σ σ O)
 
 variable {ι : Type} [Fintype ι] {gen : ι → G} {z : G → ι → O} {p : O} {τ φ : J × Bool → G}
@@ -239,7 +255,7 @@ private lemma coordRows_sub_mem_tieIdeal (hz : AreCoordinates u gen z) (g : G) :
     simp only [map_sub, ← rowValue_apply, polyAction_rowValue_coordRows, hz g, polyAction_single,
       one_smul, map_one, sub_self]
 
-/-- The cocycle rule. Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, with
+/-- The cocycle rule. Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`, with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). Then the row of
 `z (g h) - z g` minus `g` times the row of `z h` is tied, as every `u x` kills its element. -/
 lemma coordRows_cocycle_mem_tiedRows (hz : AreCoordinates u gen z) (g h : G) :
@@ -271,12 +287,16 @@ lemma coordRows_linearCombination_mem_tiedRows (hz : AreCoordinates u gen z) (θ
       simp only [Finsupp.apply_linearCombination, Function.comp_def, hz]
     rw [← rowValue_apply, polyAction_rowValue_coordRows, h_comb, hθ, Pi.zero_apply, map_zero]
 
+/-- `p` times a row is tied: its element lies in `p` times the augmentation ideal. -/
+lemma smul_mem_tiedRows (w : ι → (MvPolynomial J O)[G]) : p • w ∈ tiedRows u gen p τ φ ε ρ₀ :=
+  TauCeti.smul_mem_tiedRows_tieIdeal w
+
 end TiedRows
 
 section TiedRelations
 
 variable {O L Y G J σ : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
-  [Group G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
+  [Monoid G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
   (𝒥 : Submodule S (Y → MvPolynomial J L))
 
 variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]}
@@ -293,7 +313,7 @@ lemma coordRows_tau_sub_mem_tiedRows {ι : Type} [Fintype ι] {gen : ι → G} {
   TauCeti.sub_X_smul_mem_tiedRows_tieIdeal (z := coordRows J ι ∘ z)
     (coordRows_sub_mem_tieIdeal u hz (τ i)) (coordRows_sub_mem_tieIdeal u hz (φ i))
 
-/-- The multiples of `ρ₀`. Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`,
+/-- The multiples of `ρ₀`. Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`,
 with `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). Put
 `ρ₀ = n + (1 - n) (a - 1)` with `n = c₁ (γ - 1)` (`tiedNormalizer`) in `O[X j][G]`, the variables
 `X j` being indexed by `J`, and let `c₁ z γ + (1 - n) z a` be its row (`TauCeti.tiedNormalizerRow`).
@@ -307,10 +327,10 @@ private lemma sub_one_smul_tiedNormalizerRow_mem_tiedRows {ι : Type} [Fintype �
     (coordRows_sub_mem_tieIdeal u hz γ) (coordRows_sub_mem_tieIdeal u hz a)
     (by simp [RingHom.mem_ker])
 
-/-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, and let the generators
+/-- Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`, and let the generators
 `gen` with index in `W'` be the `δ w`. Suppose that the polynomial `o w * (X - 1)` kills every
 `u x (δ w)`. Then the row whose only entry, at `w`, is the value of the polynomial `o w` at `δ w` in
-the group algebra `O[X j][G]` is tied, as every `u x` kills its element. -/
+the monoid algebra `O[X j][G]` is tied, as every `u x` kills its element. -/
 lemma single_mem_tiedRows {W' κ' : Type} [Fintype W'] [DecidableEq W'] [Fintype κ'] [DecidableEq κ']
     {gen : W' ⊕ κ' → G} {δ : W' → G} (h_gen : ∀ w : W', gen (inl w) = δ w)
     {o : W' → O[X]} (hδ_poly : ∀ (w : W') (x : Y), aeval (u x (δ w)) (o w * (X - 1)) = 0) (w : W') :
@@ -324,9 +344,14 @@ lemma single_mem_tiedRows {W' κ' : Type} [Fintype W'] [DecidableEq W'] [Fintype
         simp [h_gen]
       rw [h_val, polyAction_aeval, hδ_poly, map_zero]
 
+section TraceIdeal
+
+variable (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fst ε)
+include h𝒥
+
 /-- If `𝒥` holds `p` times the traces of all `u · g` (part of `IsTraceIdeal`), then `p` lies in the
 left ideal spanned by the elements with traces in `𝒥`. -/
-lemma smul_one_mem_traceLeftIdeal (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fst ε) :
+lemma smul_one_mem_traceLeftIdeal :
     p • (1 : (MvPolynomial J O)[G]) ∈ traceLeftIdeal u 𝒥 := by
   refine mem_traceLeftIdeal_of_forall u 𝒥 fun g ↦ ?_
   have h_act (x : Y) :
@@ -338,8 +363,7 @@ lemma smul_one_mem_traceLeftIdeal (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x)
 /-- If `𝒥` holds the traces of the ties against all `g` (part of `IsTraceIdeal`), then the tie
 `τ k - 1 - X j * (ε j)(φ k) * (φ k - 1)` of index `k = (j, b)` lies in the left ideal spanned by
 the elements with traces in `𝒥`. -/
-lemma tie_mem_traceLeftIdeal (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fst ε)
-    (k : J × Bool) :
+lemma tie_mem_traceLeftIdeal (k : J × Bool) :
     MonoidAlgebra.single (τ k) 1 - 1 - (MvPolynomial.X k.1 : MvPolynomial J O) •
       (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
         (MonoidAlgebra.single (φ k) 1 - 1)) ∈ traceLeftIdeal u 𝒥 := by
@@ -368,11 +392,11 @@ lemma tie_mem_traceLeftIdeal (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ
   simpa only [trace_sub, trace_smul, map_sub, smul_eq_mul, map_mul, h_X,
     C_algebraMap_trace] using h𝒥.trace_relation_mem g k
 
-/-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`. If the `S`-module `𝒥`
+/-- Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`. If the `S`-module `𝒥`
 of families `Y → L[X j]` contains the traces under the `u x` of the `p g` and of the ties times `g`,
 for `g : G`, then the tie ideal lies in the sum of `I ρ₀` and the left ideal spanned by the `r` with
 the traces of all `r g` in `𝒥` (`traceLeftIdeal`). -/
-lemma tieIdeal_le (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fst ε) :
+lemma tieIdeal_le :
     tieIdeal u p τ φ ε ρ₀ ≤ traceLeftIdeal u 𝒥 ⊔
       Submodule.map (LinearMap.mulRight (MvPolynomial J O)[G] ρ₀)
         (RingHom.ker (MonoidAlgebra.augmentation (MvPolynomial J O) G)) := by
@@ -385,6 +409,8 @@ lemma tieIdeal_le (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fs
     rw [← mul_smul_one]
     exact mem_sup_left (Ideal.mul_mem_left _ r (smul_one_mem_traceLeftIdeal u 𝒥 h𝒥))
   · exact fun k ↦ mem_sup_left (tie_mem_traceLeftIdeal u 𝒥 h𝒥 k)
+
+end TraceIdeal
 
 end TiedRelations
 
@@ -506,15 +532,49 @@ lemma tie_mem_map_tiedRows {t : ℕ} {ξ : Fin t → G →* O} [Fintype W] {δ :
   obtain ⟨c, hc⟩ : ∃ c : O, (ε k.1).eval (ξ e (φ k)) - 1 = p * c := hε
   have h_ε : polyChar J (ξ e)
       (aeval (MonoidAlgebra.single (φ k) (1 : MvPolynomial J O)) (ε k.1)) = 1 + .C p * .C c := by
-    rw [← map_mul, ← hc, map_sub, map_one, add_sub_cancel]
-    simp [polyChar_single, aeval_eq_sum_range, eval_eq_sum_range, MvPolynomial.smul_eq_C_mul]
-  refine ⟨_, add_mem (coordRows_tau_sub_mem_tiedRows u hz k) (TauCeti.smul_mem_tiedRows_tieIdeal
+    rw [polyChar_aeval, ← map_mul, ← hc, map_sub, map_one, add_sub_cancel]
+  refine ⟨_, add_mem (coordRows_tau_sub_mem_tiedRows u hz k) (smul_mem_tiedRows u
     ((.X k.1 : MvPolynomial J O) • coordRows J (W ⊕ ι') (c • z (φ k)))), ?_⟩
   rw [← A.map_smul, ← A.map_sub, LinearMap.comp_apply]
   refine congrArg A (funext fun l ↦ ?_)
   have h_ring (x y₁ y₂ p' c' : MvPolynomial J O) :
       y₁ - x * ((1 + p' * c') * y₂) + p' * (x * (c' * y₂)) = y₁ - x * y₂ := by ring
   simp [h_ε, h_ring, coordRows, polyChar_single, evalRowAtChar_apply, MvPolynomial.smul_eq_C_mul]
+
+/-- Eliminate the `s₀`-block of a vector on `s₀ ⊕ s` using the matrix `B`, keeping the
+`s`-coordinates. -/
+private noncomputable abbrev elimBlock [DecidableEq G] {s₀ s : Finset G}
+    (B : Matrix s₀ s (MvPolynomial J O)) :
+    (s₀ ⊕ s → MvPolynomial J O) →ₗ[MvPolynomial J O] s → MvPolynomial J O :=
+  vecMulLinear (fromRows B (1 : Matrix s s (MvPolynomial J O)))
+
+/-- Read a row on the character `ξ`, drop the `W`-coordinates, and eliminate the `s₀`-block by
+`B`. -/
+private noncomputable abbrev elimRowAtChar [DecidableEq G] (W : Type) {s₀ s : Finset G}
+    (ξ : G →* O) (B : Matrix s₀ s (MvPolynomial J O)) :
+    (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) →ₗ[MvPolynomial J O] s → MvPolynomial J O :=
+  elimBlock B ∘ₗ evalRowAtChar J ξ W (s₀ ⊕ s)
+
+/-- For any elimination matrix `B : Matrix s₀ s (MvPolynomial J O)`, reading the coordinate row of
+a generator `g : s` on a character `ξ` and eliminating the `s₀`-block by `B` differs from the
+standard basis vector `Pi.single g 1` by the image of a tied row. -/
+private lemma gen_sub_single_mem_map_tiedRows [Fintype W] [DecidableEq G]
+    {ξ : G →* O} {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
+    (hz : AreCoordinates u (ribetGenerators δ s₀ s) z) {γ a : G} {c₁ : O}
+    (B : Matrix s₀ s (MvPolynomial J O)) (g : s) :
+    elimRowAtChar W ξ B (coordRows J (W ⊕ s₀ ⊕ s) (z g)) - Pi.single g (1 : MvPolynomial J O) ∈
+      ((tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)).restrictScalars
+        (MvPolynomial J O)).map (elimRowAtChar W ξ B) := by
+  classical
+  have h_unit : elimRowAtChar W ξ B (Pi.single (inr (inr g)) 1) = Pi.single g 1 := by
+    ext1
+    simp [elimRowAtChar, elimBlock, evalRowAtChar_apply, vecMul_eq_sum, Pi.single_apply,
+      Matrix.one_apply, ite_apply, eq_comm]
+  have h_row : elimRowAtChar W ξ B (coordRows J (W ⊕ s₀ ⊕ s) (z g)) - Pi.single g 1 =
+      elimRowAtChar W ξ B (coordRows J (W ⊕ s₀ ⊕ s) (z g) - Pi.single (inr (inr g)) 1) := by
+    rw [map_sub, h_unit]
+  rw [h_row]
+  exact mem_map_of_mem (coordRows_gen_sub_single_mem_tiedRows u hz (inr (inr g)))
 
 /-- The Fitting block of one character `ξ e`. Let `u x` (`x : Y`) be matrix representations of the
 group `G` over `O`, a discrete valuation ring with valuation `v`, let `gen` list the `δ w` and the
@@ -535,7 +595,7 @@ the `i < j` of type `e`; and the length of `Z / Z₀` plus the length of `Z₁` 
 is at most `b e`, for every submodule `Z₁ ≤ Z₀` whose members vanish at all `τ k` and have
 `c (φ (j, true)) = c (φ (j, false))` for `j` of type `e`. -/
 lemma exists_mem_fittingIdeal_character [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G] {t : ℕ}
-    {ξ : Fin t → G →* O} [Fintype W] [DecidableEq W] {δ : W → G} {s₀ s : Finset G}
+    {ξ : Fin t → G →* O} [Fintype W] {δ : W → G} {s₀ s : Finset G}
     {z : G → W ⊕ s₀ ⊕ s → O} (hz : AreCoordinates u (ribetGenerators δ s₀ s) z)
     {γ a : G} (hξγ : ∀ e : Fin t, ξ e γ = 1) (c₁ : O) (hp : p ≠ 0) {C : O} (ty : J →o Fin t)
     {b : Fin t → ℕ∞} (e : Fin t) (hε : ∀ k : J × Bool, p ∣ (ε k.1).eval (ξ e (φ k)) - 1)
@@ -553,12 +613,13 @@ lemma exists_mem_fittingIdeal_character [DVR O] [Fintype J] [LinearOrder J] [Dec
             (fromRows (-of fun (i : s₀) (j : s) ↦ polyChar J (ξ e) (ν i (inr (inr j))))
               (1 : Matrix s s (MvPolynomial J O))) ∘ₗ evalRowAtChar J (ξ e) W (s₀ ⊕ s)) ⊔
         (nonDivisorIdeal O J).colon {∏ j : J with ty j < e, MvPolynomial.X j} • ⊤) := by
+  let : DecidableEq W := Classical.decEq W
   let Λ : Type := MvPolynomial J O
   let η : Λ[G] →ₐ[Λ] Λ := polyChar J (ξ e)
   let v : (W ⊕ s₀ ⊕ s → O) →ₗ[O] W ⊕ s₀ ⊕ s → Λ[G] := coordRows J (W ⊕ s₀ ⊕ s)
-  let A : (s₀ ⊕ s → Λ) →ₗ[Λ] s → Λ :=
-    vecMulLinear (fromRows (-of fun i j ↦ η (ν i (inr (inr j)))) (1 : Matrix s s Λ))
-  let F : (W ⊕ s₀ ⊕ s → Λ[G]) →ₗ[Λ] s → Λ := A ∘ₗ evalRowAtChar J (ξ e) W (s₀ ⊕ s)
+  let B : Matrix s₀ s Λ := -of fun i j ↦ η (ν i (inr (inr j)))
+  let A : (s₀ ⊕ s → Λ) →ₗ[Λ] s → Λ := elimBlock B
+  let F : (W ⊕ s₀ ⊕ s → Λ[G]) →ₗ[Λ] s → Λ := elimRowAtChar W (ξ e) B
   let K : Submodule Λ (s → Λ) :=
     ((tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)).restrictScalars Λ).map
       F ⊔
@@ -567,16 +628,9 @@ lemma exists_mem_fittingIdeal_character [DVR O] [Fintype J] [LinearOrder J] [Dec
   have h_cocycle : ∀ c ∈ formsMod Φ z K p, IsCharacterCocycle u (ξ e) δ γ a c :=
     isCharacterCocycle_of_tiedRows u hz (hξγ e) c₁ A le_sup_left
   have h_smul (w : W ⊕ s₀ ⊕ s → O) : Φ (p • w) ∈ K :=
-    mem_sup_left ⟨p • v w, TauCeti.smul_mem_tiedRows_tieIdeal (v w), by simp [Φ]⟩
-  have h_gen (g : s) : Φ (z g) - Pi.single g (1 : Λ) ∈ K := by
-    have h_unit : F (Pi.single (inr (inr g)) 1) = Pi.single g 1 := by
-      ext1
-      simp [Λ, F, A, evalRowAtChar_apply, vecMul_eq_sum, Pi.single_apply, Matrix.one_apply,
-        ite_apply, eq_comm]
-    have h_row : Φ (z g) - Pi.single g 1 = F (v (z g) - Pi.single (inr (inr g)) 1) := by
-      simp [Φ, h_unit]
-    rw [h_row]
-    exact mem_sup_left (mem_map_of_mem (coordRows_gen_sub_single_mem_tiedRows u hz (inr (inr g))))
+    mem_sup_left ⟨p • v w, smul_mem_tiedRows u (v w), by simp [Φ]⟩
+  have h_gen (g : s) : Φ (z g) - Pi.single g (1 : Λ) ∈ K :=
+    mem_sup_left (gen_sub_single_mem_map_tiedRows u hz B g)
   have h_tie (k : J × Bool) : Φ (z (τ k)) - (MvPolynomial.X k.1 : Λ) • Φ (z (φ k)) ∈ K :=
     mem_sup_left (tie_mem_map_tiedRows u hz e A k (hε k))
   refine exists_mul_prod_X_mem_fittingIdeal hp (h_cost _ h_cocycle) h_smul h_gen
@@ -606,9 +660,8 @@ lemma det_map_polyChar_tame_rows {κ : Type} [Fintype κ] [DecidableEq κ] [Fint
   have h_blocks : P = fromBlocks (diagonal fun w ↦ .C ((o w).eval 1)) 0 P.toBlocks₂₁
       ((of fun k k' : κ ↦ L k (inr k')).map (polyChar J ξ)) := by
     ext1 (w | k) (w' | k')
-    · simp [hP, polyChar_single, hξδ, diagonal_apply, Pi.single_apply, eq_comm,
-        apply_ite (polyChar J ξ), aeval_eq_sum_range, MvPolynomial.smul_eq_C_mul,
-        eval_eq_sum_range]
+    · simp [hP, polyChar_aeval, hξδ, diagonal_apply, Pi.single_apply, eq_comm,
+        apply_ite (polyChar J ξ)]
     · simp [hP]
     · rfl
     · rfl
@@ -658,6 +711,31 @@ structure CharacterRows [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G] {t :
   add_eq_mul_prod : ∀ e : Fin t, detSum e + correction e = multiplier e * ∏ j : J with ty j = e,
     MvPolynomial.X j
 
+/-- For a single character `χ : G →* O` trivial on `γ` whose character cocycles are detected by
+`s`, there is a tied row `w` whose `s₀`-coordinates under `polyChar J χ` equal the `i`-th
+standard basis vector. -/
+private lemma exists_unit_row_mem_tiedRows [DVR O] [DecidableEq G] {χ : G →* O}
+    [Fintype W] [DecidableEq W] {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
+    (hz : AreCoordinates u (ribetGenerators δ s₀ s) z) {γ a : G} (hχγ : χ γ = 1) (c₁ : O)
+    (hp : p ≠ 0)
+    (h_detect : ∀ Z : Submodule O (G → Unit → QuotSpan p),
+      (∀ c ∈ Z, IsCharacterCocycle u χ δ γ a c) → IsDetectedBy Z s) (i : s₀) :
+    ∃ w ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁),
+      ∀ j : s₀, polyChar J χ (w (inr (inl j))) = if j = i then 1 else 0 := by
+  let N : Submodule (MvPolynomial J O)[G] (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) :=
+    tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)
+  -- The forms modulo `p` that kill the image of `N` give cocycles, so `s` detects them.
+  let F : (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) →ₗ[MvPolynomial J O] s₀ → MvPolynomial J O :=
+    LinearMap.funLeft _ _ inl ∘ₗ evalRowAtChar J χ W (s₀ ⊕ s)
+  let Z : Submodule O (G → Unit → QuotSpan p) :=
+    formsMod (F.restrictScalars O ∘ₗ coordRows J (W ⊕ s₀ ⊕ s)) z
+      ((N.restrictScalars (MvPolynomial J O)).map F) p
+  have hZ : ∀ c ∈ Z, IsCharacterCocycle u χ δ γ a c :=
+    isCharacterCocycle_of_tiedRows u hz hχγ c₁ (LinearMap.funLeft _ _ inl) le_rfl
+  exact exists_unit_row (polyChar J χ) N (coordRows J (W ⊕ s₀ ⊕ s)) (ribetGenerators δ s₀ s) z
+    hp (smul_mem_tiedRows u) (coordRows_gen_sub_single_mem_tiedRows u hz) (fun _ ↦ rfl) F
+    (fun _ _ ↦ rfl) (h_detect Z hZ) i
+
 /-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, and let `gen` list the
 `δ w` and the members of `s₀` and of `s` (`ribetGenerators`), with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). Suppose that
@@ -666,7 +744,7 @@ cocycles for a `ξ e` a member that vanishes on `s` is zero (`IsDetectedBy`). Th
 rows `ν i`, for `ρ₀ = n + (1 - n) (a - 1)` with `n = c₁ (γ - 1)` (`tiedNormalizer`), whose `s₀`-part
 is the unit vector `i` on every character. -/
 lemma exists_unit_rows_mem_tiedRows [DVR O] [DecidableEq G] {t : ℕ} {ξ : Fin t → G →* O}
-    [Fintype W] [DecidableEq W] {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
+    [Fintype W] {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
     (hz : AreCoordinates u (ribetGenerators δ s₀ s) z) {γ a : G} (hξγ : ∀ e : Fin t, ξ e γ = 1)
     (c₁ : O) (hp : p ≠ 0)
     (h_detect : ∀ (e : Fin t) (Z : Submodule O (G → Unit → QuotSpan p)),
@@ -674,24 +752,12 @@ lemma exists_unit_rows_mem_tiedRows [DVR O] [DecidableEq G] {t : ℕ} {ξ : Fin 
     ∃ ν : s₀ → W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G],
       (∀ i : s₀, ν i ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)) ∧
       ∀ (e : Fin t) (i j : s₀), polyChar J (ξ e) (ν i (inr (inl j))) = if j = i then 1 else 0 := by
-  let N : Submodule (MvPolynomial J O)[G] (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) :=
-    tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)
-  -- The forms modulo `p` that kill the image of `N` give cocycles, so `s` detects them.
-  have h_one (e : Fin t) (i : s₀) :
-      ∃ w ∈ N, ∀ j : s₀, polyChar J (ξ e) (w (inr (inl j))) = if j = i then 1 else 0 := by
-    let F : (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) →ₗ[MvPolynomial J O] s₀ → MvPolynomial J O :=
-      LinearMap.funLeft _ _ inl ∘ₗ evalRowAtChar J (ξ e) W (s₀ ⊕ s)
-    let Z : Submodule O (G → Unit → QuotSpan p) :=
-      formsMod (F.restrictScalars O ∘ₗ coordRows J (W ⊕ s₀ ⊕ s)) z
-        ((N.restrictScalars (MvPolynomial J O)).map F) p
-    have hZ : ∀ c ∈ Z, IsCharacterCocycle u (ξ e) δ γ a c :=
-      isCharacterCocycle_of_tiedRows u hz (hξγ e) c₁ (LinearMap.funLeft _ _ inl) le_rfl
-    exact exists_unit_row (polyChar J (ξ e)) N (coordRows J (W ⊕ s₀ ⊕ s)) (ribetGenerators δ s₀ s) z
-      hp TauCeti.smul_mem_tiedRows_tieIdeal (coordRows_gen_sub_single_mem_tiedRows u hz)
-      (fun _ ↦ rfl) F (fun _ _ ↦ rfl) (h_detect e Z hZ) i
-  have h_all (i : s₀) : ∃ w ∈ N, ∀ (e : Fin t) (j : s₀),
-      polyChar J (ξ e) (w (inr (inl j))) = if j = i then 1 else 0 :=
-    exists_common_unit_row (fun e ↦ polyChar J (ξ e)) N (fun j : s₀ ↦ inr (inl j)) h_one i
+  let : DecidableEq W := Classical.decEq W
+  have h_all (i : s₀) :
+      ∃ w ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁),
+        ∀ (e : Fin t) (j : s₀), polyChar J (ξ e) (w (inr (inl j))) = if j = i then 1 else 0 :=
+    exists_common_unit_row (fun e ↦ polyChar J (ξ e)) _ (fun j : s₀ ↦ inr (inl j))
+      (fun e ↦ exists_unit_row_mem_tiedRows u hz (hξγ e) c₁ hp (h_detect e)) i
   choose ν hν hν_eq using h_all
   exact ⟨ν, hν, fun e i j ↦ hν_eq i e j⟩
 

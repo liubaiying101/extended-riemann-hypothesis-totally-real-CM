@@ -210,7 +210,8 @@ lemma exists_frob_fixed_period (hAv : New.IsPlaceOver A v) {fL : ℕ} (hfL : v.q
   have hta_frob_fL (a : flatFq fLp) :
       ((Multiplicative.ofAdd fL, 1) : FrobGal) • ta a = ta a := by
     rw [hta_frob a fL]
-    have ha_pow : (a : OFlat) ^ (ℓ ^ fL) = (a : OFlat) := a.property
+    have ha_pow : (a : OFlat) ^ (ℓ ^ fL) = (a : OFlat) :=
+      TauCeti.mem_frobeniusFixedSubring.mp a.property
     change algebraMap Ainf Bmax (WittVector.teichmuller ℓ (a : OFlat)) ^ (ℓ ^ fL) = _
     rw [← map_pow, ← map_pow, ha_pow]
   let v_cand (a : flatFq fLp) : Bmax ⊗[ℤ_[ℓ]] (Fin 2 → K') :=

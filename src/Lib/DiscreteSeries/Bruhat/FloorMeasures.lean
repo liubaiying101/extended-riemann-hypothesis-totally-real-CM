@@ -546,7 +546,8 @@ lemma Place.measurePreserving_mulVec_of_gram_sq [DecidableEq n] {B : Matrix n k 
   have h_md : P.modulus M.det = 1 := by
     have h_det : P.modulus ((Mᴴ * T * M) ^ 2).det = 1 := by simp [gram_sq]
     simpa [hT, ← sq, toNNReal_eq_one_iff] using congrArg ENNReal.toNNReal h_det
-  have h_vol : volume.map (M *ᵥ ·) = volume := by simp [P.map_mulVec_volume _ M h_unit, h_md]
+  have h_vol : volume.map (M *ᵥ ·) = volume :=
+    (P.measurePreserving_mulVec_of_modulus_det_one M h_unit h_md).map_eq
   refine ⟨by fun_prop, ?_⟩
   simpa (disch :=
     fun_prop) [← (measurePreserving_inclMatrix e).map_eq, Measure.map_map, ↓ comp_def] using h_vol
@@ -608,21 +609,18 @@ variable [H : IsHermitianUnit T.splitGram] in
 instance : SFinite (heisenbergMeasure l : Measure T.G) := by
   fun_cases heisenbergMeasure <;> infer_instance
 
-/-- The unitary group is closed in the space of matrices, with the subspace topology. -/
-lemma isClosedEmbedding_unitary_coe [H : IsHermitianUnit T.splitGram] :
-    Topology.IsClosedEmbedding fun g : T.G ↦ (g : GL 𝔰.BesselIndex A).val :=
-  Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit
-
 /-- A function with values in the unitary group is measurable if it is measurable as a function
 with values in matrices. -/
 lemma measurable_unitary_of_coe [H : IsHermitianUnit T.splitGram] {f : Z → T.G}
     (hf : Measurable fun z : Z ↦ (f z : GL 𝔰.BesselIndex A).val) : Measurable f :=
-  isClosedEmbedding_unitary_coe.measurableEmbedding.measurable_comp_iff.1 hf
+  (Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit)
+    |>.measurableEmbedding.measurable_comp_iff.1 hf
 
 @[fun_prop]
 lemma continuous_weylElem [H : IsHermitianUnit T.splitGram] :
     Continuous (weylElem 𝔰.ϱ : (ℕ → Aˣ) → T.G) := by
-  refine isClosedEmbedding_unitary_coe.continuous_iff.2 (continuous_matrix fun i j ↦ ?_)
+  refine (Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit).continuous_iff.2
+    (continuous_matrix fun i j ↦ ?_)
   simp only [Function.comp_apply, weylElem, weylOn, Units.isUnit, and_true, and_self,
     ↓inverse_star_unit, Pi.star_apply, isUnit_star, star_star, Ring.inverse_invertible, invOf_units,
     of_apply]
@@ -839,19 +837,20 @@ lemma HyperbolicBasis.isDisintegration_floorVolume [H : IsHermitianUnit T.splitG
   rw [hμ, ← F.map_floorBasis_volume b]
   exact (isDisintegration_quadricMeasure (by simp [conjTranspose_hyperbolicGram])).map gram left_inv
 
-/-- Let `b ≤ ϱ` and let `Z` be a nonempty standard Borel space. Let `Φ : T.G → Z` be a measurable
+/-- Let `b ≤ ϱ` and let `Z` be a standard Borel space. Let `Φ : T.G → Z` be a measurable
 function that is left invariant under `Q_(b+1) ∩ G_b`, where `Q_(b+1)` is the partially
 unitriangular group `partialUnitriangularGroup (b + 1)` and `G_b = floorGroup b` is the group of
 isometries fixing every basis vector of floor below `b`. Then there is a measurable `Ψ` on vectors
 with `Φ σ = Ψ (orbitPoint b σ)` for every `σ ∈ G_b`, where `orbitPoint b σ = σ⁻¹ f_b` and `f_b` is
 the vector of index `b` in the frame `(e_0, …, e_{ϱ-1}, z)`. -/
-lemma exists_factor_orbitPoint [StandardBorelSpace Z] [Nonempty Z] {Φ : T.G → Z} (hΦ : Measurable Φ)
+lemma exists_factor_orbitPoint [StandardBorelSpace Z] {Φ : T.G → Z} (hΦ : Measurable Φ)
     (h_inv : (partialUnitriangularGroup (b + 1) ⊓ floorGroup b).FixesLeft Φ) :
     ∃ Ψ : (𝔰.BesselIndex → A) → Z, Measurable Ψ ∧ ∀ σ ∈ floorGroup b, Φ σ = Ψ (orbitPoint b σ) := by
   -- On `floorGroup b` the invariant function `Φ` factors through `orbitPoint b`, as
   -- `Ψ ∘ orbitPoint b`. The source is standard Borel and the range of `orbitPoint b` is countably
   -- separated, so `Ψ` is measurable on that range; it extends measurably to all vectors because `Z`
-  -- is standard Borel and nonempty.
+  -- is standard Borel and contains the value `Φ 1`.
+  have : Nonempty Z := ⟨Φ 1⟩
   have : StandardBorelSpace (T.floorGroup b) := measurableSet_floorGroup.standardBorel
   have h_factors : FactorsThrough (Φ ∘ (↑)) fun σ : T.floorGroup b ↦ orbitPoint b σ.val :=
     fun σ τ h ↦ by simpa using h_inv _ (inv_mul_mem_of_orbitPoint_eq σ⁻¹.property τ⁻¹.property h) τ
@@ -937,6 +936,40 @@ lemma ae_ascConv_mem_unipotentBelow :
       (isClosed_of_entries_eq_one mem_unipotentBelow).measurableSet
 
 omit [DecidableEq ι] in
+/-- Expand `‖∫ w, ψ (ξ * v* · w) * f w‖² * ∏ i, G (v i)` as a double integral over `(w, w')`. -/
+private lemma Place.norm_integral_psi_mul_sq_mul_prod_eq {ξ : A} {G : A → ℝ} {f : (ι → A) → ℂ}
+    {g : (ι → A) → (ι → A) × (ι → A) → ℂ}
+    (hg : ∀ v x, g v x =
+      P.ψ (ξ * star v ⬝ᵥ (x.2 - x.1)) * ((∏ i, G (v i)) * (star (f x.1) * f x.2)))
+    (v : ι → A) :
+    (‖∫ w : ι → A, P.ψ (ξ * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i : ι, G (v i) : ℂ) =
+      ∫ x : (ι → A) × (ι → A), g v x := by
+  push_cast
+  rw [← Complex.conj_mul', ← integral_conj, ← integral_prod_mul, ← integral_mul_const]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp [hg, mul_sub, P.ψ.map_sub_eq_div, division_def, Complex.inv_eq_conj]
+  ring
+
+omit [DecidableEq ι] in
+/-- The `eNorm` of the Fourier transform of the product damping factor `∏ i, G (v i)` equals the
+product of the one-dimensional transforms of `G`. -/
+private lemma Place.enorm_integral_psi_mul_prod_eq (ξ : A) (G : A → ℝ) (z : ι → A) :
+    ‖∫ v : ι → A, P.ψ (ξ * star v ⬝ᵥ z) * ∏ i : ι, (G (v i) : ℂ)‖ₑ =
+      ∏ i : ι, ‖∫ v : A, G v * P.ψ (star v * ξ * z i)‖ₑ := by
+  simp [eNorm, ← ofNNReal_finsetProd, ← nnNorm_prod, ← integral_fintype_prod_volume_eq_prod,
+    dotProduct, Finset.mul_sum, Finset.prod_mul_distrib, mul_comm, mul_left_comm,
+    AddChar.map_sum_eq_prod]
+
+omit [DecidableEq ι] in
+/-- For a fixed shift `z`, Cauchy–Schwarz bounds `∫⁻ w, ‖f w‖ₑ * ‖f (w + z)‖ₑ` by
+`∫⁻ w, ‖f w‖ₑ ^ 2`. -/
+private lemma Place.lintegral_enorm_mul_comp_add_right_le {f : (ι → A) → ℂ} (hf : Integrable f)
+    (z : ι → A) :
+    ∫⁻ w : ι → A, ‖f w‖ₑ * ‖f (w + z)‖ₑ ≤ ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
+  simpa [← rpow_add_of_nonneg, ← two_mul, lintegral_add_right_eq_self (‖f ·‖ₑ ^ 2)] using
+    lintegral_mul_le_Lp_mul_Lq _ .two_two hf.1.eNorm (hf.comp_add_right z).1.eNorm
+
+omit [DecidableEq ι] in
 /-- Plancherel's inequality with a damping factor `∏ i, G (v i)`, for `G ≥ 0` continuous and
 integrable and the additive character `ψ` of the place `A`: the constant is the `L¹` norm of the
 transform of `G` (dilated by `ξ`), to the power `card ι`. -/
@@ -951,32 +984,16 @@ lemma Place.lintegral_damped_fourier_le (ξ : A) {G : A → ℝ} (hG : Continuou
   have hg : Integrable g.uncurry :=
     .mono ((Integrable.fintype_prod fun _ ↦ hG_int).smul_prod (hf.mul_prod hf))
       (Measurable.aestronglyMeasurable (by fun_prop)) (by simp [g, uncurry])
-  have h_expand (v : ι → A) :
-      ‖∫ w : ι → A, P.ψ (ξ * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i : ι, (G (v i) : ℂ) =
-        ∫ x : (ι → A) × (ι → A), g v x := by
-    rw [← Complex.conj_mul', ← integral_conj, ← integral_prod_mul, ← integral_mul_const]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    simp [g, mul_sub, P.ψ.map_sub_eq_div, division_def, Complex.inv_eq_conj]
-    ring
-  -- The transform of the damping factor is a product of transforms of `G`.
-  have h_factor (z : ι → A) : ‖∫ v : ι → A, P.ψ (ξ * star v ⬝ᵥ z) * ∏ i : ι, (G (v i) : ℂ)‖ₑ ≤
-      ∏ i : ι, ‖∫ v : A, G v * P.ψ (star v * ξ * z i)‖ₑ := by
-    simp [eNorm, ← ofNNReal_finsetProd, ← nnNorm_prod, ← integral_fintype_prod_volume_eq_prod,
-      dotProduct, Finset.mul_sum, Finset.prod_mul_distrib, mul_comm, mul_left_comm,
-      AddChar.map_sum_eq_prod]
-  -- For a fixed difference `z = w' - w`, Cauchy–Schwarz bounds `∫ |f w| |f (w + z)|`.
-  have h_cauchy (z : ι → A) :
-      ∫⁻ w : ι → A, ‖f w‖ₑ * ‖f (w + z)‖ₑ ≤ ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
-    simpa [← rpow_add_of_nonneg, ← two_mul, lintegral_add_right_eq_self (‖f ·‖ₑ ^ 2)] using
-      lintegral_mul_le_Lp_mul_Lq _ .two_two hf.1.eNorm (hf.comp_add_right z).1.eNorm
   have h_diff (z : ι → A) : ∫⁻ w : ι → A, ‖∫ v : ι → A, g v (w, w + z)‖ₑ ≤
       (∏ i : ι, ‖∫ v : A, G v * P.ψ (star v * ξ * z i)‖ₑ) * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
     simpa [g, ← mul_assoc (ψ _), integral_mul_const, lintegral_const_mul'] using
-      mul_le_mul' (h_factor z) (h_cauchy z)
+      mul_le_mul' (Place.enorm_integral_psi_mul_prod_eq ξ G z).le
+        (Place.lintegral_enorm_mul_comp_add_right_le hf z)
   have h_nonneg (v : ι → A) :
       (‖∫ x : (ι → A) × (ι → A), g v x‖ : ℂ) = ∫ x : (ι → A) × (ι → A), g v x := by
-    simp [← h_expand, abs_of_nonneg (hG_pos _)]
-  simp only [Complex.ofReal_prod, h_expand]
+    rw [← Place.norm_integral_psi_mul_sq_mul_prod_eq (fun _ _ ↦ rfl)]
+    simp [abs_of_nonneg (hG_pos _)]
+  simp only [Place.norm_integral_psi_mul_sq_mul_prod_eq (g := g) (fun _ _ ↦ rfl)]
   calc ∫⁻ v, ‖∫ x, g v x‖ₑ
     _ ≤ ‖∫ v, ∫ x, g v x‖ₑ := by
       -- The inner integrals are non-negative reals.
@@ -996,6 +1013,7 @@ lemma Place.lintegral_damped_fourier_le (ξ : A) {G : A → ℝ} (hG : Continuou
           ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
       rw [lintegral_mul_const _ (by fun_prop), card, ← Finset.prod_const (lintegral ..),
         ← TauCeti.lintegral_fintype_prod_eq_prod _ (by fun_prop), volume_pi]
+omit [DecidableEq ι] in
 /-- Plancherel's inequality at a place A: for a unit η and f measurable and integrable on A^ι,
 ∫ |∫ ψ(η v*w) f(w) dw|² dv ≤ (c/md η)^{|ι|} ∫ |f|². Here v*w is `star v ⬝ᵥ w`, ψ is the additive
 character of the place, and md is its `modulus`. The constant c = `kernelBound` is part of the data
@@ -1005,6 +1023,7 @@ lemma Place.plancherel_inequality (η : Aˣ) {f : (ι → A) → ℂ} (hf : Inte
     (hf_meas : Measurable f) :
     ∫⁻ v : ι → A, ‖∫ w : ι → A, P.ψ (η * star v ⬝ᵥ w) * f w‖ₑ ^ 2 ≤
       (P.kernelBound / P.modulus η) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
+  classical
   -- Damp the integrand by `∏ i, G (star x * v i)`, which tends to `1` as `x → 0`. By Fatou's lemma
   -- it suffices to bound the damped integral for units `x`, which accumulate at `0`.
   obtain ⟨G, hG, hG_int, hG_pos, hG_zero, hG_mass⟩ := P.exists_plancherel_kernel

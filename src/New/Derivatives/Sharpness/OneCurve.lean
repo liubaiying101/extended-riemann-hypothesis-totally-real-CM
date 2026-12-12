@@ -33,7 +33,19 @@ least valuations become greatest norms and sums become products.
 
 ## Relation to the literature
 
-At inert primes the rate `γ_p` is that of Katz, Divisibilities, congruences, and Cartier duality.
+At inert primes the rate `γ_p` is that of N. M. Katz, Divisibilities, congruences, and Cartier
+duality, J. Fac. Sci. Univ. Tokyo Sect. IA Math. 28 (1981) 667–678, Main Theorem 3.11 I (p. 672),
+applied in §IV (pp. 675–677). There `p` is a prime, `q = p²`, and `f` is a
+function on a Lubin–Tate formal group of height two over the integers of a finite extension of ℚ_p,
+with `[p](X) = pX + αX^q`, such that the sum of the translates `f(X + λ)` over the `q` roots `λ` of
+`[p]` vanishes; then the expansion coefficients `c(n) = Dⁿ f(0)`, `D` the invariant derivation,
+satisfy `ord_p c(n) ≥ ⌊n p / (p² - 1)⌋`. In §IV (`p ≥ 5` inert in an imaginary quadratic field) this
+is applied to Weierstrass functions of a CM elliptic curve, whose coefficients are given by
+Bernoulli–Hurwitz numbers. For an inert prime, `e = 1` and `q_p = p²`, so
+`γ_p = 1 / (p - 1) - 1 / (p² - 1) = p / (p² - 1)` is Katz's rate. The bound here goes the other way:
+`New.CMLattice.katz_divisibility_limit` gives, for each `n`, an integral series in `y` whose `n`-th
+derivative has valuation at most `γ_p n`, so no better rate holds for all of `𝒪[[y]]`; no difference
+equation is imposed, `d` is a prime congruent to `7` mod `8`, and `p` need not be inert.
 -/
 
 @[expose] public section
@@ -49,7 +61,7 @@ lemma pow_le_of_submultiplicative {c : ℕ → ℝ} {b : ℝ} (hb : 0 < b) (hc :
     (n : ℕ) : b ^ n ≤ c n := by
   obtain rfl | hn := n.eq_zero_or_pos
   · obtain ⟨q, -, hq⟩ := h_large 0
-    simpa using one_le_of_le_mul_left₀ ((pow_pos hb q).trans_le hq) (by simpa using hsub q 0)
+    simpa using one_le_of_le_mul_left₀ ((pow_pos hb q).trans_le hq) (hsub q 0)
   have hroot {k : ℕ} (hk : 0 < k) : c k ^ (k : ℝ)⁻¹ < b ↔ c k < b ^ k := by
     simpa only [Real.rpow_natCast] using
       Real.rpow_inv_lt_iff_of_pos (hc k) hb.le (Nat.cast_pos.mpr hk : (0 : ℝ) < k)
@@ -152,8 +164,6 @@ ring of `ℂ_p`, whose derivative `f⁽ⁿ⁾(0) = n! · coeff n f` has norm at 
 lemma _root_.New.CMLattice.katz_divisibility_limit (n : ℕ) : ∃ f ∈ C.integralSeriesRing (p := p),
     ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤ ‖n ! * coeff n f‖ := by
   have hp : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
-  -- With `b = p ^ (-γ_p)`, the bound `b ^ q ≤ C.maxDerivNorm q` holds at the powers of
-  -- `primeNorm d p`, and submultiplicativity carries it to every `n`.
   set b : ℝ := p ^ (-gammaPrime d p)
   have hb_pos : 0 < b := by positivity
   have hb_le : b ≤ 1 :=

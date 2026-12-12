@@ -163,11 +163,12 @@ lemma star_betaKInE (P : Parameters) (s : ℕ) : star (betaKInE P s) = 1 - P.bet
   exact mul_left_cancel₀ two_ne_zero (by linear_combination h_star)
 
 /-- The field `E` contains a primitive root of unity of order `5040`. -/
-instance : HasPrimitiveRoot5040 (P.E s) where
-  exists_primitive_root := by
+instance : HasEnoughRootsOfUnity (P.E s) 5040 where
+  prim := by
     have h_three : 3 ∣ towerDeg s := (dvd_pow_self 3 (Nat.succ_ne_zero _)).mul_right _
     have h_dvd : 5040 ∣ P.q₁ s := .trans (by norm_num) (mul_dvd_mul P.dvd_q₀ h_three)
     exact ⟨P.ζ s ^ (P.q₁ s / 5040), isPrimitiveRoot_zeta.pow one_le (Nat.div_mul_cancel h_dvd).symm⟩
+  cyc := inferInstance
 
 /-! ### Local dual bases of `𝓞 M''` over `𝓞 F₀` and unramifiedness of `E / E₀` and `N / F₁` -/
 
@@ -883,7 +884,7 @@ lemma exists_unit_mul_zetaInt_sub_real {a : 𝓞 (P.E s)} (ha : IsPrimitiveRoot 
   obtain ⟨e, rfl⟩ : Odd l :=
     (hl.of_dvd_right ((dvd_pow_self 2 s.succ_ne_zero).trans two_pow_dvd_q₁)).odd_of_right
   obtain ⟨i, hi_sq, hi_star⟩ : ∃ i : 𝓞 (P.E s), i * i = -1 ∧ star i = -i :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one
   set ξ : 𝓞 (P.E s) := P.zetaInt s
   have h_unit (n : ℕ) : star ξ ^ n * ξ ^ n = 1 := star_zetaInt_pow_mul_zetaInt_pow_eq_one n
   have h_factor : star ξ ^ (e + 1) * (ξ - ξ ^ (2 * e + 1)) = star ξ ^ e - ξ ^ e := by

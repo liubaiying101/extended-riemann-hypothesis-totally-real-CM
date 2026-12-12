@@ -176,7 +176,6 @@ lemma norm_det_mul_det_gram_le_one {ι : PrimePadicIso} {ξ : T} (hξ : L.IsAllo
   rw [ι.norm_conj_iso, Complex.star_def]
   exact norm_det_mul_det_gram_mul_det_le_one ι.iso.toRingHom fun i k ↦
     L.norm_inner_le_one ι hξ _ (hu' i) _ (hu k)
-
 end Twist
 
 end TwistedLattice

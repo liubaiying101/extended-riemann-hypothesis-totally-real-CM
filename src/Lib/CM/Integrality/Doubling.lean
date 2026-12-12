@@ -4,6 +4,7 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import Lib.CM.Sigma.Basic
 import Lib.CM.Sigma.ThetaSections
 import Lib.General.Algebra.AdicCompletion
+import Lib.CM.GoodReduction
 
 /-!
 # Doubling formulas for θ and σ and the quartic forms of doubling
@@ -63,9 +64,13 @@ variable {d : ℕ} (C : CMLattice d)
 lemma twistedTranslate_t_sigma_zero_ne_zero : C.twistedTranslate 1 C.t C.σ 0 ≠ 0 := by
   simp [thetaShift_apply, C.t_notMem]
 
+section ShiftByT
+
+variable (z : ℂ)
+
 /-- The identity `T_t σ = c₀ θ` with `c₀ = (T_t σ)(0)`, with the exponential factor of the twisted
 translation `T_t` written out. -/
-lemma sigma_add_t (z : ℂ) :
+lemma sigma_add_t :
     C.σ (z + C.t) = exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) *
       (C.twistedTranslate 1 C.t C.σ 0 * C.θ z) := by
   rw [θ, mul_div_cancel₀ _ C.twistedTranslate_t_sigma_zero_ne_zero, twistedTranslate,
@@ -73,7 +78,7 @@ lemma sigma_add_t (z : ℂ) :
 
 /-- The identity `c₀ T_t θ = -σ` with `c₀ = (T_t σ)(0)`, with the exponential factor of the twisted
 translation `T_t` written out. -/
-lemma theta_add_t (z : ℂ) :
+lemma theta_add_t :
     C.twistedTranslate 1 C.t C.σ 0 * C.θ (z + C.t) =
       -exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) * C.σ z := by
   have h_exponent : -(C.hermitianForm C.t (z + C.t) + C.hermitianForm C.t C.t / 2) +
@@ -86,20 +91,18 @@ lemma theta_add_t (z : ℂ) :
   simp only [exp_add]
   ring
 
+end ShiftByT
+
 /-- For a CM lattice `C` with point `t` of order two, the number `c₀ = (T_t σ)(0)` is a fourth root
 of unity: `c₀ ^ 4 = 1`. Here `T_t` is the twisted translation of degree `1` by `t`, so
 `c₀ = exp(−π |t|² / (2A)) σ(t)`, where `A` is the area of `Λ`. -/
 lemma twistedTranslate_t_sigma_zero_pow_four : C.twistedTranslate 1 C.t C.σ 0 ^ 4 = 1 := by
-  -- Compare the translation formulas at z = t / 2, where θ(z) is nonzero.
+  -- Compare the translation formulas at z = −t / 2, so z and z + t are opposite points.
   set c₀ : ℂ := C.twistedTranslate 1 C.t C.σ 0
-  let z : ℂ := C.t / 2
-  have hz : z ∉ C.Λ := fun h ↦ C.t_notMem (by simpa only [z, add_halves] using add_mem h h)
-  have hzt : z + C.t ∉ C.Λ := fun h ↦ C.t_notMem <| by
-    have ht : C.t = z + C.t + (z + C.t) - (C.t + C.t) := by
-      simp only [z]
-      ring
-    rw [ht]
-    exact sub_mem (add_mem h h) C.two_t_mem
+  let z : ℂ := -(C.t / 2)
+  have hhalf : C.t / 2 ∉ C.Λ := fun h ↦ C.t_notMem (by simpa only [add_halves] using add_mem h h)
+  have hz : z ∉ C.Λ := by simpa only [z, neg_mem_iff] using hhalf
+  have hzt : z + C.t ∉ C.Λ := by simpa only [z, neg_add_eq_sub, sub_half] using hhalf
   have hztt : z + C.t + C.t ∉ C.Λ := by rwa [add_assoc, add_mem_cancel_right C.two_t_mem]
   set e : ℂ := exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2)
   have hσ : C.σ (z + C.t) = e * (c₀ * C.θ z) := C.sigma_add_t z
@@ -128,29 +131,40 @@ lemma theta_two_mul (z : ℂ) : C.θ (2 * z) = C.θ z ^ 4 - C.σ z ^ 4 := by
   rw [sub_self, theta_zero, mul_one, ← two_mul] at h_add
   linear_combination h_add + C.σ z ^ 2 * hσ
 
+/-- The exponential factor `exp (H(t, z) + H(t, t) / 2)` appearing in the translation of `σ` by
+`C.t`. -/
+private noncomputable def shiftExp (z : ℂ) : ℂ :=
+  exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2)
+
+/-- Translating `2 * z` by the period `2 * C.t` multiplies `C.σ (2 * z)` by `-C.shiftExp z ^ 4`. -/
+private lemma sigma_two_mul_add_t (z : ℂ) :
+    C.σ (2 * (z + C.t)) = -C.shiftExp z ^ 4 * C.σ (2 * z) := by
+  have h_exponent : 2 * C.hermitianForm C.t (2 * z) + 2 * C.hermitianForm C.t C.t =
+      (4 : ℕ) * (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) := by
+    rw [two_mul z, map_add]
+    push_cast
+    ring
+  rw [mul_add, two_mul C.t, C.sigma_add_two_t, h_exponent, exp_natCast_mul, shiftExp]
+
 /-- Doubling for the sigma function `σ` of `C`: `σ(2 z) = x'(z) θ(z) ^ 4` away from the poles
-`t + Λ` of `x(z) = ℘(z + t) - ℘(t)`, where `θ` is the normalised twisted translate of `σ` by `t`. -/
+`t + Λ` of `x(z) = ℘(z + t) - ℘(t)`, where `θ` is the normalised twisted translate of `σ` by `t`.
+
+The proof uses [Olver et al., *NIST Digital Library of Mathematical Functions*
+(Equation 23.10.10)][dlmf]. -/
 lemma sigma_two_mul_eq {z : ℂ} (hz : z + C.t ∉ C.Λ) :
     C.σ (2 * z) = deriv C.translatedX z * C.θ z ^ 4 := by
   -- This is the duplication formula `σ(2 w) = -℘'(w) σ(w) ^ 4` at `w = z + t`. The exponential
   -- factors cancel, the period `2 t` gives a sign, and `c₀ ^ 4 = 1` for `c₀ = (T_t σ)(0)`.
-  set e : ℂ := exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2)
-  have h_period : C.σ (2 * (z + C.t)) = -e ^ 4 * C.σ (2 * z) := by
-    have h_exponent : 2 * C.hermitianForm C.t (2 * z) + 2 * C.hermitianForm C.t C.t =
-        (4 : ℕ) * (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) := by
-      rw [two_mul z, map_add]
-      push_cast
-      ring
-    rw [mul_add, two_mul C.t, C.sigma_add_two_t, h_exponent, exp_natCast_mul]
-  have h_fourth : C.σ (z + C.t) ^ 4 = e ^ 4 * C.θ z ^ 4 := by
-    rw [C.sigma_add_t, mul_pow, mul_pow, C.twistedTranslate_t_sigma_zero_pow_four, one_mul]
+  have h_fourth : C.σ (z + C.t) ^ 4 = C.shiftExp z ^ 4 * C.θ z ^ 4 := by
+    rw [C.sigma_add_t, mul_pow, mul_pow, C.twistedTranslate_t_sigma_zero_pow_four, one_mul,
+      shiftExp]
   have h_deriv : deriv C.translatedX z = ℘'[C.periodPair] (z + C.t) := by
     rw [deriv_translatedX, translatedY]
     ring
   have h_double : C.σ (2 * (z + C.t)) = -℘'[C.periodPair] (z + C.t) * C.σ (z + C.t) ^ 4 :=
     sigma_two_mul C.periodPair hz
-  rw [h_period, h_fourth, ← h_deriv] at h_double
-  refine mul_left_cancel₀ (pow_ne_zero 4 (exp_ne_zero _ : e ≠ 0)) ?_
+  rw [C.sigma_two_mul_add_t z, h_fourth, ← h_deriv] at h_double
+  refine mul_left_cancel₀ (a := C.shiftExp z ^ 4) (pow_ne_zero 4 (exp_ne_zero _)) ?_
   linear_combination -h_double
 
 /-- Doubling for the sigma function `σ` of `C`, in terms of `σ` and its normalised twisted translate
@@ -196,48 +210,41 @@ lemma doublingForms_smul (c a : R) (w : R × R) :
 
 end Forms
 
-variable {p : ℕ} [Fact p.Prime]
+variable {p : ℕ} [Fact p.Prime] {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
+
+include hc h_disc
 
 /-- If `c`, `u`, `v ∈ ℂ_p` are integral, `c ^ 4 - 64` is a unit, and `u² - v²` and the second form
 of `doublingForms c` at `(u, v)` have norm less than `1`, so has `u`: a combination of the two with
 integral coefficients is `(c ^ 4 - 64) u ^ 5`. -/
-lemma norm_lt_one_of_doublingForms_lt_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
-    {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) (h₀ : ‖u ^ 2 - v ^ 2‖ < 1)
-    (h₁ : ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1) : ‖u‖ < 1 := by
-  have hc_mem : c ∈ valRingCp p := hc
-  have hu : u ∈ valRingCp p := hu
-  have hv : v ∈ valRingCp p := hv
-  let x : ℂ_[p] := c ^ 2 * u - 8 * v
-  let y : ℂ_[p] := (x * (c ^ 2 * u + 4 * v) - 64 * u ^ 2) * u
-  have hcu : c ^ 2 * u ∈ valRingCp p := mul_mem (pow_mem hc_mem 2) hu
-  have hx : x ∈ valRingCp p := sub_mem hcu (mul_mem (ofNat_mem _ 8) hv)
-  have hy : y ∈ valRingCp p :=
-    mul_mem (sub_mem (mul_mem hx (add_mem hcu (mul_mem (ofNat_mem _ 4) hv)))
-      (mul_mem (ofNat_mem _ 64) (pow_mem hu 2))) hu
-  have h_eq : (c ^ 4 - 64) * u ^ 5 =
-      x * (u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)) + y * (u ^ 2 - v ^ 2) := by
-    simp only [x, y]
+lemma norm_lt_one_of_doublingForms_lt_one {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1)
+    (h₀ : ‖u ^ 2 - v ^ 2‖ < 1) (h₁ : ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1) :
+    ‖u‖ < 1 := by
+  let c' : valRingCp p := ⟨c, hc⟩
+  let u' : valRingCp p := ⟨u, hu⟩
+  let v' : valRingCp p := ⟨v, hv⟩
+  let x := c' ^ 2 * u' - 8 * v'
+  let y := (x * (c' ^ 2 * u' + 4 * v') - 64 * u' ^ 2) * u'
+  have h_eq : (c' ^ 4 - 64) * u' ^ 5 =
+      x * (u' * v' * (4 * u' ^ 2 + c' ^ 2 * u' * v' + 4 * v' ^ 2)) + y * (u' ^ 2 - v' ^ 2) := by
+    dsimp only [x, y]
     ring
   have h_lt : ‖(c ^ 4 - 64) * u ^ 5‖ < 1 := by
+    change ‖(((c' ^ 4 - 64) * u' ^ 5 : valRingCp p) : ℂ_[p])‖ < 1
     rw [h_eq]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
-    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hx).trans_lt h₁)
-    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hy).trans_lt h₀)
+    exact norm_lt_one_of_eq_mul_add_mul x.property y.property rfl h₁ h₀
   rw [norm_mul, h_disc, one_mul, norm_pow] at h_lt
   exact (pow_lt_one_iff_of_nonneg (norm_nonneg u) (by norm_num)).1 h_lt
 
 /-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` take
 pairs of maximum norm `1` to pairs of maximum norm `1`. -/
-lemma norm_doublingForms_eq_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
-    {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : ‖doublingForms c w‖ = 1 := by
-  have hc_mem : c ∈ valRingCp p := hc
+lemma norm_doublingForms_eq_one {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : ‖doublingForms c w‖ = 1 := by
   obtain ⟨u, v⟩ := w
   have hu : u ∈ valRingCp p := (norm_fst_le (u, v)).trans hw.le
   have hv : v ∈ valRingCp p := (norm_snd_le (u, v)).trans hw.le
-  refine le_antisymm (max_le ?_ ?_) (not_lt.1 fun h_lt ↦ ?_)
-  · exact pow_mem (sub_mem (pow_mem hu 2) (pow_mem hv 2)) 2
-  · exact mul_mem (mul_mem hu hv) (add_mem (add_mem (mul_mem (ofNat_mem _ 4) (pow_mem hu 2))
-      (mul_mem (mul_mem (pow_mem hc_mem 2) hu) hv)) (mul_mem (ofNat_mem _ 4) (pow_mem hv 2)))
+  refine le_antisymm ?_ (not_lt.1 fun h_lt ↦ ?_)
+  · let w' := doublingForms (⟨c, hc⟩ : valRingCp p) (⟨u, hu⟩, ⟨v, hv⟩)
+    exact max_le w'.1.property w'.2.property
   -- Otherwise both coordinates of the pair have norm less than `1`.
   · obtain ⟨h₀, h₁⟩ : ‖(u ^ 2 - v ^ 2) ^ 2‖ < 1 ∧
         ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1 := max_lt_iff.1 h_lt
@@ -251,8 +258,7 @@ lemma norm_doublingForms_eq_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖
 
 /-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` raise
 the maximum norm of a pair to the fourth power. -/
-lemma norm_doublingForms {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
-    (w : ℂ_[p] × ℂ_[p]) : ‖doublingForms c w‖ = ‖w‖ ^ 4 := by
+lemma norm_doublingForms (w : ℂ_[p] × ℂ_[p]) : ‖doublingForms c w‖ = ‖w‖ ^ 4 := by
   -- By homogeneity, divide by the coordinate of larger norm.
   obtain ⟨a, ha⟩ : ∃ a : ℂ_[p], ‖w‖ = ‖a‖ :=
     (max_choice ‖w.1‖ ‖w.2‖).elim (fun h ↦ ⟨w.1, h⟩) (fun h ↦ ⟨w.2, h⟩)

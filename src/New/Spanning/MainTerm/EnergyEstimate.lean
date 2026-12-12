@@ -56,6 +56,7 @@ Theorie der quadratischen Formen, 1935.
 section MainTermEstimate
 
 open MeasureTheory Real Finset Matrix Filter Fintype RingHom Complex
+open Units (unitOrOne)
 
 namespace New.Tower.Filling
 open New.Filling
@@ -204,7 +205,8 @@ lemma scaledSiegelConst_mul_decayConst_le [S.IsAdmissible] :
   have hM : (1 : ℝ) ≤ S.M := mod_cast one_le_two.trans two_le_M
   have hN : (1 : ℝ) ≤ S.N := mod_cast S.N_prime.pos
   obtain ⟨s, hs, hs_sq⟩ : ∃ s : ℝ, 1 ≤ s ∧ NumberField.rootDiscr E = s ^ 2 :=
-    ⟨√(NumberField.rootDiscr E), Real.one_le_sqrt.2 (one_le_rootDiscr E),
+    ⟨√(NumberField.rootDiscr E),
+      Real.one_le_sqrt.2 (TauCeti.NumberField.one_le_rootDiscr E),
       (sq_sqrt (rootDiscr_pos E).le).symm⟩
   obtain ⟨K, hK⟩ : ∃ K : ℕ, 𝔰.k = 𝔰.n ^ 7 + K := exists_add_of_le (by
     grw [← S.pow_le_k, Nat.pow_le_pow_right 𝔰.ϱ.succ_pos (by norm_num : 7 ≤ 9)]
@@ -431,10 +433,7 @@ lemma gramScalar_mul_headDensity {T : Finset (FinPlace E)} [T.StarStable]
       have h_pad : padTuple (fun b : Fin 𝔰.ϱ ↦ (p b).val) t a.val = (p a).val := by
         simp [padTuple]
       change (unitOrOne _).val = _
-      rw [h_pad, unitOrOne]
-      split_ifs with h
-      · rfl
-      · exact absurd hx_ne.isUnit h
+      rw [h_pad, Units.val_unitOrOne_of_isUnit hx_ne.isUnit]
     rw [hx_eq, norm_mul, Complex.norm_real, Real.norm_of_nonneg h_pos.le,
       S.frameScaleSq_eq v a.val, mul_assoc]
   have h_last_v (v : NumberField.InfinitePlace E) :
@@ -450,10 +449,7 @@ lemma gramScalar_mul_headDensity {T : Finset (FinPlace E)} [T.StarStable]
         have hx0 : (S.frameScaleSq v 𝔰.ϱ : ℂ) * Φ v t.val = (S.N : ℂ)⁻¹ * Φ v t.val := by
           simp [frameScaleSq]
         change (unitOrOne _).val = _
-        rw [h_pad, hx0, unitOrOne]
-        split_ifs with h
-        · rfl
-        · exact absurd h_ne0.isUnit h
+        rw [h_pad, hx0, Units.val_unitOrOne_of_isUnit h_ne0.isUnit]
       have hx_eq : ‖(x v 𝔰.ϱ).val‖ = ‖Φ v t.val‖ / S.N := by
         rw [hx_val, norm_mul, norm_inv, Complex.norm_natCast, div_eq_inv_mul]
       rw [hx_eq, tildeFrameScaleSq, Nat.sub_self, mul_zero, pow_zero, one_div]
@@ -573,7 +569,7 @@ lemma prod_bandLimit_eq_gram {T₀ : Finset Eˣ} {σ : S.G E} {t : Eˣ}
           (normalizedOrbitalIntegral (S.ratToInf σ v) ((S.besselSystem v).besselFn .cut)
             (x v q)) := by
     have h_last : realFrameGram (S.ratToInf σ v) 𝔰.top 𝔰.top = x v p 𝔰.ϱ := by
-      simp [h_tail, x, frameScaleSq, padTuple, unitOrOne, S.N_prime.ne_zero]
+      simp [h_tail, x, frameScaleSq, padTuple, S.N_prime.ne_zero]
     have h_same : x v q 𝔰.ϱ = x v p 𝔰.ϱ := by simp [x, padTuple]
     exact (S.besselSystem v).hasLocalBounds.right (S.ratToInf σ v)
       (hσ.ratToInf_mem_agreeWithOneOn v) (x v p) (x v q) h_last h_same
@@ -697,7 +693,7 @@ lemma sum_norm_sum_cosetAmplitude_sq_le [S.IsAdmissible] (Sg : Finset (S.chosenP
   classical
   -- Siegel's step bounds the sum by the top densities, `sieve` bounds these, and
   -- `sieve_constant_le` evaluates the constant.
-  obtain ⟨kPred, hk⟩ : ∃ kPred : ℕ, 𝔰.k = kPred + 1 := ⟨𝔰.k - 1, by grind [S.thousand_mul_le_k]⟩
+  obtain ⟨kPred, hk⟩ := Nat.exists_eq_add_one.2 S.k_pos
   -- at `T`: a filling datum `G`, and a group `Y` that contains the components of the `n i` and
   -- whose normalised forms are a system for the sieve, with the density at the last entry as top
   -- form

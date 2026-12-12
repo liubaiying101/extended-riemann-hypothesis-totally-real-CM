@@ -1,0 +1,1 @@
+{"subject": [{"title": "Corollary 4.9", "location": {"page": 16, "quote": {"exact": "Assume that (P, [β]) or"}}}], "object": [], "extensions": {"org.leanprover-community.riemann-hypothesis.cite": {"transcription": "Assume that (P, [β]) or (Q, [β|Q]) is unimodular. Then any isometry of ψ : (Q, [β|Q]) → (S, [β|S]) extends to an isometry ϕ ∈ O(P, [β])."}}}

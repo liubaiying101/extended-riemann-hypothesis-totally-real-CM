@@ -16,6 +16,7 @@ public import Lib.DiscreteSeries.Haar.GramCoordinates
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.General.Analysis.GaussianIntegral
+import Lib.General.Measure.IntegralOperators
 
 /-!
 # Haar measure on U(J): U(n) has mass one, covering bounds for norm balls
@@ -98,14 +99,14 @@ lemma measurePreserving_normSq_sphereDensity [Nonempty κ] :
     MeasurePreserving (fun ω : κ → ℂ ↦ ‖star ω ⬝ᵥ ω‖) volume
       ((volume.restrict (Ioi 0)).withDensity fun r : ℝ ↦
         ENNReal.ofReal (sphereDensity (card κ) r / 2)) := by
-  convert TauCeti.measurePreserving_sum_norm_sq (ι := κ) using 1
-  · ext ω
-    simp [Fock.star_dotProduct_self_eq_norm_sq, EuclideanSpace.norm_sq_eq]
-  · congr 1
-    ext r
-    congr 1
-    simp [sphereDensity]
+  have h_fn : (fun ω : κ → ℂ ↦ ‖star ω ⬝ᵥ ω‖) = fun ω ↦ ∑ i, ‖ω i‖ ^ 2 := funext fun ω ↦ by
+    rw [Fock.star_dotProduct_self_eq_sum, Complex.norm_real,
+      Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
+  have h_dens (r : ℝ) : sphereDensity (card κ) r / 2 =
+      π ^ card κ * r ^ (card κ - 1) / (card κ - 1).factorial := by
+    simp only [sphereDensity]
     ring
+  simpa only [h_fn, h_dens] using TauCeti.measurePreserving_sum_norm_sq (ι := κ)
 
 /-- The real coordinates of the hermitian matrix `w wᴴ` of rank at most one, in the same convention
 as `New.gramCoords`. -/
@@ -121,6 +122,34 @@ Lebesgue measure. -/
 def HasGramDensity (W : Set (Matrix n n ℝ)) (c : ENNReal) : Prop :=
   ∀ G : Matrix n n ℝ → ENNReal, Measurable G → G.support ⊆ W →
     ∫⁻ Y : Matrix n n ℂ, G (gramCoords 1 Y) = c * ∫⁻ t : Matrix n n ℝ, G t
+
+/-- Assemble a square matrix `X` of size `n'` and an extra row `wᴴ` into an `n × n'` matrix along
+the splitting `e : n' ⊕ Unit ≃ n`. -/
+private noncomputable abbrev joinRow (e : n' ⊕ Unit ≃ n) (p : Matrix n' n' ℂ × (n' → ℂ)) :
+    Matrix n n' ℂ :=
+  (joinCol e (p.1ᴴ, p.2))ᴴ
+
+/-- Multiplying `joinRow e (X, w)` on the left by a unitary matrix `u` leaves its Gram coordinates
+equal to `gramCoords 1 X + outerCoords w`. -/
+private lemma gramCoords_U_mul_joinRow (e : n' ⊕ Unit ≃ n) (u : U (1 : Matrix n n ℂ))
+    (X : Matrix n' n' ℂ) (w : n' → ℂ) :
+    gramCoords 1 ((u : Matrix n n ℂ) * joinRow e (X, w)) = gramCoords 1 X + outerCoords w := by
+  have h_sum : (joinRow e (X, w))ᴴ * joinRow e (X, w) = Xᴴ * X + vecMulVec w (star w) := by
+    simp [← ext_iff, joinRow, Matrix.mul_apply, ← e.sum_comp, vecMulVec_apply]
+  rw [gramCoords_U_mul, gramCoords, gramCoords, outerCoords, Matrix.mul_one, Matrix.mul_one,
+    h_sum, smul_add, map_add]
+
+omit [Fintype n'] [DecidableEq n'] in
+/-- If a unitary matrix `u` sends `√r • e_{inr ()}` to `v`, then
+`(u * joinRow e (X, w))ᴴ *ᵥ v = √r • w`. -/
+private lemma conjTranspose_U_mul_joinRow_mulVec (e : n' ⊕ Unit ≃ n) (u : U (1 : Matrix n n ℂ))
+    {v : n → ℂ} {r : ℝ} (hu : (u : Matrix n n ℂ) *ᵥ (√r • Pi.single (e (.inr ())) 1) = v)
+    (X : Matrix n' n' ℂ) (w : n' → ℂ) :
+    ((u : Matrix n n ℂ) * joinRow e (X, w))ᴴ *ᵥ v = √r • w := by
+  have h_unitary : (u : Matrix n n ℂ)ᴴ * u = 1 := by
+    simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 u.property
+  rw [← hu, mulVec_mulVec, conjTranspose_mul, Matrix.mul_assoc, h_unitary]
+  simp [funext_iff, joinRow, mulVec_smul]
 
 /-- Let the index set `n` consist of `n'` and one further index, fix a vector `v` of squared norm
 `r > 0` in `ℂ ^ n`, and let the Gram map in size `n'` have the density `c` on `W`. Let `k` be the
@@ -139,22 +168,15 @@ theorem HasGramDensity.lintegral_conjTranspose_mulVec {W : Set (Matrix n' n' ℝ
   let v₀ : n → ℂ := √r • Pi.single (e (.inr ())) 1
   obtain ⟨u, hu⟩ : ∃ u : U (1 : Matrix n n ℂ), (u : Matrix n n ℂ) *ᵥ v₀ = v :=
     exists_unitary_mulVec_eq v₀ (by simp [v₀, hv, star_trivial, ← ofReal_mul, hr.le])
-  let rows : Matrix n' n' ℂ × (n' → ℂ) → Matrix n n' ℂ := fun (X, w) ↦ (joinCol e (Xᴴ, w))ᴴ
-  have h_rows : MeasurePreserving fun p ↦ (u : Matrix n n ℂ) * rows p :=
+  have h_rows : MeasurePreserving fun p ↦ (u : Matrix n n ℂ) * joinRow e p :=
     (measurePreserving_U_mul u).comp <| measurePreserving_conjTranspose.comp <|
       (measurePreserving_joinCol e).comp (measurePreserving_conjTranspose.prod (.id _))
   have h_gram (X : Matrix n' n' ℂ) (w : n' → ℂ) :
-      gramCoords 1 ((u : Matrix n n ℂ) * rows (X, w)) = gramCoords 1 X + outerCoords w := by
-    have h_sum : (rows (X, w))ᴴ * rows (X, w) = Xᴴ * X + vecMulVec w (star w) := by
-      simp [← ext_iff, rows, Matrix.mul_apply, ← e.sum_comp, vecMulVec_apply]
-    rw [gramCoords_U_mul]
-    simp [gramCoords, outerCoords, h_sum]
+      gramCoords 1 ((u : Matrix n n ℂ) * joinRow e (X, w)) = gramCoords 1 X + outerCoords w :=
+    gramCoords_U_mul_joinRow e u X w
   have h_prod (X : Matrix n' n' ℂ) (w : n' → ℂ) :
-      ((u : Matrix n n ℂ) * rows (X, w))ᴴ *ᵥ v = √r • w := by
-    have h_unitary : (u : Matrix n n ℂ)ᴴ * u = 1 := by
-      simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 u.property
-    rw [← hu, mulVec_mulVec, conjTranspose_mul, Matrix.mul_assoc, h_unitary]
-    simp [funext_iff, v₀, rows, mulVec_smul]
+      ((u : Matrix n n ℂ) * joinRow e (X, w))ᴴ *ᵥ v = √r • w :=
+    conjTranspose_U_mul_joinRow_mulVec e u hu X w
   have h_outer (w : n' → ℂ) : r⁻¹ • outerCoords (√r • w) = outerCoords w := by
     simp [outerCoords, star_trivial, smul_comm I, smul_smul, hr.le, hr.ne']
   -- For fixed `w`, the translate of `F` by `outerCoords w` is supported in `W`.
@@ -172,8 +194,7 @@ theorem HasGramDensity.lintegral_conjTranspose_mulVec {W : Set (Matrix n' n' ℝ
         rw [volume_eq_prod, lintegral_prod_symm' _ (by fun_prop)]
     _ = ENNReal.ofReal (r ^ card n') * ∫⁻ w, c * ∫⁻ t, F (t, √r • w) := by simp only [h_inner]
     _ = ∫⁻ w, c * ∫⁻ t, F (t, w) := by
-        rw [eq_comm, lintegral_eq_abs_det_mul_comp volume (hT.trans_ne (by positivity))
-          (by fun_prop), hT]
+        rw [eq_comm, lintegral_eq_abs_det_mul_comp volume (hT.trans_ne (by positivity)) _, hT]
         simp [T, abs_of_pos hr]
     _ = c * ∫⁻ p, F p := by
         rw [volume_eq_prod, lintegral_prod_symm' _ hF, lintegral_const_mul c (by fun_prop)]
@@ -266,7 +287,7 @@ theorem exists_hasGramDensity :
   induction hk : card n generalizing n with
   | zero =>
     rw [card_eq_zero_iff] at hk
-    refine ⟨univ, isOpen_univ, trivial, fun G hG _ ↦ ?_⟩
+    refine ⟨univ, isOpen_univ, trivial, fun G _ _ ↦ ?_⟩
     simp [volU, volume_eq_dirac_of_isEmpty (1 : Matrix n n ℂ),
       volume_eq_dirac_of_isEmpty (gramCoords 1 (1 : Matrix n n ℂ))]
   | succ k ih =>
@@ -341,11 +362,12 @@ section HaarCovering
 
 open New U MeasureTheory ENNReal Fintype Matrix.Norms.L2Operator
 
-variable {n : Type} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ} [IsHermitianInvolution J]
+variable {n : Type} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
   {S : Type} [Group S] [MeasurableSpace S]
 
-omit [IsHermitianInvolution J] in
 theorem IsProperMap.monoidHom_id : IsProperMap (MonoidHom.id (U J)) := by simp
+
+variable [IsHermitianInvolution J]
 
 /-- The distance on `U J` is the operator norm of the difference of matrices. -/
 noncomputable instance : MetricSpace (U J) := isClosedEmbedding_U.toIsEmbedding.comapMetricSpace _
@@ -368,78 +390,86 @@ lemma New.measure_sublevel_ne_zero (ν : Measure S) [TopologicalSpace S] [ν.IsO
 
 namespace New.DiscreteSeries
 
+variable (ν : Measure S)
+
 /-- Covering bound. For `D, R ≥ 1` and `3 D R² ≤ K`, the set where `‖j s * y‖ ≤ R` has measure
 at most `K ^ (2 n²)` times the measure of the set where `‖j s - 1‖ ≤ 1 / D`. Here `ν` is a
 right invariant measure on `S`, `j` is a homomorphism to the unitary group `U J` of a hermitian
 involution `J` of size `n`, and the norms are operator norms. -/
-theorem measure_ball_le_covering (ν : Measure S) [MeasurableMul S] [ν.IsMulRightInvariant]
+theorem measure_ball_le_covering [MeasurableMul S] [ν.IsMulRightInvariant]
     (j : S →* U J) (y : U J) {D R K : ℝ} (hD : 1 ≤ D) (hR : 1 ≤ R) (hK : 3 * D * R ^ 2 ≤ K) :
     ν {s : S | ‖((j s * y : U J) : Matrix n n ℂ)‖ ≤ R} ≤
       ENNReal.ofReal (K ^ (2 * card n ^ 2)) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ D⁻¹} := by
+  have hε : 0 < D⁻¹ := by positivity
   refine (Matrix.unitaryGroupOf.measure_setOf_norm_mul_le_le_of_isMulRightInvariant ν
-    IsHermitianInvolution.mem_unitary j y (inv_pos.2 (zero_lt_one.trans_le hD))).trans ?_
+    IsHermitianInvolution.mem_unitary j y hε).trans ?_
+  have h_dim : Module.finrank ℝ (Matrix n n ℂ) = 2 * card n ^ 2 := by
+    simp [Module.finrank_matrix, ← sq, mul_comm 2]
+  have h_base : 1 + 2 * R ^ 2 / D⁻¹ ≤ K := by
+    rw [div_inv_eq_mul]
+    nlinarith [one_le_pow₀ (n := 2) hR]
+  rw [h_dim]
   gcongr
-  rw [Module.finrank_matrix, Complex.finrank_real_complex, ← sq, mul_comm _ 2]
-  gcongr
-  rw [div_inv_eq_mul, mul_right_comm]
-  nlinarith [one_le_pow₀ (n := 2) hR]
 
 /-- For a proper homomorphism `j` to `U J` and a measure `ν` that is finite on compact sets, the
 ball `‖j s - 1‖ ≤ R` in the operator norm has finite measure. -/
-lemma measure_ball_ne_top_of_isProperMap (ν : Measure S)
-    {j : S →* U J} [TopologicalSpace S] [IsFiniteMeasureOnCompacts ν]
-    (hj : IsProperMap j) (R : ℝ) : ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ R} ≠ ⊤ := by
+lemma measure_ball_ne_top_of_isProperMap {j : S →* U J} [TopologicalSpace S]
+    [IsFiniteMeasureOnCompacts ν] (hj : IsProperMap j) (R : ℝ) :
+    ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ R} ≠ ⊤ := by
   have h_eq : {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ R} = j ⁻¹' Metric.closedBall 1 R :=
     Set.ext fun s ↦ (mem_closedBall_iff_norm (b := (j s : Matrix n n ℂ))).symm
   simpa only [h_eq] using (hj.isCompact_preimage (isCompact_closedBall 1 R)).measure_ne_top
+
+section Decay
+
+variable [MeasurableMul S] [ν.IsMulRightInvariant] {j : S →* U J} [TopologicalSpace S]
+  [IsFiniteMeasureOnCompacts ν] [BorelSpace S] [Nonempty n] (hj : IsProperMap j) {c : ℕ}
+  (hc : 8 * card n ^ 2 < c) (y : U J)
+
+include hj hc
 
 /-- Let `J` be a hermitian involution of size `n ≥ 1`, let `j : S →* U J` be proper, let `ν` be
 right invariant and finite on compact sets, and let `c > 8 n²` be a natural number. Then
 `s ↦ (2 / ‖j s * y‖) ^ c` is integrable, and its integral is at most `16 ^ c` times the measure of
 the set where `‖j s - 1‖ ≤ 1` (operator norms). The bound does not depend on `y`. -/
-theorem integral_decay_le (ν : Measure S) [MeasurableMul S] [ν.IsMulRightInvariant]
-    {j : S →* U J} [TopologicalSpace S] [IsFiniteMeasureOnCompacts ν] [BorelSpace S] [Nonempty n]
-    (hj : IsProperMap j) {c : ℕ} (hc : 8 * card n ^ 2 < c) (y : U J) :
+theorem integral_decay_le :
     Integrable (fun s : S ↦ (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ν ∧
       ∫ s : S, (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c ∂ν ≤
         16 ^ c * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
-  have hdim : Module.finrank ℝ (Matrix n n ℂ) = 2 * card n ^ 2 := by
-    rw [Module.finrank_matrix, Complex.finrank_real_complex, ← sq, mul_comm]
-  have hA : 2 * (Module.finrank ℝ (Matrix n n ℂ) : ℝ) < c := by
-    rw [hdim]; exact_mod_cast (by lia : 2 * (2 * card n ^ 2) < c)
+  -- By `measure_ball_le_covering` with `D = 1`, the set `‖j s * y‖ ≤ R` has measure at most
+  -- `(3 R²) ^ (2 n²)` times that of `‖j s - 1‖ ≤ 1`. As `‖j s * y‖ ≥ 1` and `c ≤ 3 (c - 4 n²)`,
+  -- integration by layers gives the factor `3 ^ (2 n²) * 3`.
+  let N (s : S) : ℝ := ‖((j s * y : U J) : Matrix n n ℂ)‖
+  have h_layers (R : ℝ) (hR : 1 ≤ R) : ν {s : S | N s ≤ R} ≤
+      ENNReal.ofReal ((3 * 1 * R ^ 2) ^ (2 * card n ^ 2)) *
+        ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1⁻¹} :=
+    measure_ball_le_covering ν j y le_rfl hR le_rfl
+  have hc_real : 8 * (card n : ℝ) ^ 2 < c := mod_cast hc
+  have h_exp : (2 : ℕ) * (2 * card n ^ 2 : ℕ) < (c : ℝ) := mod_cast by lia
+  have h_factor : (c : ℝ) ≤ 3 * (c - (2 : ℕ) * (2 * card n ^ 2 : ℕ)) := by grind
+  obtain ⟨h_int, h_le⟩ : Integrable (fun s : S ↦ N s ^ (-c : ℝ)) ν ∧
+      ∫ s : S, N s ^ (-c : ℝ) ∂ν ≤
+        (3 * 1) ^ (2 * card n ^ 2) * 3 * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1⁻¹} :=
+    integral_rpow_neg_le_of_measure_le (Continuous.measurable (by fun_prop)) (fun _ ↦ one_le_norm _)
+      (by norm_num) (measure_ball_ne_top_of_isProperMap ν hj 1⁻¹) h_layers h_exp h_factor
   have h_split (s : S) :
-      (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c =
-        2 ^ c * ‖((j s * y : U J) : Matrix n n ℂ)‖ ^ (-c : ℝ) := by
+      (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c = 2 ^ c * N s ^ (-c : ℝ) := by
     rw [Real.rpow_neg (norm_nonneg _), Real.rpow_natCast, div_pow, div_eq_mul_inv]
-  have h_int : Integrable (fun s : S ↦ (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ν := by
-    simp_rw [h_split]
-    exact (Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg_of_isMulRightInvariant ν
-      IsHermitianInvolution.mem_unitary hj.continuous
-      (measure_ball_ne_top_of_isProperMap ν hj 1) y hA).const_mul _
-  refine ⟨h_int, ?_⟩
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity),
-    ofReal_integral_eq_lintegral_ofReal h_int (.of_forall fun s ↦ by positivity),
-    ENNReal.ofReal_mul (by positivity),
-    ofReal_measureReal (measure_ball_ne_top_of_isProperMap ν hj 1)]
-  simp_rw [h_split, ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 2 ^ c)]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine (mul_le_mul_right
-    (Matrix.unitaryGroupOf.lintegral_norm_mul_rpow_neg_le_of_isMulRightInvariant
-      ν IsHermitianInvolution.mem_unitary j y hA) _).trans ?_
-  rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
-  gcongr
-  rw [hdim, mul_div_assoc]
-  have h_ratio : (c : ℝ) / (c - 2 * (2 * card n ^ 2 : ℕ)) ≤ 3 := by
-    rw [div_le_iff₀] <;> push_cast <;> linarith [show 8 * (card n : ℝ) ^ 2 < c from mod_cast hc]
-  grw [h_ratio, ← pow_succ, pow_le_pow_right₀ (by norm_num) (show 2 * card n ^ 2 + 1 ≤ c by lia),
-    ← mul_pow, show (2 * 3 : ℝ) ≤ 16 by norm_num]
+  have h_const : (2 : ℝ) ^ c * (3 ^ (2 * card n ^ 2) * 3) ≤ 16 ^ c :=
+    calc _ ≤ (2 : ℝ) ^ c * 3 ^ c := by
+          grw [← pow_succ, pow_le_pow_right₀ (by norm_num) (show 2 * card n ^ 2 + 1 ≤ c by lia)]
+      _ ≤ 16 ^ c := by grw [← mul_pow, show (2 * 3 : ℝ) ≤ 16 by norm_num]
+  simp only [h_split]
+  refine ⟨h_int.const_mul _, ?_⟩
+  calc ∫ s : S, 2 ^ c * N s ^ (-c : ℝ) ∂ν
+      ≤ 2 ^ c * (3 ^ (2 * card n ^ 2) * 3) * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
+        grw [integral_const_mul, h_le, mul_one, inv_one, ← mul_assoc]
+    _ ≤ 16 ^ c * ν.real {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by gcongr
 
 /-- The bound of `integral_decay_le` for the lower Lebesgue integral: for a proper `j : S →* U J`,
 `ν` right invariant and finite on compact sets, `n ≥ 1` and `c > 8 n²`, the integral of
 `(2 / ‖j s * y‖) ^ c` is at most `16 ^ c` times the measure of the set where `‖j s - 1‖ ≤ 1`. -/
-theorem lintegral_decay_le (ν : Measure S) [MeasurableMul S] [ν.IsMulRightInvariant]
-    {j : S →* U J} [TopologicalSpace S] [IsFiniteMeasureOnCompacts ν] [BorelSpace S] [Nonempty n]
-    (hj : IsProperMap j) {c : ℕ} (hc : 8 * card n ^ 2 < c) (y : U J) :
+theorem lintegral_decay_le :
     ∫⁻ s : S, ENNReal.ofReal ((2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ∂ν ≤
       ENNReal.ofReal (16 ^ c) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
   obtain ⟨h_int, h_le⟩ := integral_decay_le ν hj hc y
@@ -450,6 +480,8 @@ theorem lintegral_decay_le (ν : Measure S) [MeasurableMul S] [ν.IsMulRightInva
     _ = ENNReal.ofReal (16 ^ c) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ 1} := by
         rw [ENNReal.ofReal_mul (by positivity),
           ofReal_measureReal (measure_ball_ne_top_of_isProperMap ν hj 1)]
+
+end Decay
 
 end New.DiscreteSeries
 

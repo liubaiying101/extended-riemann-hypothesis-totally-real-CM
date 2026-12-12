@@ -7,6 +7,7 @@ import Mathlib.NumberTheory.SumTwoSquares
 import Mathlib.RingTheory.RootsOfUnity.Lemmas
 public import New.Reduction.Data.GeneralAdmissibleData
 public import New.Reduction.SplitPrimeCount
+import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 
 /-!
@@ -159,12 +160,16 @@ lemma Parameters.classNumber_K_le (P : Parameters) :
   have h_discr_le : (NumberField.discr P.K).natAbs ≤ P.d ^ 2 := by
     rw [hK2] at h_discr_dvd
     exact Nat.le_of_dvd (pow_pos P.d_prime.pos 2) h_discr_dvd
-  have h_bound := New.classNumber_le P.K
+  have h_bound : NumberField.classNumber P.K ≤
+      (NumberField.discr P.K).natAbs * 4 ^ Module.finrank ℚ P.K :=
+    NumberField.classNumber_le_nat_of_abs_discr_le P.K (Int.abs_eq_natAbs _).le
   rw [hK2] at h_bound
   calc NumberField.classNumber P.K
-      ≤ (2 ^ 2 * (NumberField.discr P.K).natAbs) ^ (2 + 1) := h_bound
-    _ ≤ (4 * P.d ^ 2) ^ 3 := Nat.pow_le_pow_left (Nat.mul_le_mul_left 4 h_discr_le) 3
-    _ = 64 * P.d ^ 6 := by ring
+      ≤ (NumberField.discr P.K).natAbs * 4 ^ 2 := h_bound
+    _ ≤ P.d ^ 2 * 16 := Nat.mul_le_mul_right 16 h_discr_le
+    _ = 16 * P.d ^ 2 := mul_comm _ _
+    _ ≤ 64 * P.d ^ 6 :=
+        Nat.mul_le_mul (by norm_num) (Nat.pow_le_pow_right P.d_prime.pos (by norm_num))
 
 /-- Pigeonhole in the class group of a number field `K`. If `h + 1` pairs of primes `(I i, J i)`
 all have principal products `I i * J i`, where `h = classNumber K`, then `I i * J j` is principal
@@ -715,7 +720,7 @@ lemma Parameters.exists_mul_star_eq_prime (P : Parameters) (s : ℕ) {N : ℕ} (
   have : Fact N.Prime := ⟨hN⟩
   obtain ⟨a, b, hab : a ^ 2 + b ^ 2 = N⟩ := Nat.Prime.sq_add_sq (h_mod.trans_ne (by norm_num))
   obtain ⟨i, hi_sq, hi_star⟩ : ∃ i : 𝓞 (P.E s), i * i = -1 ∧ star i = -i :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one
   refine ⟨a + b * i, ?_⟩
   simp only [← hab, star_add, star_mul, hi_star, star_natCast, Nat.cast_add, Nat.cast_pow]
   linear_combination -(b : 𝓞 (P.E s)) ^ 2 * hi_sq

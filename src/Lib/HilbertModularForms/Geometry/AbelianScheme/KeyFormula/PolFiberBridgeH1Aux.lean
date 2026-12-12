@@ -165,26 +165,12 @@ private lemma cohomologyPullback_eq {X Y : Scheme.{0}} (g : Y ⟶ X) (M : X.Modu
     (z : Cohomology M n) :
     g.cohomologyPullback M n z =
       CategoryTheory.Sheaf.H.map ((Scheme.Hom.toSheafPullbackComparison g).app M) n
-        (g.base.cohomologyPullback ((Scheme.Modules.toSheaf X).obj M) n z) := by
-  let x := (cohomologyOnTopIso M n).inv z
-  have hx : (cohomologyOnTopIso M n).hom x = z := Iso.inv_hom_id_apply _ _
-  let F := (Scheme.Modules.toSheaf X).obj M
-  let pb := (Opens.map g.base).sheafPullback AddCommGrpCat.{0}
-    (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)
-  let c := (Opens.map g.base).freeYonedaSheafToSheafPullback
-    (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)
-  let y : CategoryTheory.Sheaf.H'.{0} (pb.obj F) n ⊤ :=
-    CategoryTheory.Sheaf.H'.pullback pb c F n (U := ⊤) (V := ⊤) (𝟙 _) x
-  have h1 := g.cohomologyOnTopIso_hom_cohomologyOnPullback M n x
-  rw [hx, g.cohomologyOnPullback_apply] at h1
-  have h2 := ConcreteCategory.congr_hom
-    ((CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoFunctorH
-      (Opens.grothendieckTopology Y) n isTerminalTop).hom.naturality
-        ((Scheme.Hom.toSheafPullbackComparison g).app M)) y
-  have h3 := g.base.cohomologyPresheafObjIsoH_hom_pullback F n x
-  refine h1.symm.trans (h2.trans ?_)
-  exact congrArg (CategoryTheory.Sheaf.H.map ((Scheme.Hom.toSheafPullbackComparison g).app M) n)
-    (h3.trans (congrArg (g.base.cohomologyPullback F n) (by exact hx)))
+        (CategoryTheory.Sheaf.H.pullback
+          ((Opens.map g.base).sheafPullback AddCommGrpCat.{0}
+            (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+          ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{0} _ _ _).inv
+          ((Scheme.Modules.toSheaf X).obj M) n z) :=
+  Scheme.Hom.cohomologyPullback_apply g M n z
 
 lemma bijective_cohomologyPullback_id (X : Scheme.{0}) (M : X.Modules) (n : ℕ) :
     Function.Bijective (Scheme.Hom.cohomologyPullback (𝟙 X) M n) := by
@@ -207,8 +193,9 @@ lemma bijective_cohomologyPullback_id (X : Scheme.{0}) (M : X.Modules) (n : ℕ)
       rw [constantSheafAdj_homEquiv_apply, constantSheafAdj_homEquiv_apply,
         Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
       simp [Category.assoc]
-    have hc1 := TopCat.Hom.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv
-      idX.base (𝟙 ((constantSheaf J AddCommGrpCat.{0}).obj (AddCommGrpCat.of (ULift.{0} ℤ))))
+    have hc1 := (Opens.map idX.base).constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv_comp_map
+      J isTerminalTop isTerminalTop
+      (𝟙 ((constantSheaf J AddCommGrpCat.{0}).obj (AddCommGrpCat.of (ULift.{0} ℤ))))
     erw [CategoryTheory.Functor.map_id, Category.comp_id] at hc1
     let Z := (constantSheaf J AddCommGrpCat.{0}).obj (AddCommGrpCat.of (ULift.{0} ℤ))
     have hconj := CategoryTheory.unit_conjugateEquiv .id
@@ -226,35 +213,36 @@ lemma bijective_cohomologyPullback_id (X : Scheme.{0}) (M : X.Modules) (n : ℕ)
       have hc := congrArg (fun f ↦ f.hom.app (op ⊤)) hconj
       dsimp only [Adjunction.id, NatTrans.id_app, Functor.id_obj, Category.id_comp] at hc
       exact (hc.symm.trans htop)
-    rw [hL, hc1]
+    rw [hL]
+    erw [hc1]
     erw [Category.assoc]
     exact (congrArg ((adjC.homEquiv _ _ (𝟙 Z)) ≫ ·) hconj_app).trans (Category.comp_id _)
+  let pb := (Opens.map idX.base).sheafPullback AddCommGrpCat.{0} J J
   have hid_fun : ∀ x, CategoryTheory.Sheaf.H.map (ePB.hom.app ((Scheme.Modules.toSheaf X).obj M)) n
-        (idX.base.cohomologyPullback ((Scheme.Modules.toSheaf X).obj M) n x) = x := fun x ↦ by
-    rw [TopCat.Hom.cohomologyPullback_apply, ← CategoryTheory.Sheaf.H.pullback_apply]
+        (CategoryTheory.Sheaf.H.pullback pb c ((Scheme.Modules.toSheaf X).obj M) n x) = x := fun x ↦ by
     have h1 := CategoryTheory.Sheaf.H.map_app_pullback
-      ((Opens.map idX.base).sheafPullback AddCommGrpCat.{0} J J) c (ePB.hom)
+      pb c (ePB.hom)
       (G := (Scheme.Modules.toSheaf X).obj M) x
     rw [hc_id, CategoryTheory.Sheaf.H.pullback_id_apply] at h1
     exact h1
   have hbij_map := sheafH_map_bijective_of_isIso (ePB.hom.app ((Scheme.Modules.toSheaf X).obj M)) n
   have hbij_comp : Function.Bijective ((CategoryTheory.Sheaf.H.map
       (ePB.hom.app ((Scheme.Modules.toSheaf X).obj M)) n) ∘
-        (idX.base.cohomologyPullback ((Scheme.Modules.toSheaf X).obj M) n)) := by
+        (CategoryTheory.Sheaf.H.pullback pb c ((Scheme.Modules.toSheaf X).obj M) n)) := by
     change Function.Bijective (fun x ↦
       CategoryTheory.Sheaf.H.map (ePB.hom.app ((Scheme.Modules.toSheaf X).obj M)) n
-        (idX.base.cohomologyPullback ((Scheme.Modules.toSheaf X).obj M) n x))
+        (CategoryTheory.Sheaf.H.pullback pb c ((Scheme.Modules.toSheaf X).obj M) n x))
     simp_rw [hid_fun]
     exact Function.bijective_id
   have hbij_base : Function.Bijective
-      (idX.base.cohomologyPullback ((Scheme.Modules.toSheaf X).obj M) n) :=
+      (CategoryTheory.Sheaf.H.pullback pb c ((Scheme.Modules.toSheaf X).obj M) n) :=
     ⟨fun x₁ x₂ h ↦ hbij_comp.1
         (congrArg (CategoryTheory.Sheaf.H.map (ePB.hom.app ((Scheme.Modules.toSheaf X).obj M)) n) h),
       fun y ↦ let ⟨x, hx⟩ := hbij_comp.2 (CategoryTheory.Sheaf.H.map _ n y); ⟨x, hbij_map.1 hx⟩⟩
   have hbij_cmp := sheafH_map_bijective_of_isIso ((Scheme.Hom.toSheafPullbackComparison idX).app M) n
   have hfun : (⇑(Scheme.Hom.cohomologyPullback (𝟙 X) M n) : _ → _) =
       ⇑(CategoryTheory.Sheaf.H.map ((Scheme.Hom.toSheafPullbackComparison idX).app M) n) ∘
-        ⇑(idX.base.cohomologyPullback ((Scheme.Modules.toSheaf X).obj M) n) :=
+        ⇑(CategoryTheory.Sheaf.H.pullback pb c ((Scheme.Modules.toSheaf X).obj M) n) :=
     funext fun z ↦ cohomologyPullback_eq idX M n z
   rw [hfun]
   exact hbij_cmp.comp hbij_base

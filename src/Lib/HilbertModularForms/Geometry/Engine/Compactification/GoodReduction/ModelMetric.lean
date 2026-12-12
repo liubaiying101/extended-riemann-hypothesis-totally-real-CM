@@ -191,8 +191,8 @@ theorem hasMultiplicativeNorm_of_rmArcGoodReduction
     apply OverMorphism.ext
     refine M.h_pb_ℂ.hom_ext ?_ (by rw [Over.w, Over.w])
     rw [← map_zero u_ℂ.expMap, ← M.h_pt_left (u_ℂ.expMap _), ← M.h_pt_left (u_ℂ.expMap 0), h1]
-  obtain ⟨m_y, hm_y, hy_lat⟩ := y.2
-  obtain ⟨m_w, hm_w, hw_lat⟩ := w.2
+  obtain ⟨m_y, hm_y, hy_lat⟩ := Submodule.mem_torsionPoints_iff.mp y.2
+  obtain ⟨m_w, hm_w, hw_lat⟩ := Submodule.mem_torsionPoints_iff.mp w.2
   let m := m_y * m_w * (ℓ ^ n_tor)
   have hm : m ≠ 0 := mul_ne_zero (mul_ne_zero hm_y hm_w) hm_x
   have hmy_lat : m • y.1 ∈ u_ℂ.lattice := by
@@ -331,7 +331,8 @@ theorem hasMultiplicativeNorm_of_rmArcGoodReduction
         (M.pt_of_ℂ (Multiplicative.ofAdd (u_ℂ.expMap z)))).left ((M.ℒ.pow a).opens q_z))
       (hv_Fz : arc.v (F_R.val q_z (.of R_v) (e_R (extendValEquiv M.𝒜 R_v M.ψ'
         (M.pt_of_ℂ (Multiplicative.ofAdd (u_ℂ.expMap z))))).left : ℂ) = 1) :
-      Ba.sizeAt arc.v f ⟨y.1, m, hm, hmy_lat⟩ ≤ Ba.sizeAt arc.v f ⟨z, m, hm, hz ▸ hl_z⟩ := by
+      Ba.sizeAt arc.v f ⟨y.1, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hmy_lat⟩⟩ ≤
+        Ba.sizeAt arc.v f ⟨z, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hz ▸ hl_z⟩⟩ := by
     let Q_y := extendValEquiv M.𝒜 R_v M.ψ' (M.pt_of_ℂ (Multiplicative.ofAdd (u_ℂ.expMap y.1)))
     obtain ⟨jy, hjy⟩ := M.ℒ.exists_landsIn Q_y.left
     let q_y : Fin a → Fin M.m_cov := fun _ ↦ jy
@@ -379,10 +380,7 @@ theorem hasMultiplicativeNorm_of_rmArcGoodReduction
     rw [hpt_xw, ← h_eR_fst]; exact hxw_lnd
   have h_le_x := h_cmp x _ hmx_lat rfl idx₀ hqx_R (by rw [hx_pt]; exact hx_val)
   have h_le_xw := h_cmp (x + w.1) _ hmxw_lat rfl idx₀ hqxw_R (by rw [hpt_xw]; exact hxw_val)
-  let x_tor : torsionPoints u_ℂ.lattice := ⟨x, ℓ ^ n_tor, hm_x, hx_tor⟩
-  have h_tor_eq (z : RMComplexSpace F) {n₁ n₂ : ℕ} (hn₁ : n₁ ≠ 0) (hn₂ : n₂ ≠ 0)
-      (hz₁ : n₁ • z ∈ u_ℂ.lattice) (hz₂ : n₂ • z ∈ u_ℂ.lattice) :
-      Ba.sizeAt arc.v f ⟨z, n₁, hn₁, hz₁⟩ = Ba.sizeAt arc.v f ⟨z, n₂, hn₂, hz₂⟩ := rfl
+  let x_tor : torsionPoints u_ℂ.lattice := ⟨x, Submodule.mem_torsionPoints_iff.mpr ⟨ℓ ^ n_tor, hm_x, hx_tor⟩⟩
   have h_mem_sizes : (fun z : torsionPoints u_ℂ.lattice ↦ Ba.sizeAt arc.v f z) ∈
       Ba.sizes arc.v :=
     LatticeForm.IsSize.of_mem_thetaSpace (h_ample0.nsmul ha0) hf
@@ -391,9 +389,8 @@ theorem hasMultiplicativeNorm_of_rmArcGoodReduction
       Ba.sizeAt arc.v f z * Ba.sizeAt arc.v f (z + w)) :=
     ⟨M_ub * M_ub, Set.forall_mem_range.mpr fun z ↦ mul_le_mul' (hM_ub ⟨z, rfl⟩) (hM_ub ⟨z + w, rfl⟩)⟩
   calc Ba.sizeAt arc.v f y ^ 2
-      = Ba.sizeAt arc.v f ⟨y.1, m, hm, hmy_lat⟩ ^ 2 := by
-        rw [h_tor_eq y.1 y.2.choose_spec.1 hm y.2.choose_spec.2 hmy_lat]
-    _ = Ba.sizeAt arc.v f ⟨y.1, m, hm, hmy_lat⟩ * Ba.sizeAt arc.v f ⟨y.1, m, hm, hmy_lat⟩ := sq _
+      = Ba.sizeAt arc.v f ⟨y.1, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hmy_lat⟩⟩ *
+          Ba.sizeAt arc.v f ⟨y.1, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hmy_lat⟩⟩ := sq _
     _ ≤ Ba.sizeAt arc.v f x_tor * Ba.sizeAt arc.v f (x_tor + w) := mul_le_mul' h_le_x h_le_xw
     _ ≤ ⨆ z : torsionPoints u_ℂ.lattice, Ba.sizeAt arc.v f z * Ba.sizeAt arc.v f (z + w) :=
         le_ciSup h_bdd x_tor

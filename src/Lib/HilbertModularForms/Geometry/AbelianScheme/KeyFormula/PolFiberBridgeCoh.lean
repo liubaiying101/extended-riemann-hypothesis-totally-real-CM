@@ -26,7 +26,7 @@ private lemma cohomologyOnTopIso_hom_eq_cohomologyOnRes_top {X : Scheme.{0}} (M 
     (x : cohomologyOn M n ⊤) :
     (Scheme.Modules.cohomologyOnTopIso M n).hom x =
       (Scheme.Modules.cohomologyOnTopIso M n).hom (cohomologyOnRes M n le_rfl x) := by
-  simp
+  simp [cohomologyOnRes_refl]
 
 lemma cohomologyOnPullback_comp_eq {W Y X : Scheme.{0}}
     (q : W ⟶ Y) (p : Y ⟶ X) (r : W ⟶ X) (hq : q ≫ p = r)

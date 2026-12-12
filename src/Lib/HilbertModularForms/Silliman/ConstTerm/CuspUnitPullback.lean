@@ -214,8 +214,14 @@ def sectionsPreimageTopEquiv {R' : Type} [CommRing R'] {Y' Y_O : Scheme.{0}}
       map_add' := fun x y ↦ map_add _ x y
       map_smul' := fun r x ↦ presheaf_map_baseRing_smul 𝒩 htop.symm r x }
   LinearEquiv.ofLinearMap f g
-    (LinearMap.ext fun x ↦ by simp [f, g]; rfl)
-    (LinearMap.ext fun x ↦ by simp [f, g]; rfl)
+    (LinearMap.ext fun x ↦ by
+      change 𝒩.presheaf.map (eqToHom htop.symm).op (𝒩.presheaf.map (eqToHom htop).op x) = x
+      rw [← ConcreteCategory.comp_apply, ← 𝒩.presheaf.map_comp, ← op_comp, eqToHom_trans,
+        eqToHom_refl, op_id, 𝒩.presheaf.map_id, ConcreteCategory.id_apply])
+    (LinearMap.ext fun x ↦ by
+      change 𝒩.presheaf.map (eqToHom htop).op (𝒩.presheaf.map (eqToHom htop.symm).op x) = x
+      rw [← ConcreteCategory.comp_apply, ← 𝒩.presheaf.map_comp, ← op_comp, eqToHom_trans,
+        eqToHom_refl, op_id, 𝒩.presheaf.map_id, ConcreteCategory.id_apply])
 
 /-- Flat base change of global sections `R' ⊗[O] Γ(ℱ_O, ⊤) ≃ₗ[R'] Γ(p_bc^* ℱ_O, ⊤)` on any
 proper scheme `Y_O` over `Spec (.of O)`. -/

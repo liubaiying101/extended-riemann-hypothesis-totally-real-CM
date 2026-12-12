@@ -309,7 +309,7 @@ private lemma exists_uniformizer_killing_tower_aux {ℓ k : ℕ} [Fact ℓ.Prime
         ∀ B : New.ClosurePlace, New.IsPlaceOver B u → ∀ τ : Gal(New.Ω/L₁), New.IsFrob B u.q τ →
           ι (Matrix.trace (ρ₁ τ : Matrix (Fin 2) (Fin 2) O')) = Q₁.a_T u ∧ ι ((ρ₁ τ : Matrix (Fin 2) (Fin 2) O').det) = (u.q : ℂ) * Q₁.a_S u := by
       intro u hu hu_pr hu_ell B hBu τ hτ
-      obtain ⟨hub_not, hQ₁_ab⟩ := hQ₁_off u hu; have hu_q_eq : u.q = (u.below F).q := New.FinPlace.q_eq_q_below_of_prime hu_pr; obtain ⟨ha_eq, hs_eq⟩ := hQ₁_ab hu_q_eq
+      obtain ⟨hub_not, hQ₁_ab⟩ := hQ₁_off u hu; have hu_q_eq : u.q = (u.below F).q := (hu_pr.pow_eq_iff.mp ((u.below F).asIdeal.absNorm_pow_inertiaDeg u.asIdeal)).1.symm; obtain ⟨ha_eq, hs_eq⟩ := hQ₁_ab hu_q_eq
       have hB_below : New.IsPlaceOver B (u.below F) := fun y ↦ by simpa [New.FinPlace.below, ← IsScalarTower.algebraMap_apply F L₁ New.Ω] using hBu (RingOfIntegers.mapRingHom (algebraMap F L₁) y)
       have hτ_F := New.IsFrob.map (j := RingHom.id New.Ω) (φ := incl₁) (fun _ _ ↦ rfl) hτ
       rw [show ValuationSubring.comap B (RingHom.id New.Ω) = B from by ext; rfl, hu_q_eq] at hτ_F
@@ -338,7 +338,11 @@ private lemma exists_uniformizer_killing_tower_aux {ℓ k : ℕ} [Fact ℓ.Prime
       have hu₁_ker : localUnitChar Q₁.ω w₁ u₁ = 1 := by change Q₁.ω (New.locIdele w₁ y₁) = 1; rw [hQ₁_ω, MonoidHom.comp_apply, ← locIdele_localNormAt hw₁ y₁, hy₁]; exact hu
       obtain ⟨yL, hyL⟩ := hQ_L_ker u₁ hu₁_ker; exact ⟨yL, by rw [localNormAt_comp hw₁ hw_v1 hw_v yL, hyL, show Units.map (New.LocInt w₁).subtype.toMonoidHom u₁ = y₁ from Units.ext rfl, hy₁]⟩
     · obtain ⟨hw₁_not, hQaT, hQaS⟩ := hS_L_off w hw hw_pr ‹_›; obtain ⟨hub_not, hQ₁_ab⟩ := hQ₁_off (w.below L₁) hw₁_not
-      have hw1_qF : (w.below L₁).q = ((w.below L₁).below F).q := by rw [← New.FinPlace.q_eq_q_below_of_prime (w := w) (K := L₁) hw_pr, New.FinPlace.q_eq_q_below_of_prime (w := w) (K := F) hw_pr, hbelow_comp w]
+      have hw1_q : (w.below L₁).q = w.q :=
+        (hw_pr.pow_eq_iff.mp ((w.below L₁).asIdeal.absNorm_pow_inertiaDeg w.asIdeal)).1
+      have hw1_pr : (w.below L₁).q.Prime := by rwa [hw1_q]
+      have hw1_qF : (w.below L₁).q = ((w.below L₁).below F).q :=
+        (hw1_pr.pow_eq_iff.mp (((w.below L₁).below F).asIdeal.absNorm_pow_inertiaDeg (w.below L₁).asIdeal)).1.symm
       obtain ⟨ha₁, hs₁⟩ := hQ₁_ab hw1_qF; rw [hbelow_comp w]; exact ⟨fun h ↦ hub_not (by simp [Q', S', h]), hQaT.trans ha₁, hQaS.trans hs₁⟩
 
 variable [NumberField.IsTotallyReal F]

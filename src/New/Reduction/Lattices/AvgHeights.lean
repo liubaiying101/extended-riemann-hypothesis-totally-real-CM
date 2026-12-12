@@ -463,6 +463,22 @@ lemma log_norm_algebraMap_norm_gen_le {F : Type} [NormedField F] [CharZero F] [I
   rw [h_img, ← h_res]
   exact (log_le_iff_le_exp (norm_pos_iff.2 ((map_ne_zero_iff ι ι.injective).2 hH))).2 (hf ι)
 
+/-- If the real parts of the iterates of `x` under each automorphism of `ℂ` over `K` are bounded
+above, then `x` is algebraic over `K`. A transcendental `x` has an automorphism taking it to
+`x + 1`, whose iterates take it to `x + n`. -/
+private lemma isAlgebraic_of_bounded_real_orbits {K : Type*} [Field K] [Algebra K ℂ] {x : ℂ}
+    (h : ∀ σ : ℂ ≃ₐ[K] ℂ, ∃ b : ℝ, ∀ n : ℕ, ((σ ^ n) x).re ≤ b) : IsAlgebraic K x := by
+  by_contra hx
+  obtain ⟨σ, hσ⟩ := (show Transcendental K x from hx).exists_algEquiv_apply_eq_add_one
+  obtain ⟨b, hb⟩ := h σ
+  have shift (n : ℕ) : (σ ^ n) x = x + n := by
+    induction n with
+    | zero => simp
+    | succ n ih => simp [pow_succ', AlgEquiv.mul_apply, ih, hσ, add_comm, add_left_comm]
+  obtain ⟨n, hn⟩ := exists_nat_gt (b - x.re)
+  have hle : x.re + n ≤ b := by simpa only [shift, Complex.add_re, Complex.natCast_re] using hb n
+  linarith
+
 /-- **Product formula for averaged heights** (H1 Theorem 1.4(a)): if the constant family `1` has
 averaged height at most `c`, then `0 ≤ c`. -/
 lemma nonneg_of_one (h_one : AvgHeightLe c 1) : 0 ≤ c := by
@@ -487,7 +503,8 @@ lemma nonneg_of_one (h_one : AvgHeightLe c 1) : 0 ≤ c := by
     simpa [Complex.norm_real] using log_norm_algebraMap_norm_gen_le rfl hH h_alg hα
   have h_fin (l : Nat.Primes) : log (padicNorm l q) ≤ n * (avgOver k (h l) * log (l : ℕ)) := by
     have h1 := log_norm_algebraMap_norm_gen_le (f := fun j ↦ h l j * log (l : ℕ))
-      mk_complex_eq_mk_padicAlgCl hH h_alg (h_padic l)
+      (Cardinal.mk_complex.trans (TauCeti.Padic.cardinalMk_eq_continuum_of_isAlgebraic l (PadicAlgCl l)).symm)
+      hH h_alg (h_padic l)
     rw [← Padic.eq_padicNorm, ← PadicAlgCl.norm_extends]
     have hmul : avgOver k (fun j ↦ h l j * log (l : ℕ)) = avgOver k (h l) * log (l : ℕ) := by
       simpa [mul_comm] using avgOver_smul k (log (l : ℕ)) (h l)

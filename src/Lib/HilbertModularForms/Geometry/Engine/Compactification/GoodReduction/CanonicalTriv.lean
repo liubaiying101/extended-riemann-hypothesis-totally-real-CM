@@ -313,12 +313,12 @@ theorem sizeAt_mul_val_eq_of_torsion
     (hv_chi : v (χ l) = 1)
     (hv_wx : v (w (p₀, j) (.of ℂ) (atGeneric u.expMap x)) = 1)
     (hv_w0 : v (w (p₀, j₀) (.of ℂ) (atGeneric u.expMap 0)) = 1) :
-    B.sizeAt v (thetaEval h F) ⟨x, m, hm, hx ▸ hl⟩ *
+    B.sizeAt v (thetaEval h F) ⟨x, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hx ▸ hl⟩⟩ *
         v (F.val j₀ (.of ℂ) (atGeneric u.expMap 0)) =
       B.sizeAt v (thetaEval h F) 0 *
         v (F.val j (.of ℂ) (atGeneric u.expMap x)) := by
   let f := thetaEval h F
-  let tx : torsionPoints u.lattice := ⟨x, m, hm, hx ▸ hl⟩
+  let tx : torsionPoints u.lattice := ⟨x, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, hx ▸ hl⟩⟩
   have hid := congrArg v (frame_thetaEval_torsion_eq h h_chi hw F hl hx hp₀ hj hj₀)
   simp only [map_mul, map_pow, hv_wx, hv_chi, hv_w0, one_mul] at hid
   have hexp_cancel :

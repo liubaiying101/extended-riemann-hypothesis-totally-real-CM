@@ -5,7 +5,9 @@ import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 import TauCeti.Topology.Algebra.Valued.ResidueField
+import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Lib.PadicHodge.Crystalline.Basic
 public import Lib.General.Topology
 import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
@@ -37,7 +39,7 @@ determined by the Galois element.
   `p`-adic cyclotomic character on inertia. Inertia permutes the primitive `p ^ (k + 1)`-th roots of
   unity transitively, and `New.Selmer.exists_cyclotomicGp_eq_of_isClosed` passes to the limit by
   compactness.
-* `New.Period.IsWeilPair.eq_pow_of_isFrob`: for a homomorphism `j` from a group `Γ` to the absolute
+* `New.Period.IsWeilPair.eq_pow_of_isFrob`: for a homomorphism `j` from a monoid `Γ` to the absolute
   Galois group of `ℚ_p` and a Weil pair `(j s, m)`, the element `j s` determines `p ^ m`.
 
 Notions from other files:
@@ -55,6 +57,8 @@ Known; see `Lib.ClassField.Places.LocalFields` for sources.
 
 @[expose] public section
 
+open New.Cohomology Finset
+
 /-!
 ## Tame characters of inertia and roots of a uniformiser
 
@@ -65,7 +69,7 @@ multiplicatively: value `1` means a unit of `A`, value below `1` the maximal ide
 
 namespace New
 
-open Polynomial IsSepClosed MulAction Subgroup Cohomology Set QuotientGroup Finset
+open Polynomial IsSepClosed MulAction Subgroup Set QuotientGroup
 
 variable {Γ k Ω : Type*} [Group Γ] [Field k] [Field Ω] [Algebra k Ω] [MulSemiringAction Γ Ω]
   {A : ValuationSubring Ω} {π : kˣ} (hπ : IsUniformizer A π.val) {s : Γ} (hs : s ∈ inertiaGroup Γ A)
@@ -84,7 +88,7 @@ lemma valuation_smul_div_sub_one_lt_one (hs : s ∈ inertiaGroup Γ A) {w : Ω} 
 
 /-- Let `s` lie in the inertia group of `A` and let `n` be a unit of `A`. If `w ^ n = u` is a unit
 of `A` fixed by `s`, then `s` fixes `w`. -/
-lemma inertia_fixes_root_of_unit (hs : s ∈ inertiaGroup Γ A) {n : ℕ} (hn : A.valuation n = 1)
+lemma inertia_fixes_root_of_unit (hs : s ∈ inertiaGroup Γ A) (hn : A.valuation n = 1)
     {w u : Ω} (hw : w ^ n = u) (hu : A.valuation u = 1) (h_fix : s • u = u) :
     s • w = w := by
   subst hw
@@ -94,7 +98,7 @@ lemma inertia_fixes_root_of_unit (hs : s ∈ inertiaGroup Γ A) {n : ℕ} (hn : 
   exact eq_of_pow_eq_of_val_sub_lt h_pow hu (by simpa [hn] using h_cong w w_unit.le)
 
 /-- If `n` is a unit of `A` and `y ^ n = π`, then `y ≠ 0` and `n ≠ 0`. -/
-lemma ne_zero_of_tame_root {n : ℕ} (hn : A.valuation n = 1) {y : Ω}
+lemma ne_zero_of_tame_root (hn : A.valuation n = 1)
     (hy : y ^ n = algebraMap k Ω π) : y ≠ 0 ∧ NeZero n := by
   have n_ne : n ≠ 0 := by aesop
   exact ⟨by rintro rfl; simpa [n_ne] using hy.symm, ⟨n_ne⟩⟩
@@ -123,11 +127,13 @@ lemma inertia_pow_smul_div [SMulCommClass Γ k Ω] (i : ℕ) : s ^ i • y / y =
 
 end Cohomology
 
-include hπ
-
 variable [TopologicalSpace Γ] [G : IsLocalGalois Γ k A]
 
 /-! ### Transitivity of inertia on roots of a uniformiser -/
+
+section
+
+include hπ
 
 /-- For `y ≠ 0` whose orbit under inertia has `m` elements (the index of its stabiliser), the
 valuation of `y ^ m` is an integral power of that of the uniformiser `π` (the section hypothesis
@@ -143,15 +149,14 @@ lemma IsLocalGalois.exists_valuation_pow_inertia_index (hy_ne : y ≠ 0) :
   have hc_ne : c ≠ 0 := by rintro rfl; simpa [hy_ne] using hc.ge
   obtain ⟨d, hd⟩ : ∃ d : ℤ, ordRat k A (.ofMul (.mk0 c hc_ne)) = d :=
     G.exists_ordRat_eq_intCast fun g hg ↦ DiscreteUnits.ext (hc_fix ⟨g, hg⟩)
-  have h_val : A c ^ 1 = valuationVia k A π ^ d :=
-    (hπ.valuation_pow_eq_zpow_iff_mul_ordRat_eq G (x := .ofMul (.mk0 c hc_ne)) 1 d).mpr
-      (by simpa using hd)
-  exact ⟨d, by simpa [hc] using h_val⟩
+  have h_val : A c = valuationVia k A π ^ d :=
+    (hπ.valuation_eq_zpow_iff_ordRat_eq G (x := .ofMul (.mk0 c hc_ne)) d).mpr hd
+  exact ⟨d, hc.symm.trans h_val⟩
 
 /-- Eisenstein's criterion over the fixed field of inertia: if `x ^ n` has the valuation of the
 uniformiser `π` (the section hypothesis `hπ`) and the inertia orbit of `x` lies in a set `T` of at
 most `n` elements, then every `y` in `T` is `g • x` for some `g` in inertia. -/
-lemma Cohomology.exists_inertia_smul_eq_of_orbit_subset {x y : Ω} {T : Finset Ω} {n : ℕ}
+lemma Cohomology.exists_inertia_smul_eq_of_orbit_subset {x y : Ω} {T : Finset Ω}
     (hT_card : #T ≤ n) (hx : valuationVia k A π = A x ^ n)
     (h_orbit : ∀ g : inertiaGroup Γ A, g.val • x ∈ T) (hy : y ∈ T) :
     ∃ g ∈ inertiaGroup Γ A, g • x = y := by
@@ -188,7 +193,7 @@ residue field (`IsLocalGalois`), and let `π` be a uniformiser of `k` for `A`. F
 
 This is the surjectivity in the structure theorem for tame inertia, at each finite level `n > 0`, in
 characteristic 0. -/
-lemma IsLocalGalois.exists_inertia_smul_eq_of_pow_eq {x y : Ω} {n : ℕ} (hn_pos : 0 < n)
+lemma IsLocalGalois.exists_inertia_smul_eq_of_pow_eq {x y : Ω} (hn_pos : 0 < n)
     (hx : x ^ n = algebraMap k Ω π) (hy : y ^ n = x ^ n) :
     ∃ g ∈ inertiaGroup Γ A, g • x = y := by
   classical
@@ -203,13 +208,13 @@ lemma IsLocalGalois.exists_inertia_smul_eq_of_pow_eq {x y : Ω} {n : ℕ} (hn_po
 `f g ^ n = 1` for all `g`; let `n` be a unit of `A` and `y₁ ^ (n ^ M * n) = π` for the
 uniformiser `π` (the section hypothesis `hπ`). Then every element of inertia that fixes `y₁` lies
 in the kernel of `f`. -/
-private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {n : ℕ}
+private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P]
     (hn : A.valuation n = 1) (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen)
     (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1) {M : ℕ} (card_dvd : f.ker.index ∣ n ^ M) {y₁ : Ω}
     (hy : y₁ ^ (n ^ M * n) = algebraMap k Ω π) :
     stabilizer (inertiaGroup Γ A) y₁ ≤ f.ker := by
   have h_fact : Fact f.ker.IsOpen := ⟨hf⟩
-  obtain ⟨y₁_ne, ⟨N_ne⟩⟩ :=
+  obtain ⟨_, ⟨N_ne⟩⟩ :=
     ne_zero_of_tame_root (A := A) (n := n ^ M * n) (by aesop) hy
   -- By Galois theory it is enough that an `r` fixing `y₁` fixes the fixed field of `f.ker`.
   intro r hr
@@ -220,9 +225,9 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
   -- `y₁ ^ (n ^ M * n) = π`, it has the valuation of a power of `y₁`.
   have ker_le : f.ker ≤ stabilizer (inertiaGroup Γ A) (r • x - x) :=
     fun g hg ↦ mem_stabilizer_iff.2 (sub_mem (smul_mem_fixedPoints_of_normal r hx) hx ⟨g, hg⟩)
-  obtain ⟨m, hm⟩ : (stabilizer (inertiaGroup Γ A) (r • x - x)).index ∣ n ^ M * n :=
+  obtain ⟨m, _⟩ : (stabilizer (inertiaGroup Γ A) (r • x - x)).index ∣ n ^ M * n :=
     (index_dvd_of_le ker_le).trans (card_dvd.mul_right n)
-  obtain ⟨d, hd⟩ := G.exists_valuation_pow_inertia_index hπ h_ne
+  obtain ⟨d, _⟩ := G.exists_valuation_pow_inertia_index hπ h_ne
   let w : Ω := (r • x - x) / y₁ ^ (m * d)
   have w_unit : A.valuation w = 1 := by
     simp_all [w, valuationVia, ← hy, zpow_mul, ← zpow_natCast, zpow_comm, zpow_left_inj₀,
@@ -247,20 +252,20 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
     A.valuation.map_sum_lt' one_pos fun i _ ↦ valuation_smul_div_sub_one_lt_one (r ^ i).2 w_unit
   simp only [sum_eq, Valuation.map_neg, hn, lt_self_iff_false] at h_sum_lt
 
+end
+
 /-! ### The tame theorem -/
 
-omit hπ in
 /-- If `f` is trivial on the stabiliser of `y` in inertia (where `y ^ n = π`), then `f g = f s ^ i`
 whenever `g` moves `y` by the `i`-th power of the ratio by which `s` moves it. -/
 private lemma map_eq_pow_of_smul_div_eq (hn : A.valuation n = 1) (hy : y ^ n = algebraMap k Ω π)
     {P : Type*} [Monoid P] {f : inertiaGroup Γ A →* P}
     (h_stab : stabilizer (inertiaGroup Γ A) y ≤ f.ker) (s g : inertiaGroup Γ A) (i : ℕ)
     (h_eq : (g : Γ) • y / y = ((s : Γ) • y / y) ^ i) : f g = f s ^ i := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   refine (f.eq_iff.mpr (h_stab ?_)).trans (map_pow f s i)
   simp_all [mul_smul, ← inertia_pow_smul_div s.property hn hy, Subgroup.smul_def]
 
-omit hπ in
 /-- First part of the tame theorem. Let `k` be a local field (`New.IsLocalGalois Γ k A`), `π` a
 uniformiser of `k`, `n` a unit of `A` and `y ^ n = π`. A homomorphism `f` on inertia with open
 kernel and `f g ^ n = 1` for all `g` is trivial on the stabiliser of `y` in inertia, so `f g`
@@ -269,7 +274,7 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.va
     (hn : A.valuation n = 1) (hy : y ^ n = algebraMap k Ω π) {P : Type*} [Monoid P]
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1) :
     stabilizer (inertiaGroup Γ A) y ≤ f.ker := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   -- The image of `f` has order dividing some `n ^ M`; pass to a root `y₁` with `y₁ ^ n ^ M = y`.
   obtain ⟨M, card_dvd⟩ : ∃ M : ℕ, f.ker.index ∣ n ^ M := by
     have h_finite := quotient_finite_of_isOpen _ hf
@@ -284,7 +289,7 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.va
   have deep : stabilizer (inertiaGroup Γ A) y₁ ≤ f.ker :=
     IsLocalGalois.stabilizer_le_ker_of_pow_eq hπ hn f hf hP card_dvd hy
   -- Now let `r` fix `y`; write `r y₁ / y₁ = ξ ^ n` and take `t` in inertia with `t y₁ = ξ y₁`.
-  intro r hr
+  intro r _
   obtain ⟨ξ, hξ⟩ : ∃ ξ : Ω, ξ ^ n = r • y₁ / y₁ := exists_pow_nat_eq _ n
   have h_pow_eq : (ξ * y₁) ^ (n ^ M * n) = y₁ ^ (n ^ M * n) := by
     simp_all [mul_pow, pow_mul' ξ, div_pow]
@@ -298,7 +303,6 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.va
     simpa [mul_smul, inv_smul_eq_iff] using ((div_left_inj₀ y₁_ne).mp h_ratio).symm
   rw [MonoidHom.mem_ker, same, map_pow, hP]
 
-omit hπ in
 /-- Second part of the tame theorem. Assume `IsLocalGalois Γ k A`: `Γ` is the Galois group of an
 algebraically closed field `Ω` of characteristic 0 over `k`, it stabilises the valuation subring
 `A`, and `A ∩ k` is a discrete valuation ring with finite residue field. Let `π` be a uniformiser of
@@ -310,14 +314,13 @@ lemma IsLocalGalois.exists_map_eq_pow_of_isPrimitiveRoot (hπ : IsUniformizer A 
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1)
     (s : inertiaGroup Γ A) (hs_prim : IsPrimitiveRoot (s • y / y) n) (g : inertiaGroup Γ A) :
     ∃ i : ℕ, f g = f s ^ i := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   -- `g y / y` is an `n`-th root of unity, hence a power of the primitive one `s y / y`.
   have h_root : ((g : Γ) • y / y) ^ n = 1 := by simp [div_pow, ← smul_pow', hy]
   obtain ⟨i, -, h_pow⟩ := hs_prim.eq_pow_of_pow_eq_one h_root
   exact ⟨i, map_eq_pow_of_smul_div_eq hn hy (stabilizer_le_ker_of_pow_eq_one hπ hn hy f hf hP) s g i
     h_pow.symm⟩
 
-omit hπ in
 /-- Third part of the tame theorem. Assume `IsLocalGalois Γ k A`: `Γ` is the Galois group of an
 algebraically closed field `Ω` of characteristic 0 over `k`, it stabilises the valuation subring
 `A`, and `A ∩ k` is a discrete valuation ring with finite residue field. Let `π` be a uniformiser of
@@ -330,14 +333,14 @@ lemma IsLocalGalois.map_conj_eq_pow_of_isFrob (hπ : IsUniformizer A π.val)
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1)
     (s : inertiaGroup Γ A) {q : ℕ} {φ : Γ} (hφ : IsFrob A q φ) :
     f ⟨φ * s * φ⁻¹, conj_mem_inertiaGroup_of_mem_decompGroup hφ.1 s.property⟩ = f s ^ q := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   refine map_eq_pow_of_smul_div_eq hn hy (stabilizer_le_ker_of_pow_eq_one hπ hn hy f hf hP) s _ q ?_
   have h_root : ((s : Γ) • y / y) ^ n = 1 := by simp [div_pow, ← smul_pow', hy]
   -- `φ s φ⁻¹ y / y = φ (s y / y)`, and `φ` raises `n`-th roots of unity to the power `q`.
   simp [smul_root_eq_ratio_mul (b := _ • y) s.property hn hy, ← smul_pow', *, mul_smul,
     ← cyclotomicCharMod_eq_iff.mp (hφ.cyclotomicCharMod_eq hn)]
 
-include hn hy in
+include hπ hn hy in
 /-- The tame theorem. Let `k` be a local field (the section instance `IsLocalGalois Γ k A`), `n` be
 a unit of `A`, `y ^ n = π` a uniformiser of `k`, and `f` a homomorphism on inertia with open kernel
 and `f g ^ n = 1` for all `g`. Then (a) `f` is trivial on the stabiliser of `y`, so `f g` depends
@@ -409,16 +412,9 @@ lemma apply_eq_pow_of_isFrob (hφ : IsFrob (intQpBar ℓ) q φ) (hM : ¬ℓ ∣ 
 /-- Every element `g` of `G_ℓ` raises an `M`-th root of unity `z`, with `M` prime to `ℓ`, to some
 power `ℓ ^ n`. -/
 lemma exists_apply_eq_pow (hM : ¬ℓ ∣ M) (hz : z ^ M = 1) (g : Gp ℓ) :
-    ∃ n : ℕ, g z = z ^ ℓ ^ n := by
-  -- The condition on `g` is closed, so it is enough to check it on the products `φ ^ n * i` with
-  -- `φ` a Frobenius and `i` in inertia, which are dense; these are Frobenii for `ℓ ^ n`.
-  obtain ⟨⟨φ, hφ⟩, h_dense, -⟩ := (isLocalGalois_padic (p := ℓ)).frobenius_spec
-  refine (h_dense hφ).induction_on g
-    (isClosed_setOf_smul z fun w : PadicAlgCl ℓ ↦ ∃ n : ℕ, w = z ^ ℓ ^ n) ?_
-  rintro ⟨n, i, hi⟩
-  have h_frob : IsFrob (intQpBar ℓ) (ℓ ^ n) (φ ^ n * i) := by
-    simpa [residueCard_padic] using (hφ.pow n).mul_iff.mpr hi
-  exact ⟨n, apply_eq_pow_of_isFrob h_frob hM hz⟩
+    ∃ n : ℕ, g z = z ^ ℓ ^ n :=
+  (TauCeti.PadicAlgCl.exists_forall_apply_eq_pow_prime_pow_of_pow_eq_one hM g).imp
+    fun _ h ↦ h z hz
 
 end FrobeniusOnRoots
 
@@ -431,7 +427,7 @@ end FrobeniusOnRoots
 
 section CyclotomicRamification
 
-open Finset PadicInt Cohomology Units Period HasEnoughRootsOfUnity
+open PadicInt Units Period HasEnoughRootsOfUnity
 
 variable {p : ℕ} [ThePrime p]
 
@@ -472,7 +468,8 @@ lemma exists_inertia_cyclotomicGp_eq (a : ℕ) (h_cop : p.Coprime a) :
     simpa [T, NeZero.pos] using hξ.pow_of_coprime a (h_cop.symm.pow_right _)
   suffices ∃ g ∈ inertiaGroup (Gp p) (intQpBar p), g • (ξ - 1) = ξ ^ a - 1 by simpa
   refine exists_inertia_smul_eq_of_orbit_subset isUniformizer_ell card_T ?_ (fun g ↦ ?_) mem_T
-  · simp [← map_pow, le_antisymm_iff, valuation_intQpBar_le_iff, norm_zeta_sub_one_pow hξ]
+  · simp [← map_pow, le_antisymm_iff, valuation_intQpBar_le_iff,
+      hξ.norm'_sub_one_pow_totient_prime_pow]
   · simp [T, hξ.map_of_injective, AlgEquiv.injective, NeZero.pos]
 
 end CyclotomicRamification
@@ -484,12 +481,12 @@ end New.Selmer
 
 `New.Period.IsWeilPair s m` says that `s` in the absolute Galois group of `ℚ_p` acts on the residue
 field of `ℚ̄_p` as `x ↦ x ^ (1 / p ^ m)`. The lemmas concern elements `j s`, where `j` is a
-homomorphism from a group `Γ` to this Galois group.
+homomorphism from a monoid `Γ` to this Galois group.
 -/
 
 namespace New.Period.IsWeilPair
 
-variable {p : ℕ} [ι : ThePrime p] {m m' : ℕ} {Γ : Type*} {s t : Γ} [Group Γ] {j : Γ →* Gp p}
+variable {p : ℕ} [ι : ThePrime p] {m m' : ℕ} {Γ : Type*} {s t : Γ} [Monoid Γ] {j : Γ →* Gp p}
 
 /-- Weil pairs multiply: the degrees add. -/
 lemma mul (h : IsWeilPair (j s) m) (h' : IsWeilPair (j t) m') :
@@ -523,15 +520,16 @@ namespace New.Selmer
 
 open NeZero ZMod
 
-variable {p : ℕ} [ThePrime p] {f : ℕ} [NeZero f] {g : Gp p}
+variable {p : ℕ} [ThePrime p] {f : ℕ} {g : Gp p}
 
-omit [NeZero f] in
 /-- Every element of the inertia group of `ℚ̄_p` over `ℚ_p` fixes the `f`-th roots of unity in
 `ℚ̄_p`, for `f` prime to `p`. -/
 lemma apply_eq_self_of_mem_inertiaGroup (hf_coprime : ¬p ∣ f)
     (hg : g ∈ inertiaGroup (Gp p) (intQpBar p)) (ζ : PadicAlgCl p) (hζ : ζ ^ f = 1) : g ζ = ζ := by
   -- An element of inertia is a Frobenius for `1`.
   simpa using apply_eq_pow_of_isFrob (q := 1) hg hf_coprime hζ
+
+variable [NeZero f]
 
 instance : NeZero (p ^ f - 1) := by simp [of_pos, Fact.out, ne]
 

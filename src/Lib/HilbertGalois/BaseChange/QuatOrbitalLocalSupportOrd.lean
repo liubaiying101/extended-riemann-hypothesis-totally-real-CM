@@ -183,7 +183,22 @@ private lemma finite_doubleCoset_of_compact_cover {u : New.FinPlace F}
       x.out⁻¹ * γ * x.out ∈ C}.Finite := by
   let G := GL (Fin 2) (New.LocField u)
   let Y : Set G := Quotient.out '' ((QuotientGroup.mk : G → G ⧸ K) '' D)
-  have hY_fin : Y.Finite := (New.finite_quotient_image_of_isCompact hK_open hD_comp).image Quotient.out
+  have hY_fin : Y.Finite := by
+    have : DiscreteTopology (G ⧸ K) := by
+      rw [discreteTopology_iff_isOpen_singleton]
+      intro q
+      refine QuotientGroup.induction_on q fun g ↦ ?_
+      have hpre : (QuotientGroup.mk : G → G ⧸ K) ⁻¹' {(g : G ⧸ K)} =
+          (fun x : G ↦ g⁻¹ * x) ⁻¹' (K : Set G) := by
+        ext x
+        simp only [Set.mem_preimage, Set.mem_singleton_iff, QuotientGroup.eq, SetLike.mem_coe]
+        exact ⟨fun h ↦ by simpa [mul_inv_rev] using K.inv_mem h,
+          fun h ↦ by simpa [mul_inv_rev] using K.inv_mem h⟩
+      have hopen : IsOpen ((QuotientGroup.mk : G → G ⧸ K) ⁻¹' {(g : G ⧸ K)}) := by
+        rw [hpre]
+        exact hK_open.preimage (continuous_const.mul continuous_id)
+      exact isOpen_coinduced.mpr hopen
+    exact (hD_comp.image (QuotientGroup.continuous_mk (N := K))).finite_of_discrete.image Quotient.out
   refine (hY_fin.image (DoubleCoset.mk (locCentralizer γ) (locCenter u ⊔ K))).subset fun q hq ↦ ?_
   obtain ⟨t, ht, hd⟩ := hcover q.out hq
   let d := t⁻¹ * q.out

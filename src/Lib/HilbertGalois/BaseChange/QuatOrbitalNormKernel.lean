@@ -2,6 +2,7 @@ module
 
 public import Lib.HilbertGalois.BaseChange.QuatOrbitalCompositeOp
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
+import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.NormTheorems
 import Lib.HilbertGalois.BaseChange.QuatOrbitalLocalEtaFactor
 import Mathlib.Algebra.Order.Star.Real
@@ -143,8 +144,18 @@ theorem eta_ker_eq_principal_sup_adeleNorm (hp : p.Prime) [IsGalois F L]
     let _ : Algebra L New.Ω := eL.toRingHom.toAlgebra
     let _ : Algebra F New.Ω := (eL.toRingHom.comp (algebraMap F L)).toAlgebra
     have _ : IsScalarTower F L New.Ω := IsScalarTower.of_algebraMap_eq' rfl
-    obtain ⟨χ, _⟩ := New.exists_isProGalois_ker_of_isCyclic (K := F) (L := L) hcyc
-    have hcard := New.card_range_abelianLift_comp_artinAt (Γ := Gal(New.Ω/F)) (χ := χ) hp hdeg v
+    obtain ⟨χ, hχ⟩ := New.exists_isProGalois_ker_of_isCyclic (K := F) (L := L) hcyc
+    have hcard : Nat.card ((New.QZChar.abelianLift χ).comp (New.artinAt Gal(New.Ω/F) v)).range ^ (p - 1) *
+        p ^ {w : New.FinPlace L | w.below F = v}.ncard = p ^ p := by
+      have h_mul : {w : New.FinPlace L | w.below F = v}.ncard *
+          (New.QZChar.ker χ).relIndex (New.decompGroup Gal(New.Ω/F) (New.placeOver v)) = p :=
+        (v.isPlaceOver_placeOver.ncard_above_mul_relIndex_eq_finrank (New.QZChar.ker χ)).trans hdeg
+      rw [v.isPlaceOver_placeOver.range_abelianLift_comp_artinAt, ← Subgroup.relIndex_ker]
+      rw [← h_mul] at hp
+      rcases Nat.prime_mul_iff.mp hp with ⟨-, h_range_one⟩ | ⟨h_range_prime, h_one_place⟩
+      · simp [← h_mul, h_range_one]
+      · rw [← h_mul, h_one_place, one_mul, pow_one, ← pow_succ,
+          Nat.sub_add_cancel h_range_prime.pos]
     have hset : {w : New.FinPlace L | w.below F = v} = {w_v} :=
       Set.ext fun w => ⟨fun hw => hw_v_uniq w hw, fun hw => hw ▸ hw_v⟩
     rw [hset, Set.ncard_singleton, pow_one] at hcard

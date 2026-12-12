@@ -155,8 +155,14 @@ lemma surjective_z0PiTens {U : S7CommonUnramifiedSetup P p m_aux hpm} {𝔫 : (I
   have hs_le : ((joinToBool M 𝔫 c₀ c_q g_q).left.appLE V_pb stp.W₀ hW₀_eq.ge) s₀ = s := by
     change ((joinToBool M 𝔫 c₀ c_q g_q).left.app V_pb ≫
       (Z0JoinGlob M 𝔫 c₀ c_q g_q).scheme.left.presheaf.map (homOfLE hW₀_eq.ge).op) s₀ = s
-    rw [ConcreteCategory.comp_apply, hs₀, ← ConcreteCategory.comp_apply, ← Functor.map_comp]
-    simp
+    let X := (Z0JoinGlob M 𝔫 c₀ c_q g_q).scheme.left
+    let W₀ : X.Opens := stp.W₀
+    have hmap : ∀ (f : W₀ ⟶ W₀) (x : Γ(X, W₀)), X.presheaf.map f.op x = x := fun f x ↦ by
+      rw [Subsingleton.elim f (𝟙 W₀), CategoryTheory.op_id, CategoryTheory.Functor.map_id,
+        ConcreteCategory.id_apply]
+    rw [ConcreteCategory.comp_apply, hs₀, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
+      ← op_comp, homOfLE_comp]
+    exact hmap _ s
   have hadj : ∀ t : Γ((∏ᶜ (z0BoolTarget M 𝔫 c₀ c_q)).left, V_pb),
       ∃ u, z0PiTens stp u = (joinToBool M 𝔫 c₀ c_q g_q).left.appLE V_pb stp.W₀ hW₀_eq.ge t := by
     intro t

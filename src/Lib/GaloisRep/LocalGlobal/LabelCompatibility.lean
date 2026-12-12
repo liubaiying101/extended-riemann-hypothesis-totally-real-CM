@@ -77,8 +77,8 @@ open NumberField Polynomial Cohomology Ideal Quotient IsAlgClosed IsLocalRing Ri
 variable {E : Type} [Field E] [EmbeddedNumberField E] (w : FinPlace E) (A : ClosurePlace)
   {K : Type} [Field K] [Algebra (ResField w) K] (T : MulChar K ℂ) (f : ℕ) (s : Gal(Ω/E)) (a : ℕ)
 
-/-- A ring homomorphism `g : 𝓞 E →+* R` to a field killing `w` factors through `ResField w`. -/
-lemma exists_resField_hom {R : Type*} [Field R] (g : 𝓞 E →+* R) (h_le_ker : w.asIdeal ≤ ker g) :
+/-- A ring map `g : 𝓞 E →+* R` to a commutative ring killing `w` factors through `ResField w`. -/
+lemma exists_resField_hom {R : Type*} [CommRing R] (g : 𝓞 E →+* R) (h_le_ker : w.asIdeal ≤ ker g) :
     ∃ j : ResField w →+* R, ∀ x : 𝓞 E, j (algebraMap (𝓞 E) (ResField w) x) = g x :=
   ⟨liftOfSurjective _ (algebraMap_ResField_surjective w)
     ⟨g, fun _ hx ↦ h_le_ker (algebraMap_ResField_eq_zero.1 hx)⟩, liftOfSurjective_comp_apply _ _ _⟩
@@ -133,7 +133,7 @@ lemma IsTameExponent.pow_apply_charName [IsFaithfulMulChar K T]
     have h_cong : t ^ k - algebraMap (𝓞 E) (𝓞 Ω) x ∈ centerPrime Ω A := mem_centerPrime.2 h_sym
     simpa [← hx, hw.commutes, sub_eq_zero] using hw.centrePrime_le_ker h_cong
   rw [← thetaChar_charName T χ, ← h_res]
-  exact (thetaChar_apply_pow T Finite.one_lt_card (algebraMap_pow_card_pred_eq_one _)
+  exact (thetaChar_apply_pow T (algebraMap_pow_card_pred_eq_one _)
     (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow h_exp.level_ne_zero w.one_lt_q))
     (by rwa [card_ResField]) hw.map_eq).symm
 
@@ -238,7 +238,7 @@ section LabelCompatibility
 open NumberField Polynomial Ideal Finset Function Module Fin New QZChar
 
 /-- Mapping `y ↦ X - C (g y)` over the roots in `K` of `∏ i, (X - C (α i)) ^ e i`. -/
-private lemma prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
+lemma Polynomial.prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
     [Algebra k K] [CommRing L] (α : ι → k) (e : ι → ℕ) (g : K → L) :
     (((∏ i : ι, (X - C (α i)) ^ e i).aroots K).map fun y ↦ X - C (g y)).prod =
       ∏ i : ι, (X - C (g (algebraMap k K (α i)))) ^ e i := by
@@ -321,7 +321,7 @@ private lemma New.GaloisRep.Attached.isLabelledAt_one (hf : f ∈ (stdSpace E n)
   refine ⟨h_fin, h_jump, fun σ a h_tame ↦ ?_⟩
   have hσ := h_tame.mem_inertiaGroup
   obtain ⟨x, hx, hxσ⟩ := hA.exists_localArtin_eq (inv_mem hσ) 0
-  have hx_unit : Valued.v x.val = 1 := by simpa using hx
+  have hx_unit : Valued.v x.val = 1 := hx
   rw [show (∏ i : Fin d, (X - C (charName T (ψ i)).val)) *
         ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l =
       ∏ b : Fin (d + s), (X - C (charName T (append ψ χ b)).val) ^ append 1 t b by
@@ -390,6 +390,37 @@ private lemma New.GaloisRep.exists_baseChange_productLabel_of_inertStep {p : ℕ
   exact ⟨f', P', r', hf', he', hr', h_bc.descendsAt hr' he' he hr A,
     ⟨h_label.map _, h_sep', h_deg, h_has'⟩⟩
 
+omit [ThePrime ℓ] [PadicIso ℓ] [Nonempty n] [Fintype n] [DecidableEq n] [WeilData E] in
+/-- An inert prime-degree step at `w` with `w.q ^ p = u.q` induces a residue-field homomorphism
+`ResField w →+* ResField u` compatible with `𝓞 E` whose extension degree is `p`. -/
+private lemma New.GaloisRep.exists_resField_hom_of_inertStep {p : ℕ} {μ : QZChar Gal(Ω/E)}
+    {u : FinPlace (stepField μ)} {η : (LocField w)ˣ →* Multiplicative QZ}
+    (h_step : GaloisRep.IsStepOfLocalChar A η p μ u) (hq : w.q ^ p = u.q) :
+    ∃ j₀ : ResField w →+* ResField u,
+      (∀ x : 𝓞 E, j₀ (algebraMap (𝓞 E) (ResField w) x) =
+        algebraMap (𝓞 (stepField μ)) (ResField u) (algebraMap (𝓞 E) _ x)) ∧
+      letI : Algebra (ResField w) (ResField u) := j₀.toAlgebra
+      finrank (ResField w) (ResField u) = p := by
+  have h_below : u.below E = w := (h_step.below_eq_iff u).2 rfl
+  obtain ⟨j₀, h_res⟩ := GaloisRep.exists_resField_hom w
+    ((algebraMap (𝓞 (stepField μ)) (ResField u)).comp (algebraMap (𝓞 E) _))
+    fun _ hx ↦ algebraMap_ResField_eq_zero.2 (by rwa [← h_below] at hx)
+  algebraize [j₀]
+  refine ⟨j₀, h_res, Nat.pow_right_injective w.one_lt_q ?_⟩
+  change w.q ^ _ = w.q ^ p
+  rw [hq, ← card_ResField, ← card_ResField, ← natCard_eq_pow_finrank]
+
+omit [ThePrime ℓ] [PadicIso ℓ] [Nonempty n] [CMType E] [Fintype n] [DecidableEq n] [WeilData E] in
+/-- Mapping the product label polynomial `c * ∏ l, (X - C (charName T (χ l)).val) ^ t l` along
+`j : ResField w →+* k'` transports each character `χ l` along `j`. -/
+private lemma map_mul_prod_X_sub_C_charName {k' : Type} [Field k'] [Finite k']
+    [Algebra (ResField w) k'] [Algebra k' K] :
+    let j : ResField w →+* k' := algebraMap (ResField w) k'
+    c.map j * ∏ l : Fin s, (X - C (charName T ((charName T).symm
+        (Units.map j.toMonoidHom (charName T (χ l))))).val) ^ t l =
+      (c * ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l).map j := by
+  simp [Polynomial.map_prod]
+
 /-- Level-`g` case (`g ≠ 0`) of `New.GaloisRep.Attached.isLabelledAt`. -/
 private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     (hf : f ∈ (stdSpace E n).forms κ) (he : IsEigenform f P) (hr : Attached P r)
@@ -406,17 +437,11 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     obtain ⟨μ, u, ⟨_, h_step⟩, h_inert⟩ := exists_inertStep hw hA hp
     obtain ⟨h_unram, h_ram, hq⟩ := h_inert
     obtain ⟨_⟩ := h_step.nonempty_weilData
-    have : IsStep (stepField μ) (ideleChar μ) := h_step.isStep
     have hAu : IsPlaceOver A u := h_step.isPlaceOver
     have h_below : u.below E = w := (h_step.below_eq_iff u).2 rfl
-    obtain ⟨j₀, h_res⟩ := GaloisRep.exists_resField_hom w
-      ((algebraMap (𝓞 (stepField μ)) (ResField u)).comp (algebraMap (𝓞 E) _))
-      fun _ hx ↦ algebraMap_ResField_eq_zero.2 (by rwa [← h_below] at hx)
+    obtain ⟨j₀, h_res, h_res_rank⟩ := New.GaloisRep.exists_resField_hom_of_inertStep h_step hq
     algebraize [j₀]
     let j : ResField w →+* ResField u := algebraMap (ResField w) (ResField u)
-    have h_res_rank : finrank (ResField w) (ResField u) = p := Nat.pow_right_injective w.one_lt_q <|
-      by change w.q ^ _ = w.q ^ p; rw [hq, ← card_ResField, ← card_ResField,
-        ← natCard_eq_pow_finrank]
     -- Given any `ResField w`-embedding `ResField u → K`, Shintani base change descends to `E`.
     have descend [Algebra (ResField u) K] [IsScalarTower (ResField w) (ResField u) K] :
         (IsFiniteTypeAt r A ∧ HasJumpsAt r A (jumps κ (Fintype.card n))) ∧
@@ -431,10 +456,7 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
           rw [← hq, ← pow_mul]
           exact h_roots x ((c.aeval_map_algebraMap (ResField u) x).symm.trans hx)
       refine ⟨⟨h_down.isFiniteTypeAt h_fin, h_down.hasJumpsAt _ h_jump⟩, r', h_down, ?_⟩
-      rwa [show c.map j * ∏ l, (X - C (charName T ((charName T).symm
-          (Units.map j.toMonoidHom (charName T (χ l))))).val) ^ t l =
-          (c * ∏ l, (X - C (charName T (χ l)).val) ^ t l).map j by
-            simp [Polynomial.map_prod]] at h_lab
+      rwa [map_mul_prod_X_sub_C_charName (T := T)] at h_lab
     obtain ⟨h_fin, h_jump⟩ : IsFiniteTypeAt r A ∧ HasJumpsAt r A (jumps κ (Fintype.card n)) := by
       let φ : ResField u →ₐ[ResField w] K := IsAlgClosed.lift
       algebraize [φ.toRingHom]

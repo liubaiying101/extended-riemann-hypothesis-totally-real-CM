@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Right invariance of pushforward measures
@@ -17,17 +18,11 @@ namespace New
 
 /-- The pushforward of a right-invariant measure by a measurable surjective multiplicative
 homomorphism is right-invariant. -/
-lemma isMulRightInvariant_map {G H : Type*} [Mul G] [Mul H]
+lemma isMulRightInvariant_map {G H F : Type*} [Mul G] [Mul H]
     [MeasurableSpace G] [MeasurableSpace H] [MeasurableMul G] [MeasurableMul H]
-    {μ : Measure G} [IsMulRightInvariant μ] (f : G →ₙ* H) (hf : Measurable f)
-    (h_surj : Surjective f) : IsMulRightInvariant (Measure.map f μ) := by
-  refine ⟨fun h ↦ ?_⟩
-  rw [Measure.map_map (measurable_mul_const _) hf]
-  obtain ⟨g, rfl⟩ := h_surj h
-  conv_rhs => rw [← map_mul_right_eq_self μ g]
-  rw [Measure.map_map hf (measurable_mul_const _)]
-  congr 2
-  ext y
-  simp only [comp_apply, map_mul]
+    [FunLike F G H] [MulHomClass F G H] {μ : Measure G} [IsMulRightInvariant μ]
+    (f : F) (hf : Measurable f) (h_surj : Surjective f) :
+    IsMulRightInvariant (Measure.map f μ) :=
+  Measure.isMulRightInvariant_map (MulHomClass.toMulHom f) hf h_surj
 
 end New

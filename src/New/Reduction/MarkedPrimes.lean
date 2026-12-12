@@ -57,6 +57,30 @@ namespace New.Tower
 
 open Finset
 
+/-- If `q ^ o ≡ 1 mod 2 ^ (s + 1)` and `o ≠ 0`, then `2 ^ s` divides `(q - 1) o` or `(q + 1) o`.
+This follows from lifting the exponent at `2`. -/
+private lemma two_pow_dvd_or_of_pow_eq_one {q : ℤ} {o s : ℕ} (ho : 0 < o)
+    (h_pow : (q : ZMod (2 ^ (s + 1))) ^ o = 1) : 2 ^ s ∣ (q - 1) * o ∨ 2 ^ s ∣ (q + 1) * o := by
+  have h_dvd : (2 : ℤ) ^ (s + 1) ∣ q ^ (o * 2) - 1 :=
+    (ZMod.intCast_eq_intCast_iff_dvd_sub 1 (q ^ (o * 2)) (2 ^ (s + 1))).1 (by simp [h_pow, pow_mul])
+  have h_odd : Odd q := by
+    simpa [ZMod.isUnit_intCast_iff_isCoprime, IsCoprime.pow_left_iff] using
+      IsUnit.of_pow_eq_one h_pow ho.ne'
+  have lte {e : ℤ} (he : e ^ (o * 2) = 1) (h_four : 4 ∣ q - e) : 2 ^ s ∣ (q - e) * o := by
+    have h_lte : emultiplicity 2 (q ^ (o * 2) - e ^ (o * 2)) =
+        emultiplicity 2 (q - e) + emultiplicity (2 : ℤ) ((o * 2 : ℕ) : ℤ) :=
+      Int.two_pow_sub_pow' (o * 2) h_four (by grind)
+    have h_two : emultiplicity (2 : ℤ) ((o * 2 : ℕ) : ℤ) = emultiplicity 2 (o : ℤ) + 1 := by
+      simp [emultiplicity_mul Int.prime_two, Int.finiteMultiplicity_iff]
+    have h_le : ((s + 1 : ℕ) : ℕ∞) ≤ emultiplicity 2 ((q - e) * o) + 1 := by
+      rw [emultiplicity_mul Int.prime_two, add_assoc, ← h_two, ← h_lte, he]
+      exact pow_dvd_iff_le_emultiplicity.1 h_dvd
+    rw [pow_dvd_iff_le_emultiplicity]
+    exact (ENat.add_le_add_iff_right ENat.one_ne_top).1 (by simpa using h_le)
+  obtain h_four | h_four : 4 ∣ q - 1 ∨ 4 ∣ q - -1 := by grind
+  · exact .inl (lte (one_pow _) h_four)
+  · exact .inr (by simpa using lte (by simp) h_four)
+
 /-- If `2 ^ s` divides `q * o` with `2 * e < s` and `2 ^ (e + 1) ∤ q`, then `2 ^ (e + 1) ∣ o`. -/
 lemma two_pow_dvd_right_of_dvd_mul {e s q o : ℕ} (hs : 2 * e < s) (h_dvd : 2 ^ s ∣ q * o)
     (hq : ¬ 2 ^ (e + 1) ∣ q) : 2 ^ (e + 1) ∣ o := by
@@ -247,7 +271,7 @@ lemma m_dvd_minimalPeriod (h_not_pm_one : ¬ C.IsPlusMinusOneModLifts) (σ : Φ)
     simpa [IsPlusMinusOneModLifts, m, not_or] using h_not_pm_one
   have hp_one : 1 ≤ C.p := C.hp.one_le
   rw [m]
-  rcases New.two_pow_dvd_or_of_pow_eq_one ho_pos h_pow with h_dvd | h_dvd
+  rcases two_pow_dvd_or_of_pow_eq_one ho_pos h_pow with h_dvd | h_dvd
   · rw [← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] at h_dvd
     have habs : ((-C.p : ℤ) - 1).natAbs = C.p + 1 := by omega
     have h2abs : ((2 : ℤ).natAbs : ℕ) = 2 := rfl

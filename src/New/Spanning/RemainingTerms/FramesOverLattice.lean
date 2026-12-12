@@ -53,12 +53,12 @@ lemma encard_le_of_encard_range_le {α β : Type} {A : Set α} {R : α → α �
   rw [ENNReal.tsum_set_one]
   exact h_class B hB a ha h_pairs
 
-/-- Let `E` be a CM field with a primitive 5040-th root of unity. Let `K` and `K'` be modules of
-vectors of finite adeles over the ring `Ô E` of integral finite adeles, with `K ∩ K'` of finite
-index in `K'`. Attach to each element of `A` a family `f a`, indexed by `ι`, of vectors of `K'`. If
-every nonempty subset of `A` whose families are congruent modulo `K` has at most `x` elements, then
+/-- Let `E` be a number field and let `K` and `K'` be submodules of vectors of finite adeles over
+`Ô E`. Assume `K ∩ K'` has finite index in `K'`. For each `a` in the set `A`, let `f a` be a family
+of vectors in `K'` indexed by the finite type `ι`. Fix a bound `x : ℝ≥0∞`. If every nonempty
+subset of `A` whose families are congruent modulo `K` has at most `x` elements, then
 `A` has at most `[K' : K ∩ K'] ^ card ι * x` elements. -/
-lemma encard_le_of_colouring {E : Type} [Field E] [CMType E]
+lemma encard_le_of_coloring {E : Type} [Field E] [NumberField E]
     {α ι σ : Type} [Fintype ι] {A : Set α} (f : α → ι → σ → 𝔸f E)
     {K K' : Submodule (Ô E) (σ → 𝔸f E)} (h_index : submoduleIndex K K' ≠ 0)
     (hf : ∀ a ∈ A, ∀ i : ι, f a i ∈ K') {x : ℝ≥0∞}
@@ -128,9 +128,8 @@ lemma IsFrameSet.mono {c : S.Classes} {B : Set (S.Classes × S.G E)} (hB : S.IsF
   mem_termsOver p hp := hB.mem_termsOver p (hD hp)
   separated p hp q hq := hB.separated p (hD hp) q (hD hq)
 
-variable [S.IsAdmissible] {c : S.Classes} {B : Set (S.Classes × S.G E)}
+variable {c : S.Classes} {B : Set (S.Classes × S.G E)}
 
-omit [S.IsAdmissible] in
 /-- The matrix of products of the standard frame with the frame of a term of a frame set has
 rescaled-integral entries `c_W ^ (2 ϱ - a - b) * Z a b`. -/
 lemma IsFrameSet.isIntegral_frameProducts (hB : S.IsFrameSet c B) {p : S.Classes × S.G E}
@@ -144,7 +143,7 @@ set for `c`: near terms over blocks with the first class `c`, whose frames diffe
 unipotent elements of level `M` that fix the standard frame. The terms of `B` have at most
 `b ^ (270 n³ f)` matrices of products of the standard frame with their frame. Here `b = S.b` is the
 size parameter of `S`, `n` is the length of the frame and `f` the number of infinite places. -/
-lemma IsFrameSet.encard_range_frameProducts_le (hB : S.IsFrameSet c B) :
+lemma IsFrameSet.encard_range_frameProducts_le [S.IsAdmissible] (hB : S.IsFrameSet c B) :
     (Set.range fun p : B ↦ S.frameProducts p.val.2).encard ≤
       ENNReal.ofReal (S.b ^ (270 * 𝔰.n ^ 3 * numInfPlaces E)) := by
   -- The rescaled entries `c_W ^ (2 ϱ - a - b) * Z a b` are integral and bounded at every place.
@@ -176,7 +175,6 @@ lemma IsFrameSet.encard_range_frameProducts_le (hB : S.IsFrameSet c B) :
   grw [h_card, h_packing, h_radius, ← pow_mul, card_prod, Fintype.card_fin]
   exact le_of_eq (by ring_nf)
 
-omit [S.IsAdmissible] in
 /-- There are `ϱ + 2` cell ranks, and `ϱ + 2 ≤ b ^ (2 f)` with `f` the number of infinite places. -/
 private lemma varrho_add_two_le_b_pow : ((𝔰.ϱ + 2 : ℕ) : ℝ) ≤ S.b ^ (2 * numInfPlaces E) :=
   calc ((𝔰.ϱ + 2 : ℕ) : ℝ) ≤ S.b ^ 2 := by
@@ -188,15 +186,13 @@ private lemma varrho_add_two_le_b_pow : ((𝔰.ϱ + 2 : ℕ) : ℝ) ≤ S.b ^ (2
 
 end FrameSets
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰}
-  [S.IsAdmissible]
+variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 
 section Rounds
 
 variable {j : Fin (𝔰.ϱ + 2)} {c : S.Classes} {B : Set (S.Classes × S.G E)}
   {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E} {r l : ℕ} {y : Matrix 𝔰.κ (Fin r) E}
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
 /-- Let `γ` be a term over `(c, s, c')`. The entries of `S.sharedVectors j γ`, scaled by
 `(c_W : E) ^ (2 * ∑_{b < ϱ} (ϱ - b))`, are algebraic integers. -/
 lemma isIntegral_cW_pow_mul_sharedVectors {γ : S.G E} {s : S.ResidueGL} {c' : S.Classes}
@@ -311,13 +307,12 @@ lemma isIntegral_cW_pow_mul_sharedVectors {γ : S.G E} {s : S.ResidueGL} {c' : S
   · simpa [O, S₁, smul_eq_mul, toRows₁, Matrix.mul_apply] using algebraMap_mem_Ô.1 (h_prod_int a k)
   · simp [isIntegral_zero]
 
-omit [HasPrimitiveRoot5040 E] in
 /-- Let `B` be a frame set whose terms all have cell rank `j`: from the index `j` on, the flags of
 the standard frame `f` and of the frame `γ f` share vectors, and the leading minor of order `j` of
 their matrix of products is nonzero. Then there are at most `b ^ (366 n⁴ f')` matrices
 `S.sharedVectors j γ`. Here `b = S.b` is the size parameter of `S`, `n = ϱ + 1` the length of the
 frame and `f'` the number of infinite places. -/
-lemma IsFrameSet.encard_range_sharedVectors_le (hB : S.IsFrameSet c B)
+lemma IsFrameSet.encard_range_sharedVectors_le [S.IsAdmissible] (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) :
     (Set.range fun p : B ↦ S.sharedVectors j p.val.2).encard ≤
       ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 4 * numInfPlaces E)) := by
@@ -348,10 +343,10 @@ lemma IsFrameSet.encard_range_sharedVectors_le (hB : S.IsFrameSet c B)
       card_prod, Fintype.card_fin, Fintype.card_fin]
     exact pow_le_pow_right₀ (by linarith) (by lia)
 
-omit [S.IsAdmissible] in
 /-- Variant of `exists_mem_classUnipotent₀_frameImage_mul_eq` when the first `ϱ` rows of the frames of
 `h_c⁻¹ γ h_c'` and `h_c⁻¹ γ' h_c''` are congruent modulo `d = c_W ^ (5 ϱ n) * S.frameModulus j Z`. -/
-private lemma exists_frameImage_mul_eq_of_sub_mem {γ γ' : S.G E} {c' c'' : S.Classes}
+private lemma exists_frameImage_mul_eq_of_sub_mem [HasEnoughRootsOfUnity E 5040]
+    {γ γ' : S.G E} {c' c'' : S.Classes}
     (hγ : S.frameProducts γ = Z) (hγ' : S.frameProducts γ' = Z)
     (hZ_int : ∀ a b : Fin (𝔰.ϱ + 1),
       IsIntegral ℤ ((S.cW : E) ^ (2 * 𝔰.ϱ - a.val - b.val) * Z a b))
@@ -465,7 +460,6 @@ private lemma exists_frameImage_mul_eq_of_sub_mem {γ γ' : S.G E} {c' c'' : S.C
   exact exists_mem_classUnipotent₀_frameImage_mul_eq c hγ' hZ_int h_minor h_shared
     (apply_inr_besselFrame_eq hγ' h_part) hξ h_diff_X
 
-omit [S.IsAdmissible] in
 /-- Let `E` be a CM field with a primitive 5040-th root of unity and `S` admissible filling data
 over `E`. Take near terms of cell rank `j` (from the index `j` on, the flags of the standard frame
 and of the frame of the term share vectors, and the leading minor of order `j` of their matrix of
@@ -476,7 +470,7 @@ which lie in the spans of both frames) and that their frames have one part in th
 `X₀` after the moves `u`, unipotent elements of level `M` that fix the standard frame. Let
 `d = c_W ^ (5 ϱ n) M det (Y Yᴴ)`. Then there are at most `[d] ^ (n ϱ)` terms, where `[d]` is the
 generalised index and `n = ϱ + 1`. -/
-lemma IsFrameSet.encard_le_of_sharedVectors_eq (hB : S.IsFrameSet c B)
+lemma IsFrameSet.encard_le_of_sharedVectors_eq [HasEnoughRootsOfUnity E 5040] (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) (hZ : ∀ p ∈ B, S.frameProducts p.2 = Z)
     (h_shared : ∀ p ∈ B, ∀ q ∈ B, S.sharedVectors j p.2 = S.sharedVectors j q.2)
     {u : S.Classes × S.G E → S.G E} (hu : ∀ p ∈ B, u p ∈ S.classUnipotent₀ c)
@@ -520,7 +514,7 @@ lemma IsFrameSet.encard_le_of_sharedVectors_eq (hB : S.IsFrameSet c B)
   calc (B.encard : ℝ≥0∞)
       ≤ ENNReal.ofReal (submoduleIndex (d • intVectors (Ô E) (Fin 𝔰.n))
           (intVectors (Ô E) (Fin 𝔰.n)) ^ card (Fin 𝔰.ϱ)) * 1 := by
-        refine encard_le_of_colouring block (submoduleIndex_smul_ne_zero hd_int) h_block_int
+        refine encard_le_of_coloring block (submoduleIndex_smul_ne_zero hd_int) h_block_int
           fun C hC _ _ h_congr ↦ ?_
         exact_mod_cast Set.encard_le_one_iff.2 fun p q hp hq ↦
           h_unique p (hC hp) q (hC hq) (h_congr q hq p hp)
@@ -530,7 +524,8 @@ lemma IsFrameSet.encard_le_of_sharedVectors_eq (hB : S.IsFrameSet c B)
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.sum in
 /-- **The part in the isotropic space.** -/
-lemma IsFrameSet.encard_le_of_framePartX₀_eq (hB : S.IsFrameSet c B)
+lemma IsFrameSet.encard_le_of_framePartX₀_eq [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) (hZ : ∀ p ∈ B, S.frameProducts p.2 = Z)
     {u : S.Classes × S.G E → S.G E} (hu : ∀ p ∈ B, u p ∈ S.classUnipotent₀ c)
     (h_part : ∀ p ∈ B, ∀ q ∈ B, framePartX₀ (u p * p.2) = framePartX₀ (u q * q.2))
@@ -547,7 +542,8 @@ lemma IsFrameSet.encard_le_of_framePartX₀_eq (hB : S.IsFrameSet c B)
     (fun p hp q hq ↦ h_part p (hD hp) q (hD hq)) hd
 
 /-- **The part in `X₀`, the anisotropic space.** -/
-lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq (hB : S.IsFrameSet c B)
+lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) (hZ : ∀ p ∈ B, S.frameProducts p.2 = Z)
     {p₀ : S.Classes × S.G E} (hp₀ : p₀ ∈ B) (hy : HasLeftInv y) (h_rank : r + l = 𝔰.k)
     {u : S.Classes × S.G E → S.G E} (hu : ∀ p ∈ B, u p ∈ S.classUnipotent₀ c)
@@ -626,7 +622,7 @@ lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq (hB : S.IsFrameSet c B)
       ENNReal.ofReal ((submoduleIndex (d • P) P : ℝ) ^ card (Fin 𝔰.n)) := by
     rw [h_index, Fintype.card_fin]
   rw [h_factor]
-  refine encard_le_of_colouring
+  refine encard_le_of_coloring
     (fun p i ↦ ((↑) : E → 𝔸f E) ∘ ((S.cW : E) ^ 𝔰.ϱ • (x p - x p₀)).col i) h_index_ne h_mem
     fun D hD p₁ hp₁ h_congr ↦ ?_
   -- In one class `D` the parts in `X₀` are congruent modulo `d`; a move removes the difference.
@@ -658,7 +654,8 @@ lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq (hB : S.IsFrameSet c B)
     (fun p hp ↦ hZ p (hD hp)) hu' (fun p hp q hq ↦ (h_eq p hp).trans (h_eq q hq).symm) hd'
 
 /-- **Lifts of `L`.** -/
-lemma IsFrameSet.encard_le_of_le_termLattice (hB : S.IsFrameSet c B)
+lemma IsFrameSet.encard_le_of_le_termLattice [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) (hZ : ∀ p ∈ B, S.frameProducts p.2 = Z)
     (hy : HasLeftInv y) (h_rank : r + l = 𝔰.k) {a : GL (Fin r) (𝔸f E)}
     (h_le_classLattice : colLattice (Ô E) (finAdeleMatrix y * a.val) ≤ S.classLatticeX₀ c)
@@ -690,7 +687,7 @@ lemma IsFrameSet.encard_le_of_le_termLattice (hB : S.IsFrameSet c B)
         ENNReal.ofReal ((submoduleIndex K (intVectors (Ô E) (Fin r)) : ℝ) ^ card (Fin 𝔰.ϱ)) := by
     rw [h_index, Fintype.card_fin]
   rw [h_factor]
-  refine encard_le_of_colouring
+  refine encard_le_of_coloring
     (fun p i ↦ (Matrix.diagonal (fun b : Fin 𝔰.ϱ ↦ S.uFin⁻¹.val ^ (𝔰.ϱ - b.val)) *
       finAdeleMatrix (w p) * a.val) i)
     h_index_ne (fun p hp i ↦ (hw p hp).isIntMatrix i) fun D hD p₁ hp₁ h_congr ↦ ?_
@@ -711,7 +708,8 @@ lemma IsFrameSet.encard_le_of_le_termLattice (hB : S.IsFrameSet c B)
 `L_γ^M` contain a lattice `L` of corank `l` and discriminant at most `b ^ (n³ f)`, number at most
 `b ^ ((366 n⁴ + 2 n³ (ϱ + l n + n ϱ)) f)`; here `n = ϱ + 1` is the length of the frame and `f` the
 number of infinite places. -/
-private lemma IsFrameSet.encard_le_of_frameProducts_eq (hB : S.IsFrameSet c B)
+private lemma IsFrameSet.encard_le_of_frameProducts_eq [HasEnoughRootsOfUnity E 5040]
+    [S.IsAdmissible] (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) {p₀ : S.Classes × S.G E} (hp₀ : p₀ ∈ B)
     (hZ : ∀ p ∈ B, S.frameProducts p.2 = S.frameProducts p₀.2) (hy : HasLeftInv y)
     (h_rank : r + l = 𝔰.k) {a : GL (Fin r) (𝔸f E)}
@@ -757,7 +755,8 @@ modulo moves. Suppose that each term has a cell rank `j` and that `L ⊆ L_γ^M`
 vector of `v + M (Λ ∩ X)` is orthogonal to the frame of `γ`, where `Λ` is the lattice of `c`, `X`
 the isotropic and `X₀` the anisotropic space; `b = S.b` is the size parameter, `n` the length of the
 frame and `f` the number of infinite places. -/
-theorem IsFrameSet.encard_le (hB : S.IsFrameSet c B)
+theorem IsFrameSet.encard_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, ∃ j : Fin (𝔰.ϱ + 2), S.HasCellRank j p.2)
     (h_rank : r + l = 𝔰.k) {L : Submodule (Ô E) (𝔰.κ → 𝔸f E)} (hL : IsLatticeOfRank r L)
     (h_le_classLattice : L ≤ S.classLatticeX₀ c) (h_disc : discriminant r L ≤ S.discriminantBound)
@@ -779,7 +778,8 @@ theorem IsFrameSet.encard_le (hB : S.IsFrameSet c B)
       D.encard ≤ ENNReal.ofReal (S.b ^ (270 * 𝔰.n ^ 3 * numInfPlaces E)) * count := by
     refine encard_le_of_encard_range_le (fun p : D ↦ S.frameProducts p.val.2)
       (hB.mono hD).encard_range_frameProducts_le
-      (R := fun p q ↦ S.frameProducts p.2 = S.frameProducts q.2) (fun _ _ h ↦ h) ?_
+      (R := fun p q : S.Classes × S.G E ↦ S.frameProducts p.2 = S.frameProducts q.2)
+      (fun _ _ h ↦ h) ?_
     intro C hC p₀ hp₀ hZ
     exact (hB.mono (hC.trans hD)).encard_le_of_frameProducts_eq
       (fun p hp ↦ h_cellRank p (hC hp)) hp₀ (fun p hp ↦ hZ p hp p₀ hp₀) hy h_rank
@@ -814,7 +814,8 @@ on, the flags of the standard frame and of `γ`'s frame share vectors, and the l
 `j` of their matrix of products is nonzero. Third, `γ` has label `t`, the position of its reduction
 in its coset of `S.reducedImage besselS`, the image in `S.ResidueGL` of the integral points of the
 Bessel group. -/
-theorem encard_setOf_isNearTermAt_and_le_termLattice_le {c : S.Classes} {r l : ℕ}
+theorem encard_setOf_isNearTermAt_and_le_termLattice_le [HasEnoughRootsOfUnity E 5040]
+    [S.IsAdmissible] {c : S.Classes} {r l : ℕ}
     (t : S.reducedImage besselS)
     (h_rank : r + l = 𝔰.k) {L : Submodule (Ô E) (𝔰.κ → 𝔸f E)} (hL : IsLatticeOfRank r L)
     (h_le_classLattice : L ≤ S.classLatticeX₀ c)

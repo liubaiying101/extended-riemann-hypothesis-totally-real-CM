@@ -51,7 +51,9 @@ private lemma cohomologyPullback_comp_eq_open {W Y X : Scheme.{0}}
     have hres : (Scheme.Modules.cohomologyOnTopIso ((Scheme.Modules.pullback p).obj M) n).hom
           (cohomologyOnRes _ n p.preimage_top.ge (p.cohomologyOnPullback M n ⊤ c)) =
         (Scheme.Modules.cohomologyOnTopIso ((Scheme.Modules.pullback p).obj M) n).hom
-          (p.cohomologyOnPullback M n ⊤ c) := by simp; rfl
+          (p.cohomologyOnPullback M n ⊤ c) := by
+      exact congrArg (Scheme.Modules.cohomologyOnTopIso _ n).hom
+        (ConcreteCategory.congr_hom (Scheme.Modules.cohomologyOnRes_refl _ n ⊤) _)
     exact h0.symm.trans hres.symm
   have hr : r.cohomologyPullback M n x =
       (Scheme.Modules.cohomologyOnTopIso ((Scheme.Modules.pullback r).obj M) n).hom
@@ -64,7 +66,10 @@ private lemma cohomologyPullback_comp_eq_open {W Y X : Scheme.{0}}
         (Scheme.Modules.cohomologyOnTopIso ((Scheme.Modules.pullback r).obj M) n).hom
           (cohomologyOnRes _ n r.preimage_top.ge
             (r.cohomologyOnPullback M n ⊤ (cohomologyOnRes M n le_rfl c))) := by
-      simp; rfl
+      exact congrArg (Scheme.Modules.cohomologyOnTopIso _ n).hom
+        ((ConcreteCategory.congr_hom (Scheme.Modules.cohomologyOnRes_refl _ n ⊤) _).trans
+          (congrArg (r.cohomologyOnPullback M n ⊤)
+            (ConcreteCategory.congr_hom (Scheme.Modules.cohomologyOnRes_refl M n ⊤) c))).symm
     exact h0.symm.trans h0'
   rw [hp, hr]
   exact h1

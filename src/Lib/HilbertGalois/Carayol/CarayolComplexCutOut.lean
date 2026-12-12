@@ -41,9 +41,16 @@ private lemma thetaNorm_one_eq_one {V : Type} [New.FinComplexSpace V] {L : Submo
     (hf : Differentiable ℂ f) (hf_ne : f ≠ 0) : B.thetaNorm 1 f = 1 := by
   by_contra h_nm
   have h_not_greatest : ¬IsGreatest (Set.range (B.sizeAt 1 f)) 1 := mt IsGreatest.csSup_eq h_nm
-  have h_torsion_zero : ∀ w : New.ThetaTori.torsionPoints L, f w = 0 := by
-    simpa [IsGreatest, New.ThetaTori.LatticeForm.sizeAt, upperBounds, -map_mul,
-      Valuation.one_apply_le_one, New.thetaShift_apply] using h_not_greatest
+  have h_torsion_zero : ∀ w : New.ThetaTori.torsionPoints L, f w = 0 := fun w ↦ by
+    by_contra hw
+    exact h_not_greatest
+      ⟨⟨w, by
+          simp only [New.ThetaTori.LatticeForm.sizeAt, New.thetaShift_apply, zero_add]
+          exact Valuation.one_apply_of_ne_zero (mul_ne_zero (Complex.exp_ne_zero _) hw)⟩,
+        by
+          rintro _ ⟨x, rfl⟩
+          simp only [New.ThetaTori.LatticeForm.sizeAt, New.thetaShift_apply]
+          exact Valuation.one_apply_le_one _⟩
   exact hf_ne (New.ThetaTori.eq_zero_of_torsionPoints hf.continuous h_torsion_zero)
 
 /-- Every `IsHermitianAction` on a full-rank lattice has `HasGoodReduction` at the trivial

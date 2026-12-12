@@ -82,20 +82,10 @@ private lemma specMap_comp_fromSpec_germ {O : Type} [CommRing O] {Y : Scheme.{0}
   have hgx := Scheme.Hom.germ_stalkMap_apply s U x hx a
   change s.stalkMap x (Y.presheaf.germ U (s x) hx a) = _
   rw [hgx]
-  have h1 : (Spec.map (CommRingCat.ofHom φ) ≫ hU.fromSpec).app U = hU.fromSpec.app U ≫
-      (Spec.map (CommRingCat.ofHom φ)).app (hU.fromSpec ⁻¹ᵁ U) ≫
-      (Spec (.of O)).presheaf.map (eqToHom (Scheme.Hom.comp_preimage _ _ U)).op := by
-    simp [Scheme.Hom.comp_app]
   have hs1 : (Spec (.of O)).presheaf.germ (s ⁻¹ᵁ U) x hx (s.app U a) =
       (Spec (.of O)).presheaf.germ (Spec.map (CommRingCat.ofHom φ) ⁻¹ᵁ hU.fromSpec ⁻¹ᵁ U) x
         hx
-        ((Spec.map (CommRingCat.ofHom φ)).app (hU.fromSpec ⁻¹ᵁ U) (hU.fromSpec.app U a)) := by
-    have ha : s.app U a = (Spec (.of O)).presheaf.map (eqToHom (Scheme.Hom.comp_preimage _ _ U)).op
-        ((Spec.map (CommRingCat.ofHom φ)).app (hU.fromSpec ⁻¹ᵁ U) (hU.fromSpec.app U a)) :=
-      ConcreteCategory.congr_hom h1 a
-    rw [ha]
-    exact TopCat.Presheaf.germ_res_apply (Spec (.of O)).presheaf
-      (eqToHom (Scheme.Hom.comp_preimage (Spec.map (CommRingCat.ofHom φ)) hU.fromSpec U)) x _ _
+        ((Spec.map (CommRingCat.ofHom φ)).app (hU.fromSpec ⁻¹ᵁ U) (hU.fromSpec.app U a)) := rfl
   have hs2 : ((Spec.map (CommRingCat.ofHom φ)).app (hU.fromSpec ⁻¹ᵁ U) (hU.fromSpec.app U a)) =
       (Spec (.of O)).presheaf.map
         ((TopologicalSpace.Opens.map (Spec.map (CommRingCat.ofHom φ)).base).map

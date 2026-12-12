@@ -59,16 +59,15 @@ lemma finAdeleMatrix_add {m n : Type} (A B : Matrix m n E) :
     finAdeleMatrix (A + B) = finAdeleMatrix A + finAdeleMatrix B :=
   Matrix.map_add _ (map_add (algebraMap E (𝔸f E))) A B
 
-/-- A linear system `M w = T` over `E` that has a solution `s` over the finite adeles
-(`finAdeleMatrix` reads a rational matrix there) has rational solutions near `s`: every open set
-that contains `s` contains one. -/
-lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintype n]
-    {M : Matrix m n E}
-    {T : Matrix m ι E} {U : Set (Matrix n ι (𝔸f E))} (hU : IsOpen U) {s : Matrix n ι (𝔸f E)}
-    (hs : s ∈ U) (h_solves : finAdeleMatrix M * s = finAdeleMatrix T) :
-    ∃ w : Matrix n ι E, finAdeleMatrix w ∈ U ∧ M * w = T := by
-  -- Take a basis `y` of the kernel of `M` and write `1 = y e + b M`. The solutions are the matrices
-  -- `y t + b T`, and `t` can be approximated by a rational matrix.
+/-- Given a linear system `finAdeleMatrix M * s = finAdeleMatrix T` over the finite adeles, there
+are rational matrices `y`, `e`, and `b` such that `M * y = 0`, `M * (b * T) = T`, and
+`finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T) = s`. -/
+private lemma exists_ker_decomp_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintype n]
+    {M : Matrix m n E} {T : Matrix m ι E} {s : Matrix n ι (𝔸f E)}
+    (h_solves : finAdeleMatrix M * s = finAdeleMatrix T) :
+    ∃ (d : ℕ) (y : Matrix n (Fin d) E) (e : Matrix (Fin d) n E) (b : Matrix n m E),
+      M * y = 0 ∧ M * (b * T) = T ∧
+      finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T) = s := by
   classical
   let d : ℕ := finrank E M.mulVecLin.ker
   obtain ⟨y, -, hy⟩ : ∃ y : Matrix n (Fin d) E, HasLeftInv y ∧ colSpan y = M.mulVecLin.ker :=
@@ -91,6 +90,20 @@ lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintyp
             ← finAdeleMatrix_mul, h_ker]
           simp
       _ = finAdeleMatrix T := by rw [h_split, h_solves]
+  exact ⟨d, y, e, b, h_ker, h_special, h_split⟩
+
+/-- A linear system `M w = T` over `E` that has a solution `s` over the finite adeles
+(`finAdeleMatrix` reads a rational matrix there) has rational solutions near `s`: every open set
+that contains `s` contains one. -/
+lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintype n]
+    {M : Matrix m n E}
+    {T : Matrix m ι E} {U : Set (Matrix n ι (𝔸f E))} (hU : IsOpen U) {s : Matrix n ι (𝔸f E)}
+    (hs : s ∈ U) (h_solves : finAdeleMatrix M * s = finAdeleMatrix T) :
+    ∃ w : Matrix n ι E, finAdeleMatrix w ∈ U ∧ M * w = T := by
+  -- Take a basis `y` of the kernel of `M` and write `1 = y e + b M`. The solutions are the matrices
+  -- `y t + b T`, and `t` can be approximated by a rational matrix.
+  obtain ⟨d, y, e, b, h_ker, h_special, h_split⟩ :=
+    exists_ker_decomp_of_finAdeleMatrix_mul_eq h_solves
   let V : Set (Matrix (Fin d) ι (𝔸f E)) := {t | finAdeleMatrix y * t + finAdeleMatrix (b * T) ∈ U}
   have h_mem : finAdeleMatrix e * s ∈ V := by rwa [Set.mem_ofPred_eq, h_split]
   have h_dense : DenseRange (finAdeleMatrix : Matrix (Fin d) ι E → Matrix (Fin d) ι (𝔸f E)) :=
@@ -128,17 +141,19 @@ lemma isIntMatrix_mul_finAdeleMatrix_inv_smul {σ κ n : Type} [Fintype κ] {H :
     (h_mem : ∀ i : n, ((↑) : E → 𝔸f E) ∘ v.col i ∈ d • preimageLattice (Ô E) H) :
     IsIntMatrix (Ô E) (H * finAdeleMatrix (δ⁻¹ • v)) := by
   intro r i
-  obtain ⟨x, hx, h_multiple⟩ := h_mem i
-  have h_col : (finAdeleMatrix (δ⁻¹ • v)).col i = x := by
+  obtain ⟨x, hx, h⟩ := h_mem i
+  have h_eq : ((↑) : E → 𝔸f E) ∘ (δ⁻¹ • v.col i) = x := by
     funext a
-    have h_entry : d.val * x a = v a i := congrFun h_multiple a
+    have ha : d.val * x a = v a i := congrFun h a
     change ((δ⁻¹ * v a i : E) : 𝔸f E) = x a
-    rw [map_mul, ← h_entry, hd, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hδ, map_one, one_mul]
-  change (H *ᵥ (finAdeleMatrix (δ⁻¹ • v)).col i) r ∈ Ô E
-  rw [h_col]
+    rw [map_mul, ← ha, hd, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hδ, map_one, one_mul]
+  change (H *ᵥ (((↑) : E → 𝔸f E) ∘ (δ⁻¹ • v.col i))) r ∈ Ô E
+  rw [h_eq]
   exact hx r
 
-variable [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰}
+section
+
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `m` have a left inverse, and let `A` be invertible over the finite adeles, with integral
 entries. Then the lattice spanned by the columns of `m A` has index `[det A]`, the generalised
@@ -183,13 +198,13 @@ section Saturated
 variable {κ P : Type} [Fintype κ] [DecidableEq κ] [Fintype P] {H' : Matrix κ P (𝔸f E)}
   {H : Matrix P κ (𝔸f E)}
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let the adelic matrix `H` have a left inverse. A rational vector of the subspace `V` that `H`
 makes integral lies in the saturated lattice of `V`, the lattice of the vectors in the adelic span
 of `V` that `H` makes integral. -/
 lemma coe_mem_saturatedLattice (h_inv : H' * H = 1) {V : Submodule E (κ → E)} {v : κ → E}
     (hv : v ∈ V) (hv_int : ((↑) : E → 𝔸f E) ∘ v ∈ preimageLattice (Ô E) H) :
     ((↑) : E → 𝔸f E) ∘ v ∈ saturatedLattice h_inv V := by
-  classical
   -- The vector has coordinates `s` in the basis `m` of the saturated lattice. They are integral,
   -- since `H m` has an integral left inverse `p`.
   let m : Matrix κ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis h_inv V).val
@@ -199,7 +214,7 @@ lemma coe_mem_saturatedLattice (h_inv : H' * H = 1) {V : Submodule E (κ → E)}
     (sublatticeBasis h_inv V).property
   obtain ⟨t, rfl⟩ : ∃ t : Fin (finrank E V) → E, y *ᵥ t = v := hy.ge hv
   obtain ⟨s, hs⟩ : ∃ s : Fin (finrank E V) → 𝔸f E, m *ᵥ s = ((↑) : E → 𝔸f E) ∘ (y *ᵥ t) :=
-    ⟨a⁻¹.val *ᵥ (((↑) : E → 𝔸f E) ∘ t), funext fun i ↦ by
+    ⟨a⁻¹.val *ᵥ (((↑) : E → 𝔸f E) ∘ t), funext fun _ ↦ by
       simp [hm, Matrix.mul_assoc, (algebraMap E (𝔸f E)).map_mulVec]⟩
   have hs_int : p *ᵥ H *ᵥ m *ᵥ s ∈ intVectors (Ô E) (Fin (finrank E V)) := by
     rw [hs]
@@ -219,8 +234,7 @@ lemma submoduleIndex_smul_saturatedLattice (h_inv : H' * H = 1) (V : Submodule E
   -- If `m` is the basis of `Λ`, then `d Λ` has the basis `m A`, with `A` the scalar matrix of `d`.
   let m : Matrix κ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis h_inv V).val
   let A : GL (Fin (finrank E V)) (𝔸f E) := d • 1
-  obtain ⟨p, -, hp : p * (H * m) = 1⟩ := (isPrimitiveMatrix_mul_sublatticeBasis h_inv V).right
-  have hm : HasLeftInv m := ⟨p * H, by rw [Matrix.mul_assoc, hp]⟩
+  have hm : HasLeftInv m := (isPrimitiveMatrix_mul_sublatticeBasis h_inv V).hasLeftInv.of_mul
   have hA : A.val = d.val • 1 := rfl
   have h_basis : d • saturatedLattice h_inv V = colLattice (Ô E) (m * A.val) := by
     rw [hA, Matrix.mul_smul, Matrix.mul_one, saturatedLattice, ← colLattice_smul, Units.smul_def]
@@ -232,27 +246,28 @@ lemma submoduleIndex_smul_saturatedLattice (h_inv : H' * H = 1) (V : Submodule E
 
 end Saturated
 
+end
+
 /-! ## The part in `X₀` of a frame, and moves -/
+
+variable {𝔰 : Shape} {S : Filling E 𝔰}
 
 /-- The part in `X₀` of the frame of `γ`: the coordinates at the indices `𝔰.κ` of the images of the
 frame vectors. -/
 def framePartX₀ (γ : S.G E) : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) E := (frameMiddle γ.val.val).toRows₁
 
-omit [HasPrimitiveRoot5040 E] in
 /-- The product of an isotropic frame vector with the image of a frame vector is the coordinate of
 the image at the dual isotropic vector. -/
 lemma frameProducts_castSucc_apply (γ : S.G E) (i : Fin 𝔰.ϱ) (a : Fin (𝔰.ϱ + 1)) :
     S.frameProducts γ i.castSucc a = γ.val.val (.inr (.inr i)) (𝔰.besselFrame a) := by
   simp [frameGram, Matrix.mul_apply]
 
-omit [HasPrimitiveRoot5040 E] in
 /-- The product of `z` with the image of a frame vector is `-N` times the coordinate of the image
 along `z`. -/
 lemma frameProducts_top_apply (γ : S.G E) (a : Fin (𝔰.ϱ + 1)) :
     S.frameProducts γ 𝔰.top a = -(S.N : E) * γ.val.val 𝔰.z (𝔰.besselFrame a) := by
   simp [frameGram, Shape.Form.splitGram, Shape.middleGram, Matrix.mul_apply]
 
-omit [HasPrimitiveRoot5040 E] in
 /-- Two frames with the same products and the same part in `X₀` agree outside the isotropic
 space. -/
 lemma apply_inr_besselFrame_eq {γ γ' : S.G E} (hZ : S.frameProducts γ' = S.frameProducts γ)
@@ -268,7 +283,8 @@ congruence level `M = S.M`, and let the `ϱ` columns of `η` be rational vectors
 there is a move `u`, that is, a rational unipotent element of level `M` for `Λ` that fixes the
 standard frame, with the following property. For every `γ`, the coordinates in `X₀` of the frame of
 `u γ` (`framePartX₀`) are those of the frame of `γ` minus `M η Ξ₀`. -/
-lemma exists_framePartX₀_mul_eq_sub_smul (c : S.Classes) {η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E}
+lemma exists_framePartX₀_mul_eq_sub_smul [HasEnoughRootsOfUnity E 5040] (c : S.Classes)
+    {η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E}
     (hη : IsIntMatrix (Ô E)
       (S.classCoordX₀ c * finAdeleMatrix η *
         Matrix.diagonal fun b : Fin 𝔰.ϱ ↦ S.uFin⁻¹.val ^ (𝔰.ϱ - b.val))) :
@@ -311,7 +327,6 @@ lemma exists_framePartX₀_mul_eq_sub_smul (c : S.Classes) {η : Matrix 𝔰.κ 
     Matrix.sub_apply, Matrix.smul_apply, zero_sub, add_zero, smul_neg, ← sub_eq_add_neg]
   rfl
 
-omit [HasPrimitiveRoot5040 E] in
 /-- The middle part of the frame of the translate by class representatives `h_c⁻¹ γ h_c'`, in the
 coordinates of the lattice of the class `c`: the part in `X₀` is carried over by `S.classCoordX₀ c`,
 and the part along `z` stays. -/
@@ -323,7 +338,6 @@ lemma frameMiddle_translateByClassReps (c c' : S.Classes) (γ : S.G E) :
   refine Matrix.ext fun i b ↦ ?_
   simp [frameMiddle, frameImage_translateByClassReps, classCoord_eq_fromBlocks, Matrix.mul_apply]
 
-omit [HasPrimitiveRoot5040 E] in
 /-- The `frameMiddle` of the translate gives the coordinates in `X₀ ⊕ Ez` of the image of the frame
 under `γ`, in the basis of the lattice `h_c Λ₀` of `c`. Take the products of these vectors with the
 columns of `S.classCoordX₀ c`, using the Gram matrix `S.latticeMiddle (𝔸f E)` of `X₀ ⊕ Ez` in the
@@ -353,7 +367,6 @@ lemma frameMiddle_translateByClassReps_mul_classCoordX₀ (c c' : S.Classes) (γ
   refine Matrix.ext fun b k ↦ ?_
   simp [framePartX₀, middleGram, Matrix.mul_apply, Matrix.one_apply]
 
-omit [HasPrimitiveRoot5040 E] in
 /-- Let `Λ` be the lattice of the class `c`. After multiplying column `i` by `u_f^(ϱ - i)`, the
 parts in `X₀` of two frames of terms over `c` with the same matrix of products differ by vectors of
 `Λ ∩ X₀`. -/
@@ -382,7 +395,6 @@ lemma col_framePartX₀_sub_mem {c c' c'' : S.Classes} {s s' : S.ResidueGL} {γ 
   exact sub_mem (termsOver.isIntMatrix_translateByClassReps h_over' _ _)
     (termsOver.isIntMatrix_translateByClassReps h_over _ _)
 
-omit [HasPrimitiveRoot5040 E] in
 /-- Variant of `col_framePartX₀_sub_mem` with rational multiplier `(c_W : E) ^ ϱ`. -/
 lemma col_cW_pow_smul_framePartX₀_sub_mem {c c' c'' : S.Classes} {s s' : S.ResidueGL}
     {γ γ' : S.G E} (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ S.termsOver c s' c'')
@@ -419,7 +431,6 @@ structure IsLift {r : ℕ} (γ : S.G E) (y : Matrix 𝔰.κ (Fin r) E) (a : GL (
   /-- The lifted vectors are orthogonal to the frame of `γ`. -/
   orthogonal : (framePartX₀ γ)ᴴ * y + (S.M : E) • ((isotropicRows (S.frameProducts γ))ᴴ * w) = 0
 
-omit [HasPrimitiveRoot5040 E] in
 /-- The lattice `L_γ = S.termLattice c c' γ` consists of the vectors `v` of `Λ ∩ X₀` such that some
 vector of `v + M (Λ ∩ A)` is orthogonal to the frame of `γ`. If the lattice spanned by the columns
 of `y a` lies in `L_γ`, then it has a rational lift: a linear map to `M (Λ ∩ A)`, given by a
@@ -519,8 +530,8 @@ lemma exists_isLift {c c' : S.Classes} {γ : S.G E} {r : ℕ} {y : Matrix 𝔰.�
 where `Λ` is the lattice of the class `c` and the columns of `y` are independent. The lattice
 spanned by the rows of `Bᴴ B` has the index `(disc L) ^ 2` in the integral rows: this is the index
 of `L` in its dual. -/
-lemma submoduleIndex_gram_eq_discriminant_sq {c : S.Classes} {r : ℕ} {y : Matrix 𝔰.κ (Fin r) E}
-    {a : GL (Fin r) (𝔸f E)} (hy : HasLeftInv y)
+lemma submoduleIndex_gram_eq_discriminant_sq [HasEnoughRootsOfUnity E 5040] {c : S.Classes} {r : ℕ}
+    {y : Matrix 𝔰.κ (Fin r) E} {a : GL (Fin r) (𝔸f E)} (hy : HasLeftInv y)
     (h_le : colLattice (Ô E) (finAdeleMatrix y * a.val) ≤ S.classLatticeX₀ c) :
     (submoduleIndex (colLattice (Ô E) ((finAdeleMatrix y * a.val)ᴴ * (finAdeleMatrix y * a.val))ᵀ)
         (intVectors (Ô E) (Fin r)) : ℝ) =
@@ -530,7 +541,6 @@ lemma submoduleIndex_gram_eq_discriminant_sq {c : S.Classes} {r : ℕ} {y : Matr
   exact submoduleIndex_colLattice_gram_transpose hy a
     (isIntMatrix_conjTranspose_mul_of_classCoordX₀ h_int h_int)
 
-omit [HasPrimitiveRoot5040 E] in
 /-- Let `Λ` be the lattice of the class `c`, and let `L ⊆ Λ ∩ X₀` have the basis `m = y a`, where
 the columns of the rational matrix `y` are independent. Let `w` be a rational matrix such that each
 row of `w a` is an integral combination of the rows of the Gram matrix `mᴴ m`; that is, the map
@@ -602,7 +612,8 @@ matrix of products of the standard frame with its image under `γ`, and write `F
 for the coordinates in `X₀` of that image. Let `w` be a lift of `L` for `γ`: `D_A⁻¹ w a` is
 integral and `F(γ)ᴴ y + M Ξ₀ᴴ w = 0`. Let each row of `D_A⁻¹ (w' - w) a` be an integral combination
 of the rows of `mᴴ m`. Then `F(u γ)ᴴ y = -M Ξ₀ᴴ w'` for some move `u ∈ S.classUnipotent₀ c`. -/
-lemma IsLift.exists_conjTranspose_framePartX₀_mul_eq_neg {c : S.Classes} {r : ℕ}
+lemma IsLift.exists_conjTranspose_framePartX₀_mul_eq_neg [HasEnoughRootsOfUnity E 5040]
+    {c : S.Classes} {r : ℕ}
     {y : Matrix 𝔰.κ (Fin r) E} {γ : S.G E} {a : GL (Fin r) (𝔸f E)}
     {w w' : Matrix (Fin 𝔰.ϱ) (Fin r) E}
     (hw : IsLift γ y a w) (hy : HasLeftInv y)
@@ -640,12 +651,17 @@ lemma IsLift.exists_conjTranspose_framePartX₀_mul_eq_neg {c : S.Classes} {r : 
 
 /-! ## The lattice orthogonal to `L` -/
 
+section
+
+variable [HasEnoughRootsOfUnity E 5040]
+
 /-- The lattice `P = Λ ∩ X₀ ∩ L^⊥`, where `Λ` is the lattice of the class `c` and the columns of `y`
 span the same space as `L`. -/
 noncomputable def complementLattice (S : Filling E 𝔰) {r : ℕ} (c : S.Classes)
     (y : Matrix 𝔰.κ (Fin r) E) : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
   saturatedLattice (S.gram_classCoordX₀ c) (LinearMap.ker yᴴ.mulVecLin)
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `Λ` be the lattice of the class `c`. A rational vector of `Λ ∩ X₀` that is orthogonal to the
 columns of `y` lies in the lattice `P = complementLattice c y`. -/
 lemma coe_mem_complementLattice {c : S.Classes} {r : ℕ} {y : Matrix 𝔰.κ (Fin r) E} {v : 𝔰.κ → E}
@@ -664,11 +680,12 @@ lemma submoduleIndex_smul_complementLattice {c : S.Classes} {r : ℕ} {y : Matri
   rw [complementLattice, submoduleIndex_smul_saturatedLattice _ _ hd,
     finrank_ker_conjTranspose h_rank hy]
 
+end
+
 /-! ## Congruent parts in `X₀` -/
 
 variable {c : S.Classes} {j : Fin (𝔰.ϱ + 2)} {γ γ' : S.G E}
 
-omit [HasPrimitiveRoot5040 E] in
 /-- Let `γ` and `γ'` have the same matrix `Z` of products of the standard frame with its image, and
 the cell rank `j`. For `γ` this means, with `D_i` the leading minor of order `i` of `Z`: for some
 `t` with `t star t = 1` and every index `a ≥ j`, the flags of the frame and of its image share a
@@ -703,7 +720,8 @@ lemma HasCellRank.sum_norm_sq_sub_mul_inv_lt_one (hγ : S.HasCellRank j γ)
       rw [← Finset.mul_sum, Finset.sum_add_distrib]
       linarith
 
-omit [HasPrimitiveRoot5040 E] in
+namespace HasCellRank
+
 /-- Let `E` contain a primitive 5040th root of unity, and let `S` have the congruence level
 `M = S.M`. Let `γ` and `γ'` have the same integral matrix `Z = S.frameProducts γ` of products of the
 standard frame with its image, with the leading minor `δ` of order `j`. Let both have the cell rank
@@ -713,7 +731,7 @@ nonzero exactly when `j = ϱ + 1`. Let the idele `d` be the number `M δ`. If th
 of the images of the frame under `γ'` and `γ` (`framePartX₀`) are congruent modulo `d (Λ ∩ X₀)`,
 with `Λ` the lattice of the class `c`, then they differ by `M η Ξ₀`, where the columns of `η` are
 rational vectors of `Λ ∩ X₀` and `Ξ₀` consists of the first `ϱ` rows of `Z`. -/
-lemma HasCellRank.exists_framePartX₀_sub_eq {d : (𝔸f E)ˣ} (hγ : S.HasCellRank j γ)
+lemma exists_framePartX₀_sub_eq {d : (𝔸f E)ˣ} (hγ : S.HasCellRank j γ)
     (hγ' : S.HasCellRank j γ') (hZ : S.frameProducts γ' = S.frameProducts γ)
     (hd : d.val =
       (((S.cW : E) ^ (3 * 𝔰.ϱ * 𝔰.n) * (S.M * leadingMinor (S.frameProducts γ) j) : E) : 𝔸f E))
@@ -857,7 +875,8 @@ lemma HasCellRank.exists_framePartX₀_sub_eq {d : (𝔸f E)ˣ} (hγ : S.HasCell
 `c_W ^ (2 ϱ - a - b)`) and cell rank `j`, with `d = c_W ^ (3 ϱ n) * M δ`. If `(c_W ^ ϱ) •
 (framePartX₀ γ' - framePartX₀ γ)` is congruent to zero modulo `d (Λ ∩ X₀)`, then
 `framePartX₀ (u γ') = framePartX₀ γ` for some `u ∈ S.classUnipotent₀ c`. -/
-lemma HasCellRank.exists_framePartX₀_mul_eq_of_sub_mem {d : (𝔸f E)ˣ} (hγ : S.HasCellRank j γ)
+lemma exists_framePartX₀_mul_eq_of_sub_mem [HasEnoughRootsOfUnity E 5040] {d : (𝔸f E)ˣ}
+    (hγ : S.HasCellRank j γ)
     (hγ' : S.HasCellRank j γ') (hZ : S.frameProducts γ' = S.frameProducts γ)
     (hd : d.val =
       (((S.cW : E) ^ (3 * 𝔰.ϱ * 𝔰.n) * (S.M * leadingMinor (S.frameProducts γ) j) : E) : 𝔸f E))
@@ -878,11 +897,10 @@ lemma HasCellRank.exists_framePartX₀_mul_eq_of_sub_mem {d : (𝔸f E)ˣ} (hγ 
     exists_framePartX₀_mul_eq_sub_smul c hη
   exact ⟨u, hu, by rw [h_moved, hZ, ← h_diff, _root_.sub_sub_cancel]⟩
 
+end HasCellRank
+
 /-! ## The moduli of the second and the third round -/
 
-variable [S.IsAdmissible]
-
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
 /-- An element of `E` whose squared absolute value is at most `b ^ e` at every infinite place has
 generalised index at most `b ^ (e f)`, where `b = S.b` and `f` is the number of infinite places. -/
 lemma genIndex_algebraMap_le_pow_of_norm_sq_le {x : E} {e : ℕ}
@@ -891,7 +909,6 @@ lemma genIndex_algebraMap_le_pow_of_norm_sq_le {x : E} {e : ℕ}
   grw [genIndex_algebraMap, abs_norm_eq_prod_norm_sq, pow_mul, h_place]
   simp
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
 private lemma genIndex_le_of_norm_le_frame_bound {x : E}
     (h : ∀ v : InfinitePlace E, ‖Φ v x‖ ≤ S.M * S.b ^ (280 * 𝔰.n ^ 2)) :
     genIndex (x : 𝔸f E) ≤ S.b ^ (2 * 𝔰.n ^ 3 * numInfPlaces E) := by
@@ -912,9 +929,9 @@ private lemma genIndex_le_of_norm_le_frame_bound {x : E}
         _ ≤ 20 * 𝔰.n ^ 2 := by omega
       omega
 
-omit [HasPrimitiveRoot5040 E] in
 /-- For a near term `γ`, the generalised index of `c_W ^ (3 ϱ n) M δ` is at most `b ^ (2 n³ f)`. -/
-lemma IsNear.genIndex_M_mul_leadingMinor_le {γ : S.G E} (j : Fin (𝔰.ϱ + 2)) (h_near : S.IsNear γ) :
+lemma IsNear.genIndex_M_mul_leadingMinor_le [S.IsAdmissible] {γ : S.G E} (j : Fin (𝔰.ϱ + 2))
+    (h_near : S.IsNear γ) :
     genIndex (((S.cW : E) ^ (3 * 𝔰.ϱ * 𝔰.n) * (S.M * leadingMinor (S.frameProducts γ) j) : E) :
         𝔸f E) ≤
       S.b ^ (2 * 𝔰.n ^ 3 * numInfPlaces E) := by
@@ -942,7 +959,6 @@ lemma IsNear.genIndex_M_mul_leadingMinor_le {γ : S.G E} (j : Fin (𝔰.ϱ + 2))
     _ ≤ S.M * S.b ^ (280 * 𝔰.n ^ 2) :=
         mul_le_mul_of_nonneg_left (pow_le_pow_right₀ S.one_le_b (by norm_num)) (Nat.cast_nonneg _)
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
 /-- If `c_W ^ (2 ϱ - a - b) * Z a b` is integral for all entries `a, b`, then
 `c_W ^ (5 ϱ n) * frameModulus j Z` is integral in `Ô E`. -/
 lemma frameModulus_mem_integralAdeles_of_isIntegral {j : Fin (𝔰.ϱ + 2)}
@@ -993,10 +1009,10 @@ lemma frameModulus_mem_integralAdeles_of_isIntegral {j : Fin (𝔰.ϱ + 2)}
   exact mul_mem (natCast_mem (Ô E) S.M)
     (Subring.mem_comap.1 (hY_scale.mul hY_scale.conjTranspose).det_mem)
 
-omit [HasPrimitiveRoot5040 E] in
 /-- For a near term `γ`, the generalised index of `c_W ^ (5 ϱ n) * S.frameModulus j (S.frameProducts γ)`
 is at most `b ^ (2 n³ f)`. -/
-lemma IsNear.genIndex_frameModulus_le {j : Fin (𝔰.ϱ + 2)} {γ : S.G E} (h_near : S.IsNear γ) :
+lemma IsNear.genIndex_frameModulus_le [S.IsAdmissible] {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
+    (h_near : S.IsNear γ) :
     genIndex (((S.cW : E) ^ (5 * 𝔰.ϱ * 𝔰.n) * S.frameModulus j (S.frameProducts γ) : E) : 𝔸f E) ≤
       S.b ^ (2 * 𝔰.n ^ 3 * numInfPlaces E) := by
   refine genIndex_le_of_norm_le_frame_bound fun v ↦ ?_

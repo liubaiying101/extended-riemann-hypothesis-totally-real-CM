@@ -4,6 +4,7 @@ public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.PolDer
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.PolLieAlgebra
 public import Lib.HilbertModularForms.Geometry.Crystalline.AbelianOmegaPullbackAux1
 import Mathlib.Tactic.Lemma
+import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
@@ -47,7 +48,7 @@ def unitSpecΓEquiv (R : Type u) [CommRing R] :
       let y₀ : Γ(N, ⊤) := y
       have h1 : ((r : CommRingCat.of R) • y : Γ(N, ⊤)) =
           (Scheme.ΓSpecIso (.of R)).inv r • y₀ := by
-        erw [Scheme.Modules.smul_Spec_def, TopCat.Presheaf.map_apply_eq_self]
+        erw [Scheme.Modules.smul_Spec_def, Functor.map_apply_eq_self]
       let z : Γ(Spec (.of R), ⊤) := y
       have h2 : ((Scheme.ΓSpecIso (.of R)).inv r : Γ(Spec (.of R), ⊤)) • y₀ =
           ((Scheme.ΓSpecIso (.of R)).inv r * z : Γ(Spec (.of R), ⊤)) := rfl
@@ -165,7 +166,7 @@ lemma hodgeDualSheafHom_smul (R : Type u) [CommRing R] (A : AbelianScheme (Spec 
       have h1 : (((r : CommRingCat.of R) • ((unitSpecΓEquiv R).symm (v y)) :
           moduleSpecΓFunctor.obj N) : Γ(N, ⊤)) =
           (Scheme.ΓSpecIso (.of R)).inv r • y₀ := by
-        erw [Scheme.Modules.smul_Spec_def, TopCat.Presheaf.map_apply_eq_self]
+        erw [Scheme.Modules.smul_Spec_def, Functor.map_apply_eq_self]
       rw [globalSectionsSmul_app]
       change ((N.smul ((Spec (.of R)).presheaf.map (⊤ : (Spec (.of R)).Opens).leTop.op
           (baseRingToGlobalSections R (Spec (.of R)) r))).asHom _) = _

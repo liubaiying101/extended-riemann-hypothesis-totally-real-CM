@@ -80,8 +80,11 @@ correspondences. No trace is computed here. The statement is that if a combinati
 kills the Hodge classes of degree at most the dimension d under the Hodge–Tate map λ_h, then the z^h
 coefficients of the local terms det(1−zA)/det(1−A) at simple coincidences add up to zero. Source:
 M. F. Atiyah, R. Bott, A Lefschetz fixed point formula for elliptic complexes II, Ann. of Math. 88
-(1968) 451-491; G. Kondyrev, A. Prikhodko, Holomorphic Atiyah-Bott formula for correspondences,
-Arnold Math. J. (2022); SGA5 III 6.12.
+(1968) 451-491, formula (4.9) with (4.10), p. 458, for a single map with transversal fixed points
+(bundle version Thm 4.12, pp. 458–459); there the local term of weight h is tr Λ^h A / det(1−A),
+which differs from the z^h coefficient above by the sign (−1)^h; G. Kondyrev, A. Prikhodko,
+Holomorphic Atiyah-Bott formula for correspondences, Arnold Math. J. (2022), for correspondences;
+SGA5 III 6.12.
 -/
 
 @[expose] public section
@@ -89,15 +92,20 @@ Arnold Math. J. (2022); SGA5 III 6.12.
 open CategoryTheory AlgebraicGeometry Polynomial Finset CartesianMonoidalCategory Functor
   MonoidalCategory
 
+variable {E k : Type} [Field E] [Field k] [Algebra E k]
+
+namespace New.Variety
+
+variable [CharZero E] {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
+  (f g : W ⟶ restrictAlg E k ⋙ X) (t : k) {d q q' : ℕ} (e : q' + q = d)
+  (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q')
+
 /-- Let `f g : W ⟶ X` be maps from a functor on `k`-algebras to a functor on `E`-algebras restricted
 to `k`-algebras, and `t` in `k`. Pulling the cross product `x × y` of two Hodge classes of `X` back
 along `scaledGraph t f g` (`w ↦ (f (s_t w), g w)`, where `s_t : (a, m) ↦ (a, t m)` scales the module
 part of `A ⊕ M`), after base change to `k`, gives the cup product of the scaled pull-back
 `s_t f^* x` and of `g^* y`, restricted to the diagonal of `W`. -/
-lemma New.Variety.map_scaledGraph_baseChange_cross {E k : Type} [Field E] [CharZero E] [Field k]
-    [CharZero k] [Algebra E k] {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
-    (f g : W ⟶ restrictAlg E k ⋙ X) (t : k) {d q q' : ℕ} (e : q' + q = d)
-    (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q') :
+lemma map_scaledGraph_baseChange_cross [CharZero k] :
     H.map hodgeCoeff (freeAb.map (scaledGraph t f g)) d
         (HodgeH.baseChange (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.mulPairing x y e :))) =
       HodgeH.map (freeAb.map (lift (𝟙 W) (𝟙 W)) ≫ freeAb.prod W W)
@@ -124,11 +132,7 @@ lemma New.Variety.map_scaledGraph_baseChange_cross {E k : Type} [Field E] [CharZ
 expands as a polynomial in `t` of degree `d`, whose `t ^ j` coefficient is the diagonal pull-back of
 the cross product of `λ_{d - j} (g^* y)` and `λ_j (f^* x)` with the Koszul sign and binomial weight
 from `hodgeTateMap_cup`. -/
-private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} {E k : Type}
-    [Field E] [CharZero E] [Field k] [EmbeddedInQpBar p k] [Algebra E k]
-    {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
-    (f g : W ⟶ restrictAlg E k ⋙ X) (t : k) {d q q' : ℕ} (e : q' + q = d)
-    (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q') :
+private lemma hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} [EmbeddedInQpBar p k] :
     hodgeTateMap (N := freeAb W) d
         (H.map hodgeCoeff (freeAb.map (scaledGraph t f g)) d
           (HodgeH.baseChange (HodgeH.map (freeAb.prod X X)
@@ -148,12 +152,13 @@ private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} {E
   rw [hodgeTateMap_scale]
   exact (congrArg Δ (_root_.map_smul _ _ _)).trans (_root_.map_smul _ _ _)
 
+end New.Variety
+
 /-- The weighted pull-back of a cross product along the scaled graphs is polynomial in the scale.
 Its coefficient of degree `h` vanishes when the weighted pull-backs of the first factor vanish
 under the weight-`h` Hodge–Tate map. -/
-private lemma New.Variety.exists_polynomial_scaledGraph_cross {p : ℕ} {E k : Type}
-    {d h : ℕ} {I : Type} [Field E] [CharZero E] [Field k] [EmbeddedInQpBar p k] [Algebra E k]
-    {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
+private lemma New.Variety.exists_polynomial_scaledGraph_cross {p d h : ℕ} {I : Type}
+    [CharZero E] [EmbeddedInQpBar p k] {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
     (f : I → (W ⟶ restrictAlg E k ⋙ X)) (g : W ⟶ restrictAlg E k ⋙ X) {b : I →₀ k}
     {q q' : ℕ} (e : q' + q = d) (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q')
     (h_wt : h ≤ d →
@@ -184,6 +189,18 @@ private lemma New.Variety.exists_polynomial_scaledGraph_cross {p : ℕ} {E k : T
     change b i * M j (v i j) * t ^ j = b i * (t ^ j * M j (v i j))
     ring
 
+variable {A : Type*} [CommRing A] [Algebra A E] {d : ℕ} {I : Type} {R : Subalgebra A E}
+  {W Y : Over (Spec (CommRingCat.of R))} {u : I → (W ⟶ Y)} {b : I →₀ k}
+
+/-- Base change to `k` followed by pull-back along the scaled graph `(f ∘ s_t, c)` on degree-`d`
+Hodge cohomology. -/
+private noncomputable abbrev New.Variety.scaledGraphPullback (t : k) (f c : W ⟶ Y) :
+    HodgeH (freeAb.obj (algPointsOf E (CommRingCat.of R) Y ⊗ algPointsOf E (CommRingCat.of R) Y)) d
+      →+ HodgeH (freeAb (algPointsOf k (CommRingCat.of R) W)) d :=
+  (H.map hodgeCoeff
+    (freeAb.map (scaledGraph t ((algPoints k (CommRingCat.of R)).map f)
+      ((algPoints k (CommRingCat.of R)).map c))) d).comp HodgeH.baseChange
+
 /-- The vanishing half of the Woods Hole argument. Let `u i : W ⟶ Y` be maps over `R` and `b i ∈ k`
 almost all zero. Assume that `Y` over `E` (`algPointsOf E R Y`, the functor of `E`-algebra points of
 `Y`) has an atlas of dimension `d`, and that `h > d` or the sum of the `b i • λ_h ((u i)^* x)` is
@@ -194,10 +211,8 @@ every class `z` of `Y × Y`, the sum of the `b i · φ (λ_d (Φ t i z))` is pol
 with vanishing coefficient of degree `h`.
 Here `Φ t i z` is `z` pulled back along `(u i ∘ s_t, c)` (`New.Variety.scaledGraph`), with
 `s_t : (a, m) ↦ (a, t m)` on the square-zero extension `B ⊕ M` of a `k`-algebra `B`. -/
-lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p : ℕ} {A : Type*} {E k : Type}
-    {d h : ℕ} {I : Type} [CommRing A] [Field E] [CharZero E] [Algebra A E] [Field k]
-    [EmbeddedInQpBar p k] [Algebra E k] {R : Subalgebra A E}
-    {W Y : Over (Spec (CommRingCat.of R))} {u : I → (W ⟶ Y)} {b : I →₀ k}
+lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p h : ℕ} [CharZero E]
+    [EmbeddedInQpBar p k]
     (hY_atlas : HasAtlas d (algPointsOf E (CommRingCat.of R) Y))
     (h_null : h ≤ d → ∀ q : ℕ, q ≤ d →
       ∀ x : HodgeH (freeAb.obj ((algPoints E (CommRingCat.of R)).obj Y)) q,
@@ -210,17 +225,12 @@ lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p : ℕ} {A : Typ
     ∃ Q : k[X], Q.coeff h = 0 ∧ ∀ t : k, Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d
       (H.map hodgeCoeff (freeAb.map (scaledGraph t ((algPoints k (CommRingCat.of R)).map (u i))
         ((algPoints k (CommRingCat.of R)).map c))) d (HodgeH.baseChange z))) := by
-  let XY : CommAlg E ⥤ Type 1 := algPointsOf E (CommRingCat.of R) Y
-  let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
-  let D (f : W ⟶ Y) : XW ⟶ restrictAlg E k ⋙ XY := (algPoints k (CommRingCat.of R)).map f
-  -- `Φ t i` is base change to `k` followed by pull-back along `(u i ∘ s_t, c)`.
-  let Φ (t : k) (i : b.support) : HodgeH (freeAb.obj (XY ⊗ XY)) d →+ HodgeH (freeAb XW) d :=
-    (H.map hodgeCoeff (freeAb.map (scaledGraph t (D (u i)) (D c))) d).comp HodgeH.baseChange
-  -- restate the goal with `Φ`, and `φ`, `z` in terms of `XW`, `XY`
-  revert φ z
-  intro (φ : Module.Dual k (PairH (freeAb XW))) (z : HodgeH (freeAb.obj (XY ⊗ XY)) d)
+  let D (f : W ⟶ Y) :
+      algPointsOf k (CommRingCat.of R) W ⟶ restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y :=
+    (algPoints k (CommRingCat.of R)).map f
+  -- restate the goal in terms of `scaledGraphPullback`
   change ∃ Q : k[X], Q.coeff h = 0 ∧ ∀ t : k,
-    Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d (Φ t i z))
+    Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d (scaledGraphPullback (d := d) t (u i) c z))
   -- Künneth expresses the class as a sum of cross products. Add their polynomials.
   induction kunneth z using AddSubmonoid.closure_induction_left with
   | zero => exact ⟨0, by simp, by simp⟩
@@ -239,13 +249,35 @@ lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p : ℕ} {A : Typ
       simp only [eval_add, hPeval, hQeval, _root_.map_add, mul_add, sum_add_distrib]
       rfl⟩
 
+/-- If every `k`-point coincidence of `c, f : W ⟶ Y` carries a tangent polynomial `P` with
+`P(1) ≠ 0`, then `c` and `f` have a finite coincidence set (`IsCoincidenceSet`). -/
+private lemma New.Variety.exists_isCoincidenceSet_of_isTangentPoly [IsAlgClosed k]
+    [IsSeparated Y.hom] (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W))
+    (c f : W ⟶ Y)
+    (hP : ∀ y : PointsIn W (CommAlgCat.of k k),
+      ((algPoints k (CommRingCat.of R)).map c).app _ y =
+        ((algPoints k (CommRingCat.of R)).map f).app _ y →
+      ∃ P : k[X], IsTangentPoly d ((algPoints k (CommRingCat.of R)).map c)
+        ((algPoints k (CommRingCat.of R)).map f) y P ∧ P.eval 1 ≠ 0) :
+    ∃ s : Finset ((algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k)),
+      IsCoincidenceSet ((algPoints k (CommRingCat.of R)).map f)
+        ((algPoints k (CommRingCat.of R)).map c) s := by
+  let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
+  let D (g : W ⟶ Y) : XW ⟶ restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y :=
+    (algPoints k (CommRingCat.of R)).map g
+  obtain ⟨r, chart, h_cover⟩ := hW_atlas.exists_finite_charts
+  refine exists_isCoincidenceSet _ _ (hX := isSeparatedFunctor_algPointsOf) (fun x e ↦ ?_) chart
+    fun K hK x _ ↦ h_cover K hK x
+  -- a `k[ε]`-valued coincidence reduces to a `k`-valued one
+  have h_red : (D c).app _ (XW.map SqZeroExt.fst x) = (D f).app _ (XW.map SqZeroExt.fst x) :=
+    ULift.down_inj.1 (by congrm _ ≫ $e.1)
+  obtain ⟨P, hP_tan, hP_ne⟩ := hP (XW.map SqZeroExt.fst x) h_red
+  exact hP_tan.constIfCoincident (c := D c) hW_atlas.isChartCovered hP_ne rfl e
+
 /-- Reducedness of the coincidences of `c` and `u i` from nonvanishing tangent polynomials:
 given an atlas `hW_atlas` of `W` over `k` and tangent polynomials `P` with `P(1) ≠ 0` at every
 coincidence in `S`, each `u i` and `c` have a finite coincidence set `s i` whose union is `S`. -/
-private lemma New.Variety.exists_coincidenceSet_of_isTangentPoly {A : Type*} {E k : Type}
-    {d : ℕ} {I : Type} [CommRing A] [Field E] [Field k] [IsAlgClosed k] [Algebra A E] [Algebra E k]
-    {R : Subalgebra A E}
-    {W Y : Over (Spec (CommRingCat.of R))} [IsSeparated Y.hom] {u : I → (W ⟶ Y)} {b : I →₀ k}
+private lemma New.Variety.exists_coincidenceSet_of_isTangentPoly [IsAlgClosed k] [IsSeparated Y.hom]
     (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W)) (c : W ⟶ Y)
     {S : Set (Σ _ : b.support, PointsIn W (CommAlgCat.of k k))}
     (hS_def : ∀ w : Σ _ : b.support, PointsIn W (CommAlgCat.of k k),
@@ -258,33 +290,53 @@ private lemma New.Variety.exists_coincidenceSet_of_isTangentPoly {A : Type*} {E 
       (∀ i : b.support, IsCoincidenceSet ((algPoints k (CommRingCat.of R)).map (u i))
         ((algPoints k (CommRingCat.of R)).map c) (s i)) ∧
       S = univ.sigma s := by
-  let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
-  let D (f : W ⟶ Y) : XW ⟶ restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y :=
-    (algPoints k (CommRingCat.of R)).map f
-  have h_const (y : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) (hy : y ∈ S)
-      (x : XW.obj (CommAlgCat.of k (DualNumber k))) (hx : XW.map SqZeroExt.fst x = y.snd) :
-      ConstIfCoincident (D (u y.fst)) (D c) x :=
-    IsTangentPoly.constIfCoincident (c := D c) (hP y hy).left hW_atlas.isChartCovered
-      (hP y hy).right hx
-  have h_coin (i : b.support) :
-      ∃ s : Finset (XW.obj (CommAlgCat.of k k)), IsCoincidenceSet (D (u i)) (D c) s := by
-    obtain ⟨r, chart, h_cover⟩ := hW_atlas.exists_finite_charts
-    -- a `k[ε]`-valued coincidence reduces to a `k`-valued one, a point of `S`
-    have h_mem_red (x : XW.obj (CommAlgCat.of k (DualNumber k)))
-        (e : (D c).app _ x = (D (u i)).app _ x) :
-        (⟨i, XW.map SqZeroExt.fst x⟩ : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) ∈ S := by
-      rw [hS_def]
-      exact ULift.down_inj.1 (by congrm _ ≫ $e.1)
-    exact exists_isCoincidenceSet _ _ (hX := isSeparatedFunctor_algPointsOf)
-      (fun x e ↦ h_const ⟨i, XW.map SqZeroExt.fst x⟩ (h_mem_red x e) x rfl e) chart
-      fun K hK x _ ↦ h_cover K hK x
-  choose s hs using h_coin
+  choose s hs using fun i : b.support ↦
+    exists_isCoincidenceSet_of_isTangentPoly hW_atlas c (u i) fun y hy ↦
+      ⟨P ⟨i, y⟩, hP ⟨i, y⟩ ((hS_def ⟨i, y⟩).2 hy)⟩
   refine ⟨s, hs, Set.ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩⟩
   · -- a coincidence at a `k`-point comes from a point of `s`
     obtain ⟨-, -, hs_all⟩ := hs w.fst
     simpa using hs_all _ (Field.toIsField k) _ ((hS_def w).1 hw)
   · obtain ⟨-, hs_coin, -⟩ := hs w.fst
     exact (hS_def w).2 (hs_coin w.snd (by simpa using hw))
+
+/-- Over an infinite field `k`, if a polynomial `Q` satisfies `Q.eval t = ∑ i, b i * φ (Φ t i)` for
+every `t : k`, where each `Φ t i` is a sum over `w ∈ s i` of `(P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1`
+times a vector on which `φ` takes the value `1`, then
+`Q = ∑ i, ∑ w ∈ s i, (b i / (P ⟨i, w⟩).eval 1) • P ⟨i, w⟩`. -/
+private lemma polynomial_eq_sum_div_eval_one_smul {k : Type*} [Field k] [Infinite k]
+    {ι : Type*} [Fintype ι] {α : Type*} {M : Type*} [AddCommGroup M] [Module k M]
+    (b : ι → k) (s : ι → Finset α) (P : (Σ _ : ι, α) → k[X])
+    (φ : Module.Dual k M) (v : α → M) (hφ : ∀ w : α, φ (v w) = 1)
+    (Φ : k → ι → M)
+    (hΦ : ∀ (i : ι) (t : k), Φ t i = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • v w)
+    {Q : k[X]} (hQeval : ∀ t : k, Q.eval t = ∑ i : ι, b i * φ (Φ t i)) :
+    Q = ∑ i : ι, ∑ w ∈ s i, (b i / (P ⟨i, w⟩).eval 1) • P ⟨i, w⟩ := by
+  apply Polynomial.funext
+  intro t
+  rw [hQeval t]
+  simp [hΦ, hφ, eval_finsetSum, mul_sum, div_eq_mul_inv, mul_comm, mul_left_comm]
+
+/-- Given an atlas `hW_atlas` of `W`, tangent polynomials `P` with `P(1) ≠ 0` on `s₀`, and a class
+`v` satisfying the local-terms formula along `(f, g)` (`h_local`), `v` equals the sum over
+`w ∈ s₀` of `(P w).eval t / (P w).eval 1` times `pointClass d w`. -/
+private lemma New.Variety.eq_sum_eval_div_eval_one_smul_pointClass
+    (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W))
+    {f g : algPointsOf k (CommRingCat.of R) W ⟶
+      restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y}
+    {s₀ : Finset ((algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k))}
+    {P : PointsIn W (CommAlgCat.of k k) → k[X]}
+    (hP : ∀ w ∈ s₀, IsTangentPoly d g f w (P w) ∧ (P w).eval 1 ≠ 0)
+    (t : k) {v : HodgeH (freeAb.obj (algPointsOf k (CommRingCat.of R) W)) d}
+    (h_local : ∀ r : (algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k) → k,
+      (∀ w ∈ s₀, HasJacobianRatio f g d t (r w) w) → v = ∑ w ∈ s₀, r w • pointClass d w) :
+    v = ∑ w ∈ s₀, ((P w).eval t / (P w).eval 1) • pointClass d w := by
+  -- A coincidence `w` has Jacobian ratio `P w t / P w 1`.
+  have h_ratio (w : PointsIn W (CommAlgCat.of k k)) (hw : w ∈ s₀) :
+      HasJacobianRatio f g d t ((P w).eval t / (P w).eval 1) w :=
+    IsTangentPoly.hasJacobianRatio_eval_div (c := g) (hP w hw).left hW_atlas.isChartCovered
+      (hP w hw).right t
+  exact h_local (fun w ↦ (P w).eval t / (P w).eval 1) h_ratio
 
 /-- Half of the Atiyah–Bott formula. Let `Y` be proper and `W` projective over `R`, a subalgebra of
 `E`; let `R → E → k → ℚ̄_p` with `E`, `k` fields of characteristic 0 and `k` algebraically closed
@@ -295,10 +347,8 @@ Hodge class `x` of `Y` over `E` of degree `q ≤ d`, read over `k`, with `λ_h` 
 `New.Variety.hodgeTateMap h`. Then `∑ b i [u i]` is `h`-null: for every `c : W ⟶ Y`, the local terms
 of weight `h` at the coincidences of `c` and the `u i` add up to zero (`New.Variety.IsNullFamily`).
 -/
-lemma New.Variety.ellAdicCohom.woods_hole {p : ℕ} {A : Type*} {E k : Type} {d h : ℕ} {I : Type}
-    [CommRing A] [Field E] [CharZero E] [Algebra A E] [Field k] [IsAlgClosed k]
-    [EmbeddedInQpBar p k] [Algebra E k] {R : Subalgebra A E}
-    {W Y : Over (Spec (CommRingCat.of R))} [IsProper Y.hom] {u : I → (W ⟶ Y)} {b : I →₀ k}
+lemma New.Variety.ellAdicCohom.woods_hole {p h : ℕ} [CharZero E] [IsAlgClosed k]
+    [EmbeddedInQpBar p k] [IsProper Y.hom]
     (hY_atlas : HasAtlas d (algPointsOf E (CommRingCat.of R) Y))
     (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W))
     (h_proj : HasProjEmbedding W.hom)
@@ -311,9 +361,10 @@ lemma New.Variety.ellAdicCohom.woods_hole {p : ℕ} {A : Type*} {E k : Type} {d 
   -- Apply a linear form taking point classes to one to the weighted pull-back of the diagonal.
   -- Künneth gives a polynomial with zero coefficient at h. The fixed-point formula computes its
   -- values from the tangent polynomials at the coincidences.
-  let XY : CommAlg E ⥤ Type 1 := algPointsOf E (CommRingCat.of R) Y
   let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
-  let D (f : W ⟶ Y) : XW ⟶ restrictAlg E k ⋙ XY := (algPoints k (CommRingCat.of R)).map f
+  let D (f : W ⟶ Y) :
+      algPointsOf k (CommRingCat.of R) W ⟶ restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y :=
+    (algPoints k (CommRingCat.of R)).map f
   -- `IsNullFamily`: given `c`, the set `S` of pairs `(i, y)` with `c y = u i y` at a `k`-point
   -- `y`, and tangent polynomials `P` with `P(1) ≠ 0` at them (`hP`), the local terms add up to zero
   intro (c : W ⟶ Y) S (P : (Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) → k[X])
@@ -325,35 +376,23 @@ lemma New.Variety.ellAdicCohom.woods_hole {p : ℕ} {A : Type*} {E k : Type} {d 
         φ (hodgeTateMap d z) = 1 :=
     Module.exists_dual_forall_apply_eq_one (linearIndepOn_hodgeTateMap_pointClass h_proj)
   -- `Φ t i` is base change to `k` followed by pull-back along `(u i ∘ s_t, c)`.
-  let Φ (t : k) (i : b.support) : HodgeH (freeAb.obj (XY ⊗ XY)) d →+ HodgeH (freeAb XW) d :=
-    (H.map hodgeCoeff (freeAb.map (scaledGraph t (D (u i)) (D c))) d).comp HodgeH.baseChange
-  -- A coincidence `y` has Jacobian ratio `P y t / P y 1` and is reduced, so the coincidences of `c`
-  -- and `u i` form a finite set `s i` of `k`-points.
-  have h_ratio (y : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) (hy : y ∈ S) (t : k) :
-      HasJacobianRatio (D (u y.fst)) (D c) d t ((P y).eval t / (P y).eval 1) y.snd :=
-    IsTangentPoly.hasJacobianRatio_eval_div (c := D c) (hP y hy).left hW_atlas.isChartCovered
-      (hP y hy).right t
+  let Φ (t : k) (i : b.support) := scaledGraphPullback (d := d) t (u i) c
+  -- The coincidences of `c` and `u i` are reduced and form a finite set `s i` of `k`-points.
   obtain ⟨s, hs, hS⟩ :=
     exists_coincidenceSet_of_isTangentPoly hW_atlas c (fun _ ↦ ULift.down_inj) hP
-  have h_mem (i : b.support) (w : XW.obj (CommAlgCat.of k k)) (hw : w ∈ s i) :
-      (⟨i, w⟩ : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) ∈ S := by
-    rw [hS]
-    simpa using hw
   have h_fix (i : b.support) (t : k) :
-      Φ t i δ = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w :=
-    (hδ (D (u i)) (D c) (s i) t (fun w ↦ (P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) (hs i)
-      fun w hw ↦ h_ratio ⟨i, w⟩ (h_mem i w hw) t).right
+      Φ t i δ = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w := by
+    exact eq_sum_eval_div_eval_one_smul_pointClass hW_atlas (f := D (u i)) (g := D c)
+      (P := fun w ↦ P ⟨i, w⟩) (fun w hw ↦ hP ⟨i, w⟩ (by rw [hS]; simpa using hw)) t fun r hr ↦
+        (hδ (D (u i)) (D c) (s i) t r (hs i) hr).right
   obtain ⟨Q, hQ, hQeval⟩ :=
     exists_polynomial_scaledGraph_coeff_eq_zero hY_atlas h_null c φ δ
   -- The diagonal formula identifies the polynomial by its values at every scale.
   have h_local : Q = ∑ i : b.support, ∑ w ∈ s i,
-      (b i / (P ⟨i, w⟩).eval 1) • P ⟨i, w⟩ := by
-    apply Polynomial.funext
-    intro t
-    change Q.eval t = _
-    rw [hQeval]
-    change (∑ i : b.support, b i * φ (hodgeTateMap d (Φ t i δ))) = _
-    simp [h_fix, hφ, eval_finsetSum, mul_sum, div_eq_mul_inv, mul_comm, mul_left_comm]
+      (b i / (P ⟨i, w⟩).eval 1) • P ⟨i, w⟩ :=
+    polynomial_eq_sum_div_eval_one_smul (fun i : b.support ↦ b i) s P φ
+      (fun w ↦ hodgeTateMap d (pointClass d w)) (fun w ↦ hφ _ ⟨w, rfl⟩)
+      (fun t i ↦ hodgeTateMap d (Φ t i δ)) (fun i t ↦ by simp [h_fix i t]) hQeval
   rw [hS]
   refine ⟨finite_toSet _, ?_⟩
   rw [finsum_mem_coe_finset, sum_sigma]

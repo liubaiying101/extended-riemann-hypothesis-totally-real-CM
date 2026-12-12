@@ -4,9 +4,11 @@ import Mathlib.Algebra.Divisibility.Prod
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.RingTheory.Hilbert90.Profinite
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.Adelic.Adeles.AdditiveCharacter
+import TauCeti.RingTheory.ProfiniteRing
 
 /-!
 # Hilbert 90 for GL_n and units under tame actions on Artinian, finite or profinite rings
@@ -46,7 +48,7 @@ open Matrix Finset Filter Subgroup Nat Function Ideal Quotient MulEquiv Algebra
 
 namespace New
 
-variable {R n B V : Type*} [CommRing R] [CommRing B] [Fintype n] [DecidableEq n]
+variable {R n B V : Type*} [CommRing R] [CommRing B] [Fintype n]
   {σ : R →+* R} {p : ℕ} {m x : R} {θ : B →+* B} [AddCommGroup V] [Module R V]
 
 /-! ### The five conditions of a tame action -/
@@ -59,9 +61,13 @@ lemma IsTameAtLevel.exists_dvd_sum_sub_one (h_tame : IsTameAtLevel σ p m) :
     ∃ e : R, m ∣ ∑ i ∈ range p, (σ ^ i) e - 1 :=
   let ⟨_, h_trace, _⟩ := h_tame; h_trace
 
+/-- If `σ` is tame at level `m` with exponent `p` (`IsTameAtLevel σ p m`),
+then `σ ^ p = 1`. -/
 lemma IsTameAtLevel.pow_eq_one (h_tame : IsTameAtLevel σ p m) : σ ^ p = 1 :=
   let ⟨_, _, h_pow, _⟩ := h_tame; h_pow
 
+/-- If `σ` is tame at level `m` with exponent `p` (`IsTameAtLevel σ p m`),
+then the exponent `p` is positive. -/
 lemma IsTameAtLevel.pos (h_tame : IsTameAtLevel σ p m) : 0 < p :=
   let ⟨_, _, _, hp, _⟩ := h_tame; hp
 
@@ -90,23 +96,6 @@ private lemma twistedNorm_eq_monoidHom {M : Type*} [Monoid M] (τ : M →* M) (k
 
 /-! ### Norms, traces and examples of tame actions -/
 
-/-- If `τ` sends each `a i` to `a (i + 1)` and `a p = a 0`, then `τ` fixes the product of the
-`a i` with `i < p`. -/
-@[to_additive fixed_sum /-- If `τ` sends each `a i` to `a (i + 1)` and `a p = a 0`, then `τ` fixes
-the sum of the `a i` with `i < p`. -/]
-lemma map_prod_range_eq_self_of_periodic {M : Type*} [CommMonoid M] (τ : M →* M) (a : ℕ → M)
-    (h_period : a p = a 0) (h_succ : ∀ i : ℕ, a (i + 1) = τ (a i)) :
-    τ (∏ i ∈ range p, a i) = ∏ i ∈ range p, a i := by
-  -- `τ` shifts the factors cyclically.
-  cases p with
-  | zero => simp
-  | succ p =>
-    calc
-      τ (∏ i ∈ range (p + 1), a i) = ∏ i ∈ range (p + 1), a (i + 1) := by
-        simp only [map_prod, h_succ]
-      _ = (∏ i ∈ range p, a (i + 1)) * a (p + 1) := prod_range_succ _ p
-      _ = ∏ i ∈ range (p + 1), a i := by rw [h_period, prod_range_succ']
-
 /-- For a ring endomorphism `σ` of `R`, an element `m` and `p : ℕ`, the `p`-th iterate of
 `y ↦ m * σ y` sends `x` to the norm `∏ i < p, (σ ^ i) m` times `(σ ^ p) x`. -/
 lemma iterate_mul_apply :
@@ -128,6 +117,7 @@ lemma isTameAtLevel_gal {K L : Type*} [Field K] [Field L] [Algebra K L] (σ : Ga
     IsTameAtLevel (R := L) σ (orderOf σ) 1 :=
   IsTameAtLevel.ofTauCeti (σ.isTameAtLevel_orderOf (isOfFinOrder_of_finite σ))
 
+/-- The identity automorphism acts tamely at level `m` with exponent `1`. -/
 lemma isTameAtLevel_one : IsTameAtLevel 1 1 m :=
   IsTameAtLevel.ofTauCeti (TauCeti.TameHilbert90.isTameAtLevel_id m)
 
@@ -139,7 +129,8 @@ lemma IsTameAtLevel.of_sq_eq_one_of_isUnit_sub (hσ : σ ^ 2 = 1) (hx : IsUnit (
   IsTameAtLevel.ofTauCeti (TauCeti.TameHilbert90.IsTameAtLevel.of_sq_eq_one_of_isUnit_sub hσ hx hm)
 
 lemma isFixedPt_prod_range_pow_apply (hσ : σ ^ p = 1) : IsFixedPt σ (∏ i ∈ range p, (σ ^ i) x) :=
-  map_prod_range_eq_self_of_periodic (σ : R →* R) (fun i ↦ (σ ^ i) x) (by rw [hσ, pow_zero])
+  Finset.map_prod_range_eq_self_of_periodic (σ : R →* R) (fun i ↦ (σ ^ i) x)
+    (by rw [hσ, pow_zero])
     fun i ↦ by simp [iterate_succ_apply', -iterate_succ]
 
 /-! ### Profinite rings -/
@@ -165,67 +156,26 @@ lemma isProfiniteRing_intAdeles {E : Type*} [Field E] [NumberField E] : IsProfin
     simp [dvd_def, Subtype.ext_iff, eq_comm]
   simpa only [key] using existsUnique_eq'
 
-/-- An additive map preserves eventual congruence to a fixed value modulo a natural number. -/
-private lemma eventually_natCast_dvd_map_sub {α : Type*} {l : Filter α} (f : R →+ B)
-    {u : α → R} {x : R} {M : ℕ} (h : ∀ᶠ i in l, (M : R) ∣ u i - x) :
-    ∀ᶠ i in l, (M : B) ∣ f (u i) - f x := by
-  filter_upwards [h] with i ⟨c, hc⟩
-  exact ⟨f c, by simpa [← nsmul_eq_mul] using congrArg f hc⟩
+private theorem isProfiniteRing_iff_tauCeti {S : Type*} [CommRing S] :
+    IsProfiniteRing S ↔ TauCeti.IsProfiniteRing S :=
+  ⟨fun h ↦ ⟨h⟩, fun h ↦ h.existsUnique_ultralim⟩
 
-/-- If `R` is profinite (`New.IsProfiniteRing`) and `B` is an additive retract of `R`, through
-additive maps `i : B → R` and `r : R → B` with `r (i x) = x`, then `B` is profinite. -/
-lemma IsProfiniteRing.of_retract (hR : IsProfiniteRing R) (i : B →+ R) (r : R →+ B)
-    (hri : ∀ x : B, r (i x) = x) : IsProfiniteRing B := by
-  intro x
-  obtain ⟨L, hL, h_unique⟩ := hR (i ∘ x)
-  refine ⟨r L, fun M hM ↦ ?_, fun y hy ↦ ?_⟩
-  · simpa only [Function.comp_apply, hri] using eventually_natCast_dvd_map_sub r (hL M hM)
-  · have hiy : i y = L := h_unique (i y) fun M hM ↦ eventually_natCast_dvd_map_sub i (hy M hM)
-    rw [← hiy, hri]
-
-omit [DecidableEq n] in
 /-- If `R` is profinite (`New.IsProfiniteRing`), so is every ring `B` that is isomorphic as an
 additive group to `n → R`, through `coords`, for a finite type `n`. -/
 lemma IsProfiniteRing.of_addEquiv_pi (hR : IsProfiniteRing R) (coords : B ≃+ (n → R)) :
     IsProfiniteRing B := by
-  -- `n → R` is profinite, with limits taken coordinatewise, and `B` is a retract of it.
-  have h_pi : IsProfiniteRing (n → R) := by
-    intro x
-    -- `L k` is the limit of the `k`-th coordinates, and `hL` says that it is the only one
-    obtain ⟨L, hL⟩ : ∃ L : n → R, ∀ (k : n) (L' : R),
-        (∀ M : ℕ, M ≠ 0 → ∀ᶠ N : ℕ in hyperfilter ℕ, (M : R) ∣ x N k - L') ↔ L k = L' :=
-      forall_existsUnique_iff.mp fun k ↦ hR fun N ↦ x N k
-    refine ⟨L, fun M hM ↦ ?_, fun L' hL' ↦ ?_⟩
-    · -- each coordinate converges, and `n` is finite
-      filter_upwards [eventually_all.mpr fun k ↦ (hL k (L k)).mpr rfl M hM] with N hN
-      exact pi_dvd_iff.mpr fun k ↦ by simpa using hN k
-    · funext k
-      refine ((hL k (L' k)).mp fun M hM ↦ ?_).symm
-      exact (hL' M hM).mono fun N hN ↦ by simpa using pi_dvd_iff.mp hN k
-  exact h_pi.of_retract coords.toAddMonoidHom coords.symm coords.left_inv
+  have : TauCeti.IsProfiniteRing R := isProfiniteRing_iff_tauCeti.mp hR
+  exact isProfiniteRing_iff_tauCeti.mpr (TauCeti.IsProfiniteRing.of_addEquiv coords)
 
 /-- If `R` is profinite (`New.IsProfiniteRing`) and `σ` is tame at level `0`, so that `σ ^ p = 1`
 and some element of `R` has trace `1`, then the subring `σ.eqLocus 1` of elements fixed by `σ` is
 profinite. -/
 lemma IsProfiniteRing.eqLocus (hR : IsProfiniteRing R) (h_tame : IsTameAtLevel σ p 0) :
     IsProfiniteRing (σ.eqLocus 1) := by
-  -- With `e` of trace one, `x ↦ ∑ i < p, σ^[i] (e * x)` is an additive retraction of `R` onto the
-  -- fixed ring.
+  let : TauCeti.IsProfiniteRing R := ⟨hR⟩
   obtain ⟨e, he⟩ := h_tame.exists_dvd_sum_sub_one
-  have h_trace : ∑ i ∈ range p, σ^[i] e = 1 := by simpa [sub_eq_zero] using he
-  have h_period (y : R) : σ^[p] y = y := by
-    rw [← RingHom.coe_pow, h_tame.pow_eq_one, RingHom.coe_one, id_eq]
-  have h_fixed (x : R) : IsFixedPt σ (∑ i ∈ range p, σ^[i] (e * x)) :=
-    fixed_sum (σ : R →+ R) (fun i ↦ σ^[i] (e * x)) (h_period (e * x))
-      fun i ↦ iterate_succ_apply' σ i (e * x)
-  let retract : R →+ σ.eqLocus 1 :=
-    .mk' (fun x ↦ ⟨∑ i ∈ range p, σ^[i] (e * x), h_fixed x⟩) fun x y ↦
-      Subtype.ext (by simp [mul_add, sum_add_distrib])
-  refine hR.of_retract (σ.eqLocus 1).subtype.toAddMonoidHom retract fun x ↦ Subtype.ext ?_
-  -- for a fixed `x` the sum is the trace of `e` times `x`
-  change ∑ i ∈ range p, σ^[i] (e * x) = x
-  have hx_iter (i : ℕ) : σ^[i] (x : R) = x := iterate_fixed x.prop i
-  simp only [iterate_map_mul, hx_iter, ← sum_mul, h_trace, one_mul]
+  apply (TauCeti.isProfiniteRing_eqLocus h_tame.pow_eq_one (e := e) ?_).existsUnique_ultralim
+  simpa [sub_eq_zero] using he
 
 /-! ### Descent at a prime and Hilbert 90 -/
 
@@ -252,6 +202,8 @@ lemma IsTameAtLevel.exists_smul_mem_span_fixedPoints (h_tame : IsTameAtLevel σ 
     (τ : V →ₛₗ[σ] V) (hτ : ∀ v : V, τ^[p] v = v) (P : Ideal R) [hP : IsPrime P] (hm : m ∉ P) :
     ∃ r ∉ P, ∀ v : V, r • v ∈ Submodule.span R (fixedPoints τ) :=
   h_tame.toTauCeti.exists_smul_mem_span_fixedPoints τ hτ P hm
+
+variable [DecidableEq n]
 
 /-- Hilbert 90 for `GL n` at level `m`. Let `R` be Artinian or profinite, and let `σ` be tame at
 level `m`, meaning `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has `∑ i < p, (σ ^ i) e ≡ 1 mod m`,

@@ -7,18 +7,18 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.MvPolynomial.Basic
-import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
-import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.Algebra.Polynomial.Star
+public import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import Lib.General.Groups.CongruenceSubgroups
 
 /-!
 # Minors and polynomials of matrices
 
-This file contains general lemmas on matrices over commutative rings, and three definitions used
-elsewhere: a minor of a matrix of variables, a non-degeneracy condition on a trace form and a
-freeness condition on a family of integers.
+This file contains general lemmas on matrices over commutative rings. It defines variable minors,
+`New.Rows.stackedDet` for a constant matrix stacked above a matrix of variables, a non-degeneracy
+condition on a trace form and a freeness condition on a family of integers.
 
 ## Main definitions and results
 
@@ -28,11 +28,6 @@ freeness condition on a family of integers.
 * `New.HasNoSmallRelations e`: here `e : Fin n → ℤ`, with `n` a natural number. A sum of at most
   `(n + 1) ^ 2` of the integers `e i`, together with the number of terms, determines how often each
   `e i` occurs.
-* `New.det_eval_eq_zero_iff_not_linearIndependent`: over a field, finitely many functions
-  `v j : X → k` are linearly dependent if and only if all the determinants `det (v j (x i))` vanish.
-* `New.charpoly_dvd_charpoly_aeval_comp`, `New.isUnit_aeval_iff_isCoprime`: the characteristic
-  polynomial of `Y` divides that of `q(Y)` composed with `q`, and `z(Y)` is invertible iff `z` is
-  coprime to the characteristic polynomial of `Y`.
 * `New.exists_gl_map_eq_of_fixed`: an invertible matrix fixed by `σ` lifts along any injective
   ring map whose image contains the fixed points of `σ`.
 -/
@@ -44,6 +39,12 @@ freeness condition on a family of integers.
 section LetterMinor
 
 open Matrix MvPolynomial
+
+/-- The determinant of the square matrix formed by the columns `j` of the constant matrix `η` (rows
+`l`) stacked over the matrix of variables `X (τ, a, b)` (rows `n'`), both with columns `n`. -/
+noncomputable def New.Rows.stackedDet {Φ l n n' : Type} [Fintype l] [DecidableEq l] [Fintype n']
+    [DecidableEq n'] (τ : Φ) (η : Matrix l n ℂ) (j : l ⊕ n' → n) : MvPolynomial (Φ × n' × n) ℂ :=
+  (((η.map C).fromRows (of fun (a : n') (b : n) ↦ X (τ, a, b))).submatrix id j).det
 
 variable {Φ : Type*} {l : Type*} {n n' : Type*} [Fintype l] [DecidableEq l]
 
@@ -74,7 +75,7 @@ section TraceFormDefs
 
 open Matrix
 
-variable {k G n : Type} [Field k] [Group G] [Fintype n] [DecidableEq n]
+variable {k G n : Type} [Field k] [Monoid G] [Fintype n] [DecidableEq n]
 
 /-- The trace form is non-degenerate on the span of the matrices `r g`: any `x` in that span with
 `tr (x * r g) = 0` for all `g` is zero. -/
@@ -86,13 +87,6 @@ def New.IsTraceNondeg (r : G →* GL n k) : Prop :=
 `∑ α i = ∑ β i ≤ (n + 1) ^ 2` and `∑ α i * e i = ∑ β i * e i` are equal. -/
 def New.HasNoSmallRelations {n : ℕ} (e : Fin n → ℤ) : Prop :=
   ∀ d : ℕ, d ≤ (n + 1) ^ 2 → {α : Fin n →₀ ℕ | Finsupp.degree α = d}.InjOn (Finsupp.weight e)
-
-/-- Functions `v j : X → k` to a field, indexed by the finite type `n`, are linearly dependent if
-and only if, for every family of points `x : n → X`, the determinant of the square evaluation
-matrix `of (flip v ∘ x)`, with entries `v j (x i)`, is zero. -/
-lemma New.det_eval_eq_zero_iff_not_linearIndependent {X : Type*} {v : n → X → k} :
-    (∀ x : n → X, det (of (flip v ∘ x)) = 0) ↔ ¬LinearIndependent k v :=
-  TauCeti.det_eval_eq_zero_iff_not_linearIndependent
 
 end TraceFormDefs
 
@@ -112,13 +106,9 @@ variable {R S n m : Type*} [CommRing R] [CommRing S] [Fintype n] [DecidableEq n]
 
 /-- For an `R`-algebra `A` with compatible star structures, the star of `q(x)` is the value at
 `star x` of the polynomial obtained from `q` by applying the star of `R` to its coefficients. -/
-lemma star_aeval {A : Type*} [StarRing R] [Ring A] [StarRing A] [Algebra R A] [StarModule R A]
+lemma star_aeval {A : Type*} [StarRing R] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A]
     (x : A) (q : R[X]) : star (aeval x q) = aeval (star x) (q.map (starRingEnd R)) := by
-  induction q using Polynomial.induction_on' with
-  | add p q hp hq => simp [hp, hq]
-  | monomial i a =>
-    simp only [Polynomial.map_monomial, aeval_monomial, ← Algebra.smul_def, star_smul, star_pow,
-      starRingEnd_apply]
+  exact Polynomial.star_aeval q x
 
 /-- Applying the ring map `ψ` to the entries of `z(Y)` gives the value at the matrix `Y.map ψ` of
 the polynomial `z.map ψ`. -/
@@ -144,19 +134,6 @@ lemma aeval_eq_of_charpoly_dvd_sub {p q : R[X]} (h : Y.charpoly ∣ p - q) :
     aeval Y p = aeval Y q := by
   rw [← sub_eq_zero, ← map_sub]
   exact aeval_eq_zero_of_dvd_aeval_eq_zero h Y.aeval_self_charpoly
-
-/-- The characteristic polynomial of `Y` divides `χ(q(X))`, where `χ` is the characteristic
-polynomial of `q(Y)`. -/
-lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q :=
-  Y.charpoly_dvd_charpoly_aeval_comp q
-
-/-- The matrix `z(Y)` is invertible if and only if the polynomial `z` is coprime to the
-characteristic polynomial of `Y`. -/
-lemma isUnit_aeval_iff_isCoprime {z : R[X]} : IsUnit (aeval Y z) ↔ IsCoprime Y.charpoly z := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact iff_of_true (isUnit_of_subsingleton _) ⟨0, 0, Subsingleton.elim _ _⟩
-  · rw [isUnit_iff_isUnit_det, det_aeval_eq_resultant Y z le_rfl,
-      ← charpoly_natDegree_eq_dim Y, isUnit_resultant_iff_isCoprime Y.charpoly_monic]
 
 /-- Let `σ` be a ring endomorphism of `S` and `ψ : R →+* S` an injective ring homomorphism whose
 image contains every element fixed by `σ`. If applying `σ` to the entries of `g : GL n S` leaves

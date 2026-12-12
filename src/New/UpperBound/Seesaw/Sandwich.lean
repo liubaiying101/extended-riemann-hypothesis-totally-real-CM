@@ -99,10 +99,11 @@ lemma _root_.New.Grading.LatticeSplitsAt.idem_smul_sub_stringProj_mem {Y : Gradi
   rw [smul_sub]
   exact sub_mem ((V.lattice x).smul_mem ⟨_, idem_mem_Ô _⟩ hy) (mem_latticeMinus.1 h_minus).1
 
+variable {z : unitary (𝔸f E)}
+
 /-- At a place `u` where the unitary adele `z` is `1`, the finite point that scales `X` by `z`,
 conjugated by the finite frame `V.xFin` into rational coordinates, has the identity matrix. -/
-lemma _root_.New.Grading.inclXFin_scalarFin_map_evalAt {Y : Grading V N X s} {z : unitary (𝔸f E)} {u : FinPlace E}
-    (hz : z.val u = 1) :
+lemma _root_.New.Grading.inclXFin_scalarFin_map_evalAt {Y : Grading V N X s} {u : FinPlace E} (hz : z.val u = 1) :
     (V.xFin * Y.inclXFin (scalarFin X z) * V.xFin⁻¹).map (evalAt u) = 1 := by
   refine Units.ext ?_
   change (V.ratCoordMatrixFin (Y.inclXFin (scalarFin X z))).map (evalAt u) = 1
@@ -113,14 +114,26 @@ lemma _root_.New.Grading.inclXFin_scalarFin_map_evalAt {Y : Grading V N X s} {z 
     simpa [Matrix.mulVec_single_one, Matrix.col, hz, Pi.single_apply, Matrix.one_apply, hij,
       eq_comm] using h
 
+/-- For a place `w : FinPlace E` with `star w ≠ w` and an integral unitary adele `z`
+that is `1` off `w` and `star w`, `z.val - 1` factors through `idem {w} + idem {star w}`. -/
+private lemma sub_one_eq_mul_idem_add_star_idem {w : FinPlace E} (hw : star w ≠ w)
+    (hz_off : ∀ u : FinPlace E, u ≠ w → star u ≠ w → z.val u = 1) :
+    z.val - 1 = (z.val - 1) * (idem {w} + idem {star w}) := by
+  ext u
+  by_cases hu : u = w
+  · simp [hu, hw.symm]
+  by_cases hu' : u = star w
+  · simp [hu', hw]
+  -- At a place other than `w` and `w̄` both sides are `0`.
+  have h_off : z.val u = 1 := hz_off u hu fun h_eq ↦ hu' (eq_star_of_eq_star h_eq.symm)
+  simp [h_off]
 /-- Let `x` be a point of the finite adelic unitary group `Gf E ι` whose lattice, spanned by the
 columns of `V.xFin * x`, splits along `X` at a place `w ≠ w̄`: there its projection to `X^⊥` lies in
 the lattice. Let `z` be an integral unitary adele that is `1` off `w` and `w̄`. Then the conjugate
 by `x` of the scaling `Y.inclXFin (scalarFin X z)` of `X` by `z` lies in `maxCompactAt ι w`: it is
 integral and trivial off `w` and `w̄`. -/
 lemma _root_.New.Grading.LatticeSplitsAt.conj_scalarFin_mem {Y : Grading V N X s} {w : FinPlace E} {x : Gf E ι}
-    (h_split : Y.LatticeSplitsAt w x) (hw : star w ≠ w)
-    {z : unitary (𝔸f E)} (hz_int : z.val ∈ Ô E)
+    (h_split : Y.LatticeSplitsAt w x) (hw : star w ≠ w) (hz_int : z.val ∈ Ô E)
     (hz_off : ∀ u : FinPlace E, u ≠ w → star u ≠ w → z.val u = 1) :
     x⁻¹ * (Y.inclXFin (scalarFin X z) * x) ∈ maxCompactAt ι w := by
   refine ⟨V.conj_mem_stdLevel_of_mapsTo_lattice fun y hy ↦ ?_, mem_supportedOn.2 fun u hu hu' ↦ ?_⟩
@@ -244,8 +257,8 @@ lemma _root_.New.Grading.TowerSpansLattice.hasLatticeBounds_or_latticeSplitsAt {
 graded (closed under the projections to the grades) has the bounds `Y.HasLatticeBounds q k`. Then
 the orbit of `x` is bounded: some translate has both properties, as every orbit has a graded
 lattice. The field `E` is assumed to contain a primitive root of unity of order `5040`. -/
-lemma _root_.New.Grading.HasBoundedOrbit.of_forall [HasPrimitiveRoot5040 E] {Y : Grading V N X s} {q : 𝔸f E} {k : ℕ}
-    {x : Gf E ι} (h_bounds : ∀ r ∈ Y.besselFin,
+lemma _root_.New.Grading.HasBoundedOrbit.of_forall [HasEnoughRootsOfUnity E 5040] {Y : Grading V N X s} {q : 𝔸f E}
+    {k : ℕ} {x : Gf E ι} (h_bounds : ∀ r ∈ Y.besselFin,
       Y.IsGraded (V.lattice (r * x)) → Y.HasLatticeBounds q k (r * x)) :
     Y.HasBoundedOrbit q k x := by
   obtain ⟨u, hu, h_graded⟩ :

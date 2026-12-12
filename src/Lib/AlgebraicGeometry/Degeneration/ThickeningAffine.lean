@@ -8,6 +8,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.AffineChart
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Affineness of Nilpotent Thickenings
@@ -122,7 +123,7 @@ private noncomputable def fromSpecPullbackΓEquiv {X : Scheme.{u}} {U : X.Opens}
     map_smul' r x := by
       dsimp only
       rw [RingHom.id_apply, e₁.map_smul, Scheme.Modules.smul_Spec_def,
-        TopCat.Presheaf.map_apply_eq_self, Hom.app_smul, Q.moduleSpecΓAddEquiv_symm_smul] }
+        Functor.map_apply_eq_self, Hom.app_smul, Q.moduleSpecΓAddEquiv_symm_smul] }
 
 private lemma fromSpecPullbackΓEquiv_naturality {X : Scheme.{u}} {U : X.Opens}
     (hU : IsAffineOpen U) {M N : X.Modules} (ψ : M ⟶ N) (x : Γ(M, U)) :

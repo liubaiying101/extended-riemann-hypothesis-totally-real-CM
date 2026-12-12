@@ -7,6 +7,7 @@ public import New.Spanning.Multiplicities.EqualMultiplicities
 public import New.Determinant.Chain.Moduli
 public import New.Determinant.Chain.TriangleLifts
 public import New.Determinant.Chain.TriangleNorms
+public import New.UpperBound.Objects.RowChain
 import Lib.PadicComparison.Descent.TestCategory
 import New.Determinant.Chain.ChainNorms
 
@@ -61,15 +62,14 @@ open Finset LinearMap Module
 
 section
 
-variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℂ U]
-  [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Module.Finite ℂ V]
-
 variable {P : Parameters} (D : Data P)
 
 /-- Let `u : U →ₗ[ℂ] V` be a linear map between finite-dimensional complex inner product spaces `U`
 and `V`, and `S` an endomorphism of `U` with `⟪u x, u y⟫ = a ⟪x, S y⟫` for all `x`, `y`. Then
 `u.normDet ^ 2`, the volume det(u* u), equals `a ^ finrank ℂ U * S.det`. -/
-lemma _root_.New.General.normDet_sq_eq_pow_mul_det [Module.Finite ℂ U] (u : U →ₗ[ℂ] V) (S : End ℂ U) {a : ℂ}
+lemma _root_.New.General.normDet_sq_eq_pow_mul_det {U V : Type*} [NormedAddCommGroup U]
+    [InnerProductSpace ℂ U] [Module.Finite ℂ U] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [Module.Finite ℂ V] (u : U →ₗ[ℂ] V) (S : End ℂ U) {a : ℂ}
     (h_gram : ∀ x y : U, inner ℂ (u x) (u y) = a * inner ℂ x (S y)) :
     u.normDet ^ 2 = a ^ finrank ℂ U * S.det := by
   -- The hypothesis says `u* u = a S`; take determinants, using `det (u* u) = normDet u ^ 2`.
@@ -151,6 +151,40 @@ the twists `ϑ ^ j` and the indices `j`. The `j`-th one is the series of Rallis'
 def rallisProduct (ϑ : D.MFoldTwist) : End ℂ D.targetForms :=
   ((List.range D.m).map fun i : ℕ ↦ D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1)).prod
 
+/-- The `i`-th Rallis operator on `D.targetForms` for the twist `ϑ ^ (i + 1)`, divided by the number
+of matrices modulo `D.twistModulus ϑ 1` indexed by `D.Y 1 × D.RowIndex`. -/
+private def scaledRallisFactor (ϑ : D.MFoldTwist) (i : ℕ) : End ℂ D.targetForms :=
+  (D.matrixCount ϑ : ℂ)⁻¹ • D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1)
+
+/-- By Rallis' formula, the Gram form of the first lift in place `i < D.m` of the triangle, times
+`triangleGLCard false ϑ 0`, is a constant `C i` times the Gram form of
+`D.scaledRallisFactor ϑ i`. -/
+private lemma exists_inner_triangleFirstLift_eq :
+    ∃ C : ℕ → ℂ, ∀ (i : ℕ), i < D.m → ∀ (ϑ : D.MFoldTwist)
+      (x : D.principalForms (D.spaceY 0)) (y : D.targetForms),
+      triangleGLCard false ϑ 0 *
+          inner ℂ (D.triangleLift false ϑ i 0 (D.triangleNegEquiv false i x.val))
+            (D.triangleLift false ϑ i 0 (D.triangleNegEquiv false i y.val.val)) =
+        C i * inner ℂ x (D.scaledRallisFactor ϑ i y).val := by
+  choose! C _ hC_sum using D.exists_hasSum_inner_triangleFirstLift false
+  refine ⟨C, fun i hi ϑ x y ↦ ?_⟩
+  have h_series := D.hasSum_inner_rallisOperator (ϑ.pow (i + 1)) (i + 1) (D.spaceY 0) x y.val
+  rw [(hC_sum i hi ϑ y.val x.val).unique
+      ((h_series.div_const _).mul_left (C i)),
+    div_eq_inv_mul, ← inner_smul_right]
+  rfl
+
+/-- The product of `D.scaledRallisFactor ϑ i` over `0 ≤ i < D.m` is `D.rallisProduct ϑ` scaled by
+the `(-m)`-th power of the matrix count modulo `D.twistModulus ϑ 1`. -/
+private lemma prod_scaledRallisFactor_eq (ϑ : D.MFoldTwist) :
+    ((List.range' 0 D.m).map (D.scaledRallisFactor ϑ)).prod =
+      (D.matrixCount ϑ : ℂ)⁻¹ ^ D.m • D.rallisProduct ϑ := by
+  unfold scaledRallisFactor
+  simpa [rallisProduct, Function.comp_def, ← List.range_eq_range'] using
+    (List.smul_prod ((List.range D.m).map fun i ↦
+      D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1))
+      (D.matrixCount ϑ : ℂ)⁻¹).symm
+
 /-- The squared norm of the weighted chain of lifts. The triangle of lifts is a triangular array of
 spaces of forms, with theta lifts `triangleLift` from position `(i, n)` to position `(i, n + 1)`;
 the flag `false` picks one of the two triangles, the one whose characters are twisted by powers of
@@ -172,38 +206,18 @@ lemma exists_inner_weightedChain_eq :
         inner ℂ (u x.val.val) (u y.val.val) =
           κ ϑ * (triangleGLCard false ϑ 0 * triangleGLCard false ϑ 1 ^ D.m /
             triangleGLCard false ϑ D.m) /
-            Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) ^ D.m *
-            inner ℂ x (D.rallisProduct ϑ y) := by
-  -- By Rallis' formula the Gram form of the first lift in place `i` of the triangle, times
-  -- `triangleGLCard false ϑ 0`, is a constant `C i` times the Gram form of the series
-  -- `rallisFactor ϑ i` divided by `matrixCard ϑ`. The triangle multiplies these Gram forms.
-  let matrixCard (ϑ : D.MFoldTwist) : ℂ := Fintype.card
-    (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
-  let rallisFactor (ϑ : D.MFoldTwist) (i : ℕ) : End ℂ D.targetForms :=
-    D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1)
-  choose! C _ hC_sum using D.exists_hasSum_inner_triangleFirstLift false
-  have h_first (i : ℕ) (hi : i < D.m) (ϑ : D.MFoldTwist) (x : D.principalForms (D.spaceY 0))
-      (y : D.targetForms) :
-      triangleGLCard false ϑ 0 *
-          inner ℂ (D.triangleLift false ϑ i 0 (D.triangleNegEquiv false i x.val))
-            (D.triangleLift false ϑ i 0 (D.triangleNegEquiv false i y.val.val)) =
-        C i * inner ℂ x (((matrixCard ϑ)⁻¹ • rallisFactor ϑ i) y).val := by
-    have h_series := D.hasSum_inner_rallisOperator (ϑ.pow (i + 1)) (i + 1) (D.spaceY 0) x y.val
-    rw [(hC_sum i hi ϑ y.val x.val).unique
-        ((h_series.div_const (matrixCard ϑ)).mul_left (C i)),
-      div_eq_inv_mul, ← inner_smul_right]
-    rfl
+            D.matrixCount ϑ ^ D.m * inner ℂ x (D.rallisProduct ϑ y) := by
+  -- The triangle multiplies the Gram forms of the first lifts from
+  -- `exists_inner_triangleFirstLift_eq`.
+  obtain ⟨C, h_first⟩ := D.exists_inner_triangleFirstLift_eq
   obtain ⟨d, h_triangle, h_moduli⟩ := D.exists_isTriangle false
-  obtain ⟨κ, hκ, h_inner⟩ := h_triangle.exists_inner_weightedChain_eq (h_moduli rfl)
-    (fun ϑ i ↦ (matrixCard ϑ)⁻¹ • rallisFactor ϑ i) (fun i ↦ HasAbsUpToNormPower.const (C i))
-      h_first D.m 0 (zero_add D.m)
+  obtain ⟨κ, hκ, h_inner⟩ := h_triangle.exists_inner_weightedChain_eq
+    (s := fun y : D.targetForms ↦ y.val) (h_moduli rfl)
+    D.scaledRallisFactor (fun i ↦ HasAbsUpToNormPower.const (C i))
+    h_first D.m 0 (zero_add D.m)
   refine ⟨κ, hκ, fun ϑ x y ↦ ?_⟩
-  have h_prod : ((List.range' 0 D.m).map fun i ↦ (matrixCard ϑ)⁻¹ • rallisFactor ϑ i).prod =
-      (matrixCard ϑ)⁻¹ ^ D.m • D.rallisProduct ϑ := by
-    simpa [rallisProduct, rallisFactor, Function.comp_def, ← List.range_eq_range'] using
-      (List.smul_prod ((List.range D.m).map (rallisFactor ϑ)) (matrixCard ϑ)⁻¹).symm
-  rw [div_eq_mul_inv _ (matrixCard ϑ ^ D.m), mul_assoc _ (matrixCard ϑ ^ D.m)⁻¹, ← inv_pow,
-    ← inner_smul_right, ← LinearMap.smul_apply, ← h_prod]
+  rw [div_eq_mul_inv _ ((D.matrixCount ϑ : ℂ) ^ D.m), mul_assoc _ ((D.matrixCount ϑ : ℂ) ^ D.m)⁻¹,
+    ← inv_pow, ← inner_smul_right, ← LinearMap.smul_apply, ← D.prod_scaledRallisFactor_eq ϑ]
   exact h_inner ϑ x.val y
 
 /-- The Gram form of the chain. For an `m`-fold twist `ϑ` let `Θ = D.Θ ϑ` be the chain of lifts from
@@ -238,7 +252,7 @@ theorem exists_inner_chain_eq :
     .of_norm_sq_eq_mul_card_zpow 0 (‖indexConst‖ ^ 2) (l * 2) fun ϑ ↦ by
       simp [indexFactor, mul_pow, zpow_mul]
   refine ⟨κ * indexFactor, by simpa using hκ.mul h_index_factor, fun ϑ x y ↦ ?_⟩
-  let matrixCard : ℂ := Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+  let matrixCard : ℂ := D.matrixCount ϑ
   -- On the target the inner product is the index times a dimension times the Petersson product.
   have h_chain : inner ℂ (D.Θ ϑ x) (D.Θ ϑ y) =
       stdLevelIndex (lastLevel ϑ.toTameChar) * Fintype.card (WeylIndex (D.Y D.m) D.columnsY) *
@@ -402,11 +416,12 @@ lemma HasSmallRatios.heightLe_inv_rpow_mul_prod_quotientRatio {D : Data P}
 
 open scoped Classical in
 /-- Let `f` be a representation of the group algebra of `D.chosenGL`, the product of the finite
-general linear groups at the chosen places, on a complex inner product space `U`. Let `c` be a good
-tuple family: one of the finitely many admissible labellings of the chosen places by polynomials
-over their residue fields. Then the range of the idempotent `tupleIdem D.RowIndex c` under `f` lies
-in the range of `New.Data.e₀`, the sum of these idempotents over all good tuple families. -/
-lemma range_tupleIdem_le {f : MonoidAlgebra ℂ D.chosenGL →ₐ[ℂ] End ℂ U}
+general linear groups at the chosen places, on a `ℂ`-module `U`. Let `c` be a good tuple family:
+one of the finitely many admissible labellings of the chosen places by polynomials over their
+residue fields. Then the range of the idempotent `tupleIdem D.RowIndex c` under `f` lies in the
+range of `New.Data.e₀`, the sum of these idempotents over all good tuple families. -/
+lemma range_tupleIdem_le {U : Type*} [AddCommMonoid U] [Module ℂ U]
+    {f : MonoidAlgebra ℂ D.chosenGL →ₐ[ℂ] End ℂ U}
     {c : (x : Σ i : Fin 2, D.ChosenPlace i) → Polynomial (ResField (D.chosenPlace x))}
     (hc : c ∈ D.goodTupleFamilies) :
     (f (tupleIdem D.RowIndex c)).range ≤ (f D.e₀).range := by

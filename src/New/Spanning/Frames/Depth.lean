@@ -57,6 +57,8 @@ variable {A ι : Type} {𝔰 : Shape} [CommRing A] [StarRing A] [TopologicalSpac
 
 namespace PlaceData
 
+open U
+
 /-- A vector ω orthogonal to the e_b, b < l, and short from the points g and g' (the pair
 (g⁻¹ ω, g'⁻¹ ω) is close) is stable at g and g', with the same lift at both points. -/
 lemma IsShortFrom.isStable {l : ℕ} {g' : T.G} {ω : 𝔰.BesselIndex → A} (h : F.IsShortFrom g g' ω)
@@ -67,7 +69,7 @@ lemma IsShortFrom.isStable {l : ℕ} {g' : T.G} {ω : 𝔰.BesselIndex → A} (h
 lemma isOpen_setOf_mem_stableProducts : IsOpen
   {((x, y), c) : (T.G × T.G) × A | c ∈ F.stableProducts a x y} := by
   refine isOpen_iff_eventually.2 ?_
-  rintro ⟨⟨x, y⟩, c⟩ ⟨w, ⟨h_orth, w', h_congr, h_close⟩, hc⟩
+  rintro ⟨⟨x, y⟩, c⟩ ⟨w, ⟨h_orth, w', h_congr, _⟩, hc⟩
   -- Keep both lifts and vary their `e*_a` coordinate; closeness is an open condition.
   obtain ⟨h_open_pairs, -, -⟩ := F.isOpen_closePairs_and_zero_mem_and_isCompact_closure
   have h_open : IsOpen {r : (T.G × T.G) × A | ((r.1.1⁻¹ : T.G) *ᵥ update w (eStar a) r.2,
@@ -222,7 +224,7 @@ lemma depthWeight_div_succ :
 element ξ of `partialUnitriangularGroup j`. -/
 @[simp] lemma depthWeight_mul_left (h : ξ ∈ partialUnitriangularGroup j) :
     F.depthWeight j (ξ * x) y = F.depthWeight j x y := by
-  refine prod_congr rfl fun a ha ↦ ?_
+  refine prod_congr rfl fun a _ ↦ ?_
   have h_succ : ξ ∈ partialUnitriangularGroup (a + 1) := by grind
   rw [depth_mul_left h_succ]
 
@@ -322,7 +324,7 @@ lemma lintegral_depth_pow_section_le {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (hx
   obtain ⟨φ, hφ⟩ : ∃ φ : (F.FreeIndex → A) → ℝ≥0∞,
       F.IsCommonBound Γ.toSize Γ.loss (F.commonVectors y x forms) φ :=
         Γ.exists_commonBound y hy x hx forms
-  have hφ_meas : Measurable φ := hφ.measurable
+  have : Measurable φ := hφ.measurable
   let c : Aˣ := star (p a)
   have h_depth (n : T.G) (hn : n ∈ floorUnipotent a) :
       F.depth a (weylElem (a + 1) p * (n * ν) * y) x ≤
@@ -383,7 +385,7 @@ lemma lintegral_invDepthWeight_succ_le {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (
     ∫⁻ n : T.G, F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (n * ν * y)) ∂heisenbergMeasure a ≤
       F.invDepthWeight a x (weylElem a p * (ν * y)) *
         (F.floorModulus a (p a)⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n))) := by
-  have h_near_meas : MeasurableSet {z : T.G | F.IsNear (a + 1) z} := measurableSet_isNear
+  have : MeasurableSet {z : T.G | F.IsNear (a + 1) z} := measurableSet_isNear
   have h_split (n : T.G) (hn : n ∈ floorUnipotent a) :
       F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (n * ν * y)) ≤
         F.invDepthWeight a x (weylElem a p * (ν * y)) * {z : T.G | F.IsNear (a + 1) z}.indicator

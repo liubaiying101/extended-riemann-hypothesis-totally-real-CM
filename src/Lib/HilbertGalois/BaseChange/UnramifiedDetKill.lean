@@ -25,6 +25,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Determinant Frobenius-polynomial annihilation at an unramified place
@@ -247,7 +248,7 @@ theorem detMatrixRep_isKilledBy_of_unramified {ℓ : ℕ} [New.ThePrime ℓ]
   have hΨ_E_rat : ∀ z : Eˣ, Ψ_E (New.principalIdele z) = 1 := fun z ↦ by
     change Ψ ((New.principalIdele z).map (New.adeleNorm F E)) = 1; rw [New.map_adeleNorm_principalIdele]; exact hΨ_pos _ (hE_norm_pos z)
   obtain ⟨ψ_E, hψ_E_cont, hψ_E_art⟩ := New.exists_comp_artinMap Gal(New.Ω/E) Ψ_E
-    (Continuous.of_isOpen_ker Ψ_E (hΨ_open.preimage ((New.continuous_adeleNorm F E).units_map _))) hΨ_E_rat
+    (MonoidHom.continuous_of_isOpen_ker Ψ_E (hΨ_open.preimage ((New.continuous_adeleNorm F E).units_map _))) hΨ_E_rat
   have hΨ_fin : Ψ.ker.FiniteIndex := New.finiteIndex_idele_subgroup_of_isOpen Ψ.ker hΨ_open hΨ_pos
   let M : ℕ := Ψ.ker.index; have hM_pos : 0 < M := Nat.pos_of_ne_zero hΨ_fin.index_ne_zero
   have hψ_E_open : ψ_E.ker.IsOpen := by
@@ -283,7 +284,7 @@ theorem detMatrixRep_isKilledBy_of_unramified {ℓ : ℕ} [New.ThePrime ℓ]
         ((Homeomorph.mulLeft g).isOpenMap U_n ((hχ_E_cont n).inter hψ_E_open)) ⟨g, 1, ⟨by simp, one_mem _⟩, mul_one g⟩ hS_E_fin
       obtain ⟨h, ⟨hh_mod, hh_ker⟩, rfl⟩ := hσW
       have hu_not : w.below F ∉ S_bad := fun hm ↦ hwS (Or.inl hm); have hu_ell : (ℓ : 𝓞 F) ∉ (w.below F).asIdeal := fun hm ↦ hwS (Or.inr hm)
-      have hq_eq : w.q = (w.below F).q := New.FinPlace.q_eq_q_below_of_prime hw_pr; have hB_below : New.IsPlaceOver B (w.below F) := hB.isPlaceOver_below
+      have hq_eq : w.q = (w.below F).q := (hw_pr.pow_eq_iff.mp ((w.below F).asIdeal.absNorm_pow_inertiaDeg w.asIdeal)).1.symm; have hB_below : New.IsPlaceOver B (w.below F) := hB.isPlaceOver_below
       have hσ_frob_F : New.IsFrob B (w.below F).q (incl (g * h)) := ⟨hσ_frob.1, fun x hx ↦ hq_eq ▸ hσ_frob.2 x hx⟩
       obtain ⟨π_w, hπ_w_val, hπ_w_art⟩ := hB.exists_localArtin_eq_of_isFrob (g := (g * h)⁻¹) (by simpa using hσ_frob)
       have hψ_σinv : ψ_E (g * h)⁻¹ = Ψ_E (New.locIdele w π_w) := hψ_E_art _ _ (by simp [hB.artinAt_eq_of_localArtin_eq hπ_w_art])

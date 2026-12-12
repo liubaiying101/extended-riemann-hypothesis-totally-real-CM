@@ -4,7 +4,8 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.NumberTheory.Harmonic.Bounds
 public import New.Reduction.AvgComparison
-public import New.UpperBound.Size.ShortColumns
+public import New.UpperBound.Objects.Columns
+public import New.UpperBound.Size.PrimeMeasures
 import New.UpperBound.Size.ClassCount
 
 /-!
@@ -19,12 +20,12 @@ of an infinite place `τ` (not the column count `D.columnCount τ h`).
 
 ## Main definitions and results
 
-* `New.Data.localPrimeSum_eq_tsum`, `New.Data.primeSum_eq_sum_localPrimeSum`: the local sum at `p`
-  as a sum over the powers of `p`, and the von Mangoldt sum `New.Data.primeSum` grouped prime by
-  prime.
+* `New.Data.primeSum_eq_sum_localPrimeSum` groups the von Mangoldt sum `New.Data.primeSum` by prime.
 * `New.Data.card_stdClasses_le_exp_mul_log`, `New.Data.card_stdClasses_le_exp`: bounds for the
   number of classes of the definite unitary group at a level `K` that contains a given principal
   level.
+* `New.Data.card_stdClasses_chosenLevel_le_exp`: the resulting bound for the number of classes of
+  `U(1)` at the level `D.chosenLevel`.
 * `New.Data.sum_allowedLoss_mul_log_le`: the losses `New.Data.allowedLoss p`, weighted by `log p`,
   add up to at most `New.Data.errorUnit`.
 
@@ -59,6 +60,19 @@ variable {P : Parameters} (D : Data P)
 /-- The set of primes `p < x₁` with Legendre symbol `(p / d) ≠ 1`, that is the primes below `x₁`
 that do not split in `K = ℚ(√-d)`. -/
 abbrev smallNonsplitPrimes : Finset ℕ := {p ∈ range ⌈D.x₁⌉₊ | Nat.Prime p ∧ chiK P.d p ≠ 1}
+
+/-- For primes `d` and `p`, `(1 - χ_K(p) ^ e) / 2` is `v(π_p)` if `e ∈ I_p`, and `0` otherwise. -/
+private lemma one_sub_chiK_pow_div_two (d p e : ℕ) [Fact d.Prime] [Fact p.Prime] :
+    ((1 - chiK d p ^ e) / 2 : ℝ) =
+      if e ∈ positivePartnerExponents d p then piPrimeValuation d p else 0 := by
+  simp only [mem_positivePartnerExponents, mem_partnerExponents, piPrimeValuation]
+  obtain ⟨hd, h_zero⟩ | ⟨hd, h_split | h_inert⟩ := chiK_cases d p
+  · rw [h_zero]
+    cases e <;> simp [hd]
+  · simp [hd, h_split]
+  · obtain he | he := e.even_or_odd
+    · simp [hd, h_inert, he.neg_one_pow, Nat.not_odd_iff_even.2 he]
+    · simp [hd, h_inert, he.neg_one_pow, he, he.pos]
 
 /-- Explicit-embedding variant of `localPrimeSum_eq_tsum`. -/
 lemma localPrimeSumOfEmb_eq_tsum {p : ℕ} [Fact p.Prime]
@@ -402,7 +416,7 @@ lemma card_stdClasses_le_exp_mul_log {n : Type} [Fintype n] [DecidableEq n]
     simp only [← mul_assoc, cast_mul, cast_pow, ne_eq, ne, not_false_eq_true, log_mul,
       Real.log_pow, mul_add, mul_one, NeZero.pos]
   -- The remaining logarithmic terms are controlled by the admissible data.
-  gcongr <;> exact D.le_of_hasLogBound
+  gcongr <;> exact D.le_of_hasLogBound (by scale_split D)
 
 /-- The admissible data `D` give a CM field `E = D.E`, the length `x = D.x` of the prime sum, the
 level primes with product `M = D.M`, a further prime level `N = D.N`, and integers `D.piM`, `D.piN`
@@ -421,6 +435,13 @@ lemma card_stdClasses_le_exp {n : Type} [Fintype n] [DecidableEq n] {K : Subgrou
     _ ≤ exp (D.x ^ 29 * (1 + .log ↑(D.M * D.N))) := D.card_stdClasses_le_exp_mul_log _
       (by lia) ((principalLevel_le_of_dvd h_dvd).trans hK)
     _ ≤ exp (D.x ^ 30) := by simpa using D.le_of_hasLogBound
+
+/-- The class number of `U(1)` at the level `D.chosenLevel` (the number of double cosets
+`StdClasses`) is at most `exp (x ^ 30)`. -/
+lemma card_stdClasses_chosenLevel_le_exp :
+    Nat.card (StdClasses (n := Unit) D.chosenLevel) ≤ exp (D.x ^ 30) :=
+  D.card_stdClasses_le_exp (D.principalLevel_le_chosenLevel (dvd_mul_right ..))
+    (Fintype.card_unit.trans_le D.nat_le_of_hasLogBound)
 
 /-! ### The sum of the allowed losses -/
 
@@ -499,7 +520,8 @@ lemma sum_baseAllowedLoss_mul_log_le (U : Finset ℕ) :
       calc 2 * D.m * D.f * D.b * Real.log p
         _ ≤ T / (1 : ℕ) := by
           rw [hN]
-          exact D.le_of_hasLogBound (by grind [log_nonneg, scale_inequalities])
+          have h_log : 0 ≤ Real.log D.logX₁ := Real.log_nonneg (by scale_arith D)
+          exact D.le_of_hasLogBound (by scale_arith D)
         _ ≤ _ := h_single (r := 0) le_rfl (le_floor (by simpa)) (by norm_num) hN.symm
     · exact (zero_mul _).trans_le (by positivity)
   have h_harmonic : ∑ c ∈ Icc 1 ⌊D.x₁⌋₊, (c : ℝ)⁻¹ ≤ 1 + D.logX₁ := by

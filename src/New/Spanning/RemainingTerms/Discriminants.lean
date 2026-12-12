@@ -143,7 +143,7 @@ private lemma gramDet_eq_det_gram [IsCMField E] {κ : Type} [Fintype κ] {r : �
 
 end TauCetiBridge
 
-variable {E κ P : Type} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E] [Fintype κ]
+variable {E κ P : Type} [Field E] [NumberField E] [IsCMField E] [HasEnoughRootsOfUnity E 5040] [Fintype κ]
   [Fintype P] {r : ℕ}
 
 /-- Let `𝔸f E` be the finite adeles of the number field `E` and `Ô E` the integral ones. An
@@ -154,7 +154,7 @@ invertible `r × r` matrix over `𝔸f E`. -/
   ∃ (x : Matrix κ (Fin r) E) (a : GL (Fin r) (𝔸f E)),
     HasLeftInv x ∧ colLattice (Ô E) (finAdeleMatrix x * a.val) = L
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 private lemma isLatticeOfRank_iff_tauCeti {L : Submodule (Ô E) (κ → 𝔸f E)} :
     IsLatticeOfRank r L ↔ NumberField.FiniteAdeleRing.IsLatticeOfRank r (toTC L) := by
   rw [IsLatticeOfRank, NumberField.FiniteAdeleRing.isLatticeOfRank_iff]
@@ -166,7 +166,7 @@ some chosen basis `B = x a`. The value is `0` if `L` is not a lattice of rank `r
 def discriminant (r : ℕ) (L : Submodule (Ô E) (κ → 𝔸f E)) : ℝ :=
   NumberField.IsCMField.latticeDiscriminant r (toTC L)
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `x` be a matrix over `E` with a left inverse, `a` an invertible matrix over `𝔸f E`, and
 `B = finAdeleMatrix x * a`. The discriminant of `colLattice (Ô E) B` is `√(genIndex (Bᴴ * B).det)`. -/
 lemma discriminant_colLattice {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) (a : GL (Fin r) (𝔸f E)) :
@@ -178,7 +178,7 @@ lemma discriminant_colLattice {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) (a :
   rw [NumberField.IsCMField.latticeDiscriminant_span_col (hasLeftInv_iff_linearIndependent_col.1 hx) a,
     genIndex_eq_tauCeti, gramDet_eq_det_gram]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- If the columns of `x` are independent over `E` (`x` has a left inverse), then their Gram
 determinant `det (xᴴ * x)` for the standard hermitian form is not zero. -/
 lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x).det ≠ 0 := by
@@ -188,14 +188,14 @@ lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x
   ext i j
   rfl
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The discriminant of a lattice of rank `r` is positive. -/
 lemma IsLatticeOfRank.discriminant_pos {L : Submodule (Ô E) (κ → 𝔸f E)}
     (hL : IsLatticeOfRank r L) : 0 < discriminant r L := by
   rw [discriminant]
   exact (isLatticeOfRank_iff_tauCeti.1 hL).latticeDiscriminant_pos
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- If an `Ô E`-submodule `M` of `intVectors (Ô E) n` has finite index, then it is the `Ô E`-span
 of the columns of a matrix invertible over `𝔸f E`. -/
 lemma exists_colLattice_eq_of_submoduleIndex_ne_zero {n : Type} [Fintype n] [DecidableEq n]
@@ -257,12 +257,10 @@ multiplies the square root of `genIndex` of the Gram determinant by `genIndex (d
 private lemma sqrt_genIndex_det_gram_mul (B : Matrix κ (Fin r) (𝔸f E)) (A : GL (Fin r) (𝔸f E)) :
     √(genIndex ((B * A.val)ᴴ * (B * A.val)).det) =
       √(genIndex (Bᴴ * B).det) * genIndex A.val.det := by
-  have h_gram : (B * A.val)ᴴ * (B * A.val) = A.valᴴ * (Bᴴ * B) * A.val := by
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
-  rw [h_gram, genIndex_det_conj, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq]
+  rw [gram_mul_standard, genIndex_det_conj, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq]
   exact (genIndex_pos A.det).le
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- An `Ô E`-submodule `M` of finite index in a lattice `L` of rank `r` is a lattice of the same
 rank, and its discriminant is the discriminant of `L` times `submoduleIndex M L`. -/
 lemma IsLatticeOfRank.of_le_and_discriminant_eq_mul_index {L M : Submodule (Ô E) (κ → 𝔸f E)}
@@ -272,7 +270,7 @@ lemma IsLatticeOfRank.of_le_and_discriminant_eq_mul_index {L M : Submodule (Ô E
   exact ⟨isLatticeOfRank_iff_tauCeti.2 ((isLatticeOfRank_iff_tauCeti.1 hL).of_le h_le h_index),
     (isLatticeOfRank_iff_tauCeti.1 hL).latticeDiscriminant_eq_mul_relIndex h_le h_index⟩
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- The `Ô`-span `colLattice` of the columns of `B` lies in `preimageLattice (Ô E) H` if and only
 if `H * B` has all entries in `Ô`. -/
 lemma colLattice_le_preimageLattice_iff {σ τ : Type} [Fintype τ] {H : Matrix σ κ (𝔸f E)}
@@ -284,7 +282,7 @@ lemma colLattice_le_preimageLattice_iff {σ τ : Type} [Fintype τ] {H : Matrix 
 
 variable [DecidableEq κ]
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] [DecidableEq κ] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] [DecidableEq κ] in
 private lemma map_colLattice_finAdeleMatrix_mul (η : Matrix κ κ E) (x : Matrix κ (Fin r) E)
     (a : Matrix (Fin r) (Fin r) (𝔸f E)) :
     (colLattice (Ô E) (finAdeleMatrix x * a)).map
@@ -293,7 +291,7 @@ private lemma map_colLattice_finAdeleMatrix_mul (η : Matrix κ κ E) (x : Matri
   have h_map : finAdeleMatrix (η * x) = finAdeleMatrix η * finAdeleMatrix x := Matrix.map_mul
   rw [h_map, Matrix.mul_assoc, colLattice_mul (finAdeleMatrix η)]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- An isometry `η` of the standard hermitian form over `E` (`ηᴴ * η = 1`) maps a lattice of rank
 `r` to a lattice of rank `r` with the same discriminant. -/
 lemma IsLatticeOfRank.map_of_unitary {L : Submodule (Ô E) (κ → 𝔸f E)}
@@ -316,24 +314,27 @@ lemma IsLatticeOfRank.map_of_unitary {L : Submodule (Ô E) (κ → 𝔸f E)}
 section Saturated
 
 variable {H' : Matrix κ P (𝔸f E)} {H : Matrix P κ (𝔸f E)}
+  (h_left_inv : H' * H = 1) (V : Submodule E (κ → E))
 
 /-- The saturated lattice of a subspace `V` of `E ^ κ` for a matrix `H` with left inverse `H'`. -/
 @[expose] def saturatedLattice (u : H' * H = 1) (V : Submodule E (κ → E)) :
     Submodule (Ô E) (κ → 𝔸f E) :=
   colLattice (Ô E) (sublatticeBasis u V).val
 
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- The matrix `H`, which has the left inverse `H'`, maps the saturated lattice of `V` to integral
 vectors. -/
-lemma saturatedLattice_le (h_left_inv : H' * H = 1) (V : Submodule E (κ → E)) :
-    saturatedLattice h_left_inv V ≤ preimageLattice (Ô E) H :=
+lemma saturatedLattice_le : saturatedLattice h_left_inv V ≤ preimageLattice (Ô E) H :=
   colLattice_le_preimageLattice_iff.2 (isPrimitiveMatrix_mul_sublatticeBasis h_left_inv V).left
 
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- The saturated lattice of `V` is a lattice whose rank is the dimension of `V`. -/
-lemma isLatticeOfRank_saturatedLattice (h_left_inv : H' * H = 1) (V : Submodule E (κ → E)) :
+lemma isLatticeOfRank_saturatedLattice :
     IsLatticeOfRank (finrank E V) (saturatedLattice h_left_inv V) := by
   obtain ⟨y, a, hy_inv, -, h_basis⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul h_left_inv V
   exact ⟨y, a, hy_inv, by rw [saturatedLattice, h_basis]⟩
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The discriminant of the saturated lattice of `V` is `sublatticeDiscriminant h_left_inv V`. -/
 lemma discriminant_saturatedLattice (h_left_inv : H' * H = 1) (V : Submodule E (κ → E)) :
     discriminant (finrank E V) (saturatedLattice h_left_inv V) =
@@ -341,6 +342,7 @@ lemma discriminant_saturatedLattice (h_left_inv : H' * H = 1) (V : Submodule E (
   obtain ⟨y, a, hy_inv, -, h_basis⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul h_left_inv V
   rw [saturatedLattice, sublatticeDiscriminant, h_basis, discriminant_colLattice hy_inv]
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- If `H * m` integral implies `mᴴ * m` integral, then `1 ≤ sublatticeDiscriminant h_left_inv V`. -/
 lemma one_le_sublatticeDiscriminant (h_left_inv : H' * H = 1) (V : Submodule E (κ → E))
     (h_int : ∀ m : Matrix κ (Fin (finrank E V)) (𝔸f E),
@@ -388,7 +390,7 @@ lemma IsLatticeOfRank.exists_eq_colLattice_sublatticeBasis_mul {L : Submodule (�
 
 end Saturated
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] [DecidableEq κ] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] [DecidableEq κ] in
 /-- For a lattice `L` of rank `r`, the sum of `[L : M] ^ (-(r + μ))` over the sublattices `M` of
 finite index is at most `idealZeta (Ô E) μ ^ r`. -/
 theorem IsLatticeOfRank.tsum_submoduleIndex_inv_pow_le {L : Submodule (Ô E) (κ → 𝔸f E)}

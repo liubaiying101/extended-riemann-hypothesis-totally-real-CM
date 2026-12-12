@@ -5,6 +5,7 @@ public import Lib.HilbertGalois.BaseChange.BaseChangeLocalDefs
 import Lib.ClassField.Global.ArtinMap
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.RegularLocalRing.Defs
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Shared helpers for odd-prime `p` totally real cyclic steps
@@ -179,7 +180,7 @@ lemma extendSymmQZChar (E : Type) [Field E] [NumberField E] [NumberField.IsCMFie
     have h_map_open : IsOpen (((New.QZChar.ker ξ).map ι : Subgroup Gal(New.Ω/F)) : Set Gal(New.Ω/F)) := by
       rw [Subgroup.coe_map]; exact (New.isOpenEmbedding_galois_restrict (K := F) (L := E) ι fun _ _ ↦ rfl).isOpenMap _ (New.QZChar.isOpen_ker ξ)
     exact (continuous_of_discreteTopology (f := (Multiplicative.toAdd : Multiplicative New.QZ → New.QZ))).comp
-      (Continuous.of_isOpen_ker φ (Subgroup.isOpen_mono h_sub h_map_open))
+      (φ.continuous_of_isOpen_ker (Subgroup.isOpen_mono h_sub h_map_open))
   let η : New.QZChar Gal(New.Ω/F) := ⟨f, hf_cont, fun g h ↦ by simpa using hf_mul g h⟩
   refine ⟨η, Subtype.ext (funext fun g ↦ ?_), hf_ι, fun x hx ↦ ?_⟩
   · have hξp (k : Gal(New.Ω/E)) : p • ξ.val k = 0 := by simpa using congrFun (congrArg Subtype.val hp_pow) k

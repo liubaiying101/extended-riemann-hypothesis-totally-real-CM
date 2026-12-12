@@ -8,6 +8,7 @@ import Lib.BrumerStark.OddFittingBound
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
 
 /-!
 # Odd-Class-Group Bounds (`Lib.BrumerStark.OddClasses`)
@@ -329,9 +330,21 @@ theorem exists_length_shaOdd_le
             (gF : ℝ) * Real.log 2 + ((gF * (e + 1) : ℕ) : ℝ) * Real.log ((e : ℝ) + 1) := by
         simpa [Nat.cast_add, Nat.cast_mul, Nat.cast_one] using hmain
       linarith
-    -- Bound `(r₂ : ℝ) + 1 ≤ 2.5 * S ^ 2` via `New.classNumber_le`
+    -- Bound `(r₂ : ℝ) + 1 ≤ 2.5 * S ^ 2` via `NumberField.classNumber_le_nat_of_abs_discr_le`
     have hr2_le : (r₂ : ℝ) + 1 ≤ 2.5 * S ^ 2 := by
-      have hcl_nat := New.classNumber_le E
+      have hcl_nat : NumberField.classNumber E ≤ (2 ^ dE * D) ^ (dE + 1) := by
+        have h1 : NumberField.classNumber E ≤ D * 4 ^ dE :=
+          NumberField.classNumber_le_nat_of_abs_discr_le E (Int.abs_eq_natAbs _).le
+        have h2 : 4 ^ dE ≤ (2 ^ dE) ^ (dE + 1) := by
+          have h4 : 4 ^ dE = (2 ^ dE) ^ 2 := by
+            rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul, mul_comm, pow_mul]
+          rw [h4]
+          exact Nat.pow_le_pow_right Nat.one_le_two_pow
+            (by have : 0 < dE := Module.finrank_pos; omega)
+        calc NumberField.classNumber E ≤ 4 ^ dE * D := by simpa [mul_comm] using h1
+          _ ≤ (2 ^ dE) ^ (dE + 1) * D ^ (dE + 1) :=
+              Nat.mul_le_mul h2 (Nat.le_self_pow (Nat.succ_ne_zero dE) D)
+          _ = (2 ^ dE * D) ^ (dE + 1) := (mul_pow _ _ _).symm
       have hcl_real : (NumberField.classNumber E : ℝ) ≤ ((2 : ℝ) ^ dE * (D : ℝ)) ^ (dE + 1) := by
         exact_mod_cast hcl_nat
       have hlog_cl : Real.log (NumberField.classNumber E : ℝ) ≤ S ^ 2 := by

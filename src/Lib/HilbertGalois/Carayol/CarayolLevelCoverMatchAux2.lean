@@ -152,7 +152,8 @@ lemma exists_aux_w1_and_sibling (hF2 : 2 ≤ Module.finrank ℚ F) (d : ℕ)
   let p₁ := w₁.q
   have hp₁_memE : (p₁ : 𝓞 E) ∈ w₁.asIdeal := Ideal.absNorm_mem w₁.asIdeal
   have hp₁_memF : (p₁ : 𝓞 F) ∈ (w₁.below F).asIdeal := by simpa using hp₁_memE
-  have hq₁_F : (w₁.below F).q = p₁ := (New.FinPlace.q_eq_q_below_of_prime (K := F) (L := E) hp₁_prime).symm
+  have hq₁_F : (w₁.below F).q = p₁ :=
+    (hp₁_prime.pow_eq_iff.mp ((w₁.below F).asIdeal.absNorm_pow_inertiaDeg w₁.asIdeal)).1
   have hp₁_ndvd_P : ¬ p₁ ∣ P_avoid := fun ⟨k, hk⟩ ↦ hw₁_not <| Or.inl <| Or.inl <| Or.inr <| by
     show (P_avoid : 𝓞 E) ∈ w₁.asIdeal; rw [hk, Nat.cast_mul]; exact w₁.asIdeal.mul_mem_right _ hp₁_memE
   have hd_not : (d : 𝓞 F) ∉ (w₁.below F).asIdeal := fun h ↦ hw₁_not <| Or.inl <| Or.inr (by simpa using h)

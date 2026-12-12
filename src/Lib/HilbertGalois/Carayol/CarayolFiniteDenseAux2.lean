@@ -5,6 +5,7 @@ import Lib.HilbertGalois.Carayol.CarayolThetaNullFamily
 import Lib.PadicComparison.Descent.TestCategory
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Lemma
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.FieldTheory.Galois.Complex
 
 /-! Helper lemmas for `CarayolFiniteDenseFamily` (part 2): period-map Riemann form / dual lattice,
@@ -201,7 +202,7 @@ lemma carayol_eta_eq_of_simil {d : ℕ} [Fact (d % 4 = 3)] [IsCMField (cmComposi
     have h_phase : B₂.riemannPhase (Fcm₂ (carayolRescaledBeta B₂ (carayolHalfInt F d)) t₂.out.1) (Φ t₁.out.1 - t₂.out.1) = 1 := by
       obtain ⟨m, hm⟩ := (carayol_map_mem_dualLattice h₂ _ t₂.out.2) _ (by simpa [sub_eq_add_neg, add_comm] using hl_L₂)
       have h1 : Real.fourierChar (B₂.riemannForm (Fcm₂ (carayolRescaledBeta B₂ (carayolHalfInt F d)) t₂.out.1) (Φ t₁.out.1 - t₂.out.1)) = 1 :=
-        New.fourierChar_eq_one_iff.mpr ⟨m, by simpa [sub_eq_add_neg, add_comm] using hm⟩
+        Real.fourierChar_eq_one_iff.mpr ⟨m, by simpa [sub_eq_add_neg, add_comm] using hm⟩
       rw [New.RealComplexForm.riemannPhase, h1]; rfl
     rw [h_norm_l, h_phase, one_smul, add_sub_cancel] at h_comp
     have h_mult : h₂.multiplier (Φ t₁.out.1) = h₁.multiplier t₁.out.1 := by

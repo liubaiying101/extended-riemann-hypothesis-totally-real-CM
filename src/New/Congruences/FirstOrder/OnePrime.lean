@@ -66,6 +66,8 @@ the converse holds. -/
 def IsReductionMod (σ : R →+* S) (m k : ℕ) : Prop :=
   ∀ x y : R, k • x = m • y → σ x = 0
 
+/-- If `σ` is a reduction modulo `m / k` (`IsReductionMod σ m k`), then `σ` kills `m`:
+`(m : S) = 0`. -/
 lemma IsReductionMod.natCast_eq_zero (hσ : IsReductionMod σ m k) : (m : S) = 0 :=
   TauCeti.IsReductionMod.natCast_eq_zero (TauCeti.isReductionMod_iff.2 hσ)
 

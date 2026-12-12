@@ -244,7 +244,8 @@ theorem exists_cyclic_step_quatOrdinaryData
       hH_idx hH_ram (fun z hz ↦ hH_pow z (hnorm_eq ▸ hz)) u hu
   · intro u hu hu_pr hu_ell B hBu τ hτ
     obtain ⟨hub_not, hQ₁_ab⟩ := hQ₁_off u hu
-    have hu_q_eq : u.q = (u.below F).q := New.FinPlace.q_eq_q_below_of_prime hu_pr
+    have hu_q_eq : u.q = (u.below F).q :=
+      (hu_pr.pow_eq_iff.mp ((u.below F).asIdeal.absNorm_pow_inertiaDeg u.asIdeal)).1.symm
     obtain ⟨ha_eq, hs_eq⟩ := hQ₁_ab hu_q_eq
     have hB_below : New.IsPlaceOver B (u.below F) := fun y ↦ by
       simpa [New.FinPlace.below, ← IsScalarTower.algebraMap_apply F L₁ New.Ω] using

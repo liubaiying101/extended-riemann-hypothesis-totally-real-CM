@@ -261,8 +261,8 @@ private theorem uniqueFactorizationMonoid_of_ringKrullDim_le (d : ℕ) :
       ringKrullDim R ≤ d → UniqueFactorizationMonoid R := by
   induction d with
   | zero =>
-    intro R _ _ hdim
-    exact TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid (hdim.trans (by norm_num))
+    intro R _ _ _
+    exact TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid
   | succ d ih =>
     intro R _ _ hdim
     by_cases hR : IsField R

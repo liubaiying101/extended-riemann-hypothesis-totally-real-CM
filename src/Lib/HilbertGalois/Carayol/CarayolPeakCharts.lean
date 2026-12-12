@@ -25,6 +25,13 @@ open CategoryTheory AlgebraicGeometry NumberField Complex Submodule IsLocalRing
 open scoped NumberField
 
 namespace Lib.HilbertGalois.Carayol
+
+private lemma val_eq_one_of_pow_eq_one {v : Valuation ℂ NNReal} {c : ℂ} {n : ℕ}
+    (hn : n ≠ 0) (hc : c ^ n = 1) : v c = 1 := by
+  by_contra h
+  rcases lt_or_gt_of_ne h with hlt | hgt
+  · exact (pow_lt_one₀ zero_le hlt hn).ne (by rw [← map_pow, hc, map_one])
+  · exact (one_lt_pow₀ hgt hn).ne' (by rw [← map_pow, hc, map_one])
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω]
 
 private lemma riemannPhase_out_add {V : Type} [New.FinComplexSpace V] {L : Submodule ℤ V}
@@ -275,7 +282,7 @@ theorem carayol_arc_peak_charts {D : QuatAlg F} {τ₀ : InfinitePlace F} {d : �
             (Nat.card (CarayolDualTorsion B) • ((eT.symm j).out : carayolTangentSpace F)) by
         simp [← Nat.cast_smul_eq_nsmul ℝ, map_smul]; ring, hm, Complex.exp_eq_one_iff]
       exact ⟨m, by push_cast; ring⟩
-    rw [map_mul, map_mul, New.ThetaTori.valuation_eq_one_of_pow_eq_one hodd.pos.ne' h_pow, mul_one]
+    rw [map_mul, map_mul, val_eq_one_of_pow_eq_one hodd.pos.ne' h_pow, mul_one]
     rfl
   have h_le : v (carayolThetaCoord h₁ θ₀ (eT.symm i₀) (pt a)) ≤
       v (carayolThetaCoord h₁ θ₀ (eT.symm k) (pt a)) := by

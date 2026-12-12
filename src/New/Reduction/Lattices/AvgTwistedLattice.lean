@@ -309,6 +309,37 @@ end AvgIndex
 
 section AvgCovolume
 
+/-- The matrix of the products `star (v i) ⬝ᵥ G *ᵥ v k` of a family `v` for the form `G`. -/
+def formGram {I S : Type} [Fintype I] (G : Matrix I I ℂ) (v : S → I → ℂ) : Matrix S S ℂ :=
+  of fun i k ↦ star (v i) ⬝ᵥ G *ᵥ v k
+
+private lemma posSemidef_formGram {I S : Type} [Fintype I] {G : Matrix I I ℂ}
+    (hG : G.PosSemidef) (v : S → I → ℂ) : (formGram G v).PosSemidef := by
+  have h_eq : formGram G v = (of v)ᵀᴴ * G * (of v)ᵀ := by
+    ext i k
+    simp only [formGram, of_apply, dotProduct, mulVec, Pi.star_apply, Matrix.mul_apply,
+      conjTranspose_apply, transpose_apply, Finset.mul_sum, Finset.sum_mul, mul_assoc]
+    exact Finset.sum_comm
+  rw [h_eq]
+  exact hG.conjTranspose_mul_mul_same _
+
+private lemma hadamard_det_inequality {k : ℕ} {z : Matrix (Fin k) (Fin k) ℂ} (hz : z.PosSemidef) :
+    ‖z.det‖ ≤ ∏ i : Fin k, ‖z i i‖ := by
+  induction k with
+  | zero => simp [Fin.prod_univ_zero]
+  | succ k ih =>
+    let e : Fin k ⊕ Fin 1 ≃ Fin (k + 1) := finSumFinEquiv
+    let M : Matrix (Fin k ⊕ Fin 1) (Fin k ⊕ Fin 1) ℂ := z.submatrix e e
+    have hM : M.PosSemidef := hz.submatrix e
+    calc ‖z.det‖ = ‖M.det‖ := by rw [Matrix.det_submatrix_equiv_self]
+      _ ≤ ‖M.toBlocks₁₁.det‖ * ‖M.toBlocks₂₂.det‖ := fischer_det_inequality hM
+      _ ≤ (∏ i : Fin k, ‖M.toBlocks₁₁ i i‖) * ‖M.toBlocks₂₂ 0 0‖ := by
+          rw [Matrix.det_fin_one]
+          exact mul_le_mul_of_nonneg_right (ih hM.toBlocks₁₁) (norm_nonneg _)
+      _ = ∏ i : Fin (k + 1), ‖z i i‖ := by
+          rw [Fin.prod_univ_castSucc]
+          congr 1
+
 variable {V T S : Type} [AddCommGroup V] [Module ℂ V] [One T] (L : TwistedLattice V T)
   [Fintype S] [DecidableEq S]
 
@@ -553,6 +584,20 @@ lemma heightLe_pow_mul_det_gram_avg {n n' : ℕ} {y : Fin n → V} {z : Fin n' �
     simpa [e, h_id1, h_id2] using h_bound
 
 end
+
+private lemma det_gram_comp {W H S : Type} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
+    [Module.Finite ℂ W] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Fintype S] [DecidableEq S]
+    (u : W →ₗ[ℂ] H) (x : S → W) (h_card : finrank ℂ W = Fintype.card S) :
+    (gram ℂ (u ∘ x)).det = u.normDet ^ 2 * (gram ℂ x).det := by
+  let e : OrthonormalBasis S ℂ (EuclideanSpace ℂ S) := EuclideanSpace.basisFun S ℂ
+  let X : EuclideanSpace ℂ S →ₗ[ℂ] W := e.toBasis.constr ℂ x
+  have hX (i : S) : X (e i) = x i := e.toBasis.constr_basis ℂ x i
+  have h_comp : (gram ℂ (u ∘ x)).det = (u ∘ₗ X).normDet ^ 2 := by
+    simpa [hX, Function.comp_def] using ((u ∘ₗ X).normDet_sq_eq_det_gram e).symm
+  have h_id : (gram ℂ x).det = X.normDet ^ 2 := by
+    simpa [hX] using (X.normDet_sq_eq_det_gram e).symm
+  rw [h_comp, h_id, LinearMap.normDet_comp_of_finrank_eq X u (by simp [h_card]),
+    Complex.ofReal_mul, mul_pow]
 
 /-- Averaged height of the forward volume ratio `Z(θ ι) / Z(1)` for a completed basis `(y, z)`,
 generalizing `TwistedLattice.heightLe_volume_div`. -/

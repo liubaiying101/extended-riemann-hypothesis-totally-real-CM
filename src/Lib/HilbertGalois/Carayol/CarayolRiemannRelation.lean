@@ -28,6 +28,13 @@ open scoped NumberField
 
 namespace Lib.HilbertGalois.Carayol
 
+private lemma val_eq_one_of_pow_eq_one {v : Valuation ℂ NNReal} {c : ℂ} {n : ℕ}
+    (hn : n ≠ 0) (hc : c ^ n = 1) : v c = 1 := by
+  by_contra h
+  rcases lt_or_gt_of_ne h with hlt | hgt
+  · exact (pow_lt_one₀ zero_le hlt hn).ne (by rw [← map_pow, hc, map_one])
+  · exact (one_lt_pow₀ hgt hn).ne' (by rw [← map_pow, hc, map_one])
+
 section Helpers
 open New.ThetaTori
 variable {V R : Type} [New.FinComplexSpace V] [CommRing R] [StarRing R] [IsDomain R] [Module.Finite ℤ R]
@@ -135,7 +142,7 @@ private lemma thetaNorm_carayolThetaCoord (h : IsHermitianAction L B F β) [Fint
     {θ₀ : V → ℂ} (hθ₀ : θ₀ ∈ B.thetaSpace (L := lagrangianLattice B Λ) (carayolRescaledAction h hodd).multiplier) (t : CarayolDualTorsion B) :
     B.thetaNorm v (carayolThetaCoord (carayolRescaledAction h hodd) θ₀ t) = B.thetaNorm v (carayolThetaCoord (carayolRescaledAction h hodd) θ₀ 0) := by
   let h₁ := carayolRescaledAction h hodd; have h_ts := thetaShift_carayolThetaCoord h hodd hΛ hθ₀ t.out 0; rw [add_zero, QuotientAddGroup.out_eq'] at h_ts
-  have h_val_m : v (h₁.multiplier (t.out : V)) = 1 := valuation_eq_one_of_pow_eq_one (n := 2) (by positivity) (carayolRescaled_multiplier_sq h hodd t.out.2)
+  have h_val_m : v (h₁.multiplier (t.out : V)) = 1 := val_eq_one_of_pow_eq_one (n := 2) (by positivity) (carayolRescaled_multiplier_sq h hodd t.out.2)
   obtain ⟨m, hm⟩ := (carayol_map_mem_dualLattice h₁ (carayolRescaledBeta B β) t.out.2) _ ((QuotientAddGroup.eq_zero_iff _).mp (QuotientAddGroup.out_eq' (0 : CarayolDualTorsion B)))
   have h_val_p : v (B.riemannPhase (F (carayolRescaledBeta B β) t.out) ((0 : CarayolDualTorsion B).out : V)) = 1 := by
     simp [New.RealComplexForm.riemannPhase, New.coe_fourierChar_eq_exp, show B.riemannForm (F (carayolRescaledBeta B β) t.out) ((0 : CarayolDualTorsion B).out : V) = m from hm, mul_comm _ (m : ℂ)]
@@ -351,10 +358,10 @@ theorem carayol_theta_isCutOut_reduction (h : New.ThetaTori.IsHermitianAction L 
       HasGoodReduction.normBall (r ^ j • B) (h₁.multiplier ^ r ^ j) v (carayolThetaCoord h₁ θ₀ c ^ r ^ j) := by
     rw [LinearMap.range_domRestrict, map_homogeneousSubmodule_eq_formSpan]
     have h_shift (u : V) (hu : u ∈ B.dualLattice) : B.thetaShift u (carayolThetaCoord h₁ θ₀ c) ∈ Submodule.span v.valuationSubring (Set.range (carayolThetaCoord h₁ θ₀)) := by
-      have h1 : v (h₁.multiplier u) = 1 := valuation_eq_one_of_pow_eq_one (n := 2) (by positivity) (carayolRescaled_multiplier_sq h hodd hu)
+      have h1 : v (h₁.multiplier u) = 1 := val_eq_one_of_pow_eq_one (n := 2) (by positivity) (carayolRescaled_multiplier_sq h hodd hu)
       have h2 : v (B.riemannPhase (F (carayolRescaledBeta B β) u) (c.out : V)) = 1 := by
         obtain ⟨m, hm⟩ := (carayol_map_mem_dualLattice h₁ (carayolRescaledBeta B β) hu) _ (card_nsmul_mem_L c.out.2); rw [map_nsmul, nsmul_eq_mul] at hm
-        refine valuation_eq_one_of_pow_eq_one (Nat.card_pos (α := CarayolDualTorsion B)).ne' ?_; rw [New.RealComplexForm.riemannPhase, New.coe_fourierChar_eq_exp, ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
+        refine val_eq_one_of_pow_eq_one (Nat.card_pos (α := CarayolDualTorsion B)).ne' ?_; rw [New.RealComplexForm.riemannPhase, New.coe_fourierChar_eq_exp, ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
         exact ⟨m, by linear_combination 2 * Real.pi * Complex.I * (by exact_mod_cast hm : (Nat.card (CarayolDualTorsion B) : ℂ) * (B.riemannForm (F (carayolRescaledBeta B β) u) (c.out : V) : ℂ) = m)⟩
       rw [thetaShift_carayolThetaCoord h hodd hΛ hθ₀ ⟨u, hu⟩ c]
       exact Submodule.smul_mem _ (⟨_, (by rw [map_mul, h1, h2, mul_one] : v (h₁.multiplier u * B.riemannPhase (F (carayolRescaledBeta B β) u) (c.out : V)) = 1).le⟩ : v.valuationSubring) (Submodule.subset_span ⟨_, rfl⟩)

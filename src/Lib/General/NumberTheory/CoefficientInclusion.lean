@@ -40,6 +40,8 @@ def CoeffRing.toIntQpBar (O : CoeffRing ℓ) : O.val →+* intQpBar ℓ :=
   (Subalgebra.val O.val).toRingHom.codRestrict (intQpBar ℓ)
     fun x : O.val ↦ CoeffRing.norm_le_one x
 
+/-- The inclusion `O.toIntQpBar` of a coefficient ring into `intQpBar ℓ` preserves the underlying
+element of `ℚ̄_ℓ`. -/
 @[simp] lemma CoeffRing.coe_toIntQpBar {O : CoeffRing ℓ} (x : O.val) :
     (O.toIntQpBar x).val = x.val := rfl
 
@@ -88,7 +90,7 @@ namespace Selmer
 /-- Let `f` be a ring map from `O` to `ℤ̄_ℓ = intQpBar ℓ`, the integral elements of `ℚ̄_ℓ`, that
 reflects divisibility. If `r ≤ 1`, `v(f(α - 1)) ≥ r` for the valuation `v = ellVal` with
 `v(ℓ) = 1`, and `M ≤ N r`, then `ℓ ^ M` divides `∑ i < ℓ ^ N, α ^ i`. -/
-lemma pow_dvd_geom_sum {O : Type*} [CommRing O] (f : O →+* intQpBar ℓ)
+lemma pow_dvd_geom_sum {O : Type*} [Ring O] (f : O →+* intQpBar ℓ)
     (hf : ∀ z z' : O, f z ∣ f z' → z ∣ z') {r : ℚ≥0} {M N : ℕ} (hr : r ≤ 1)
     (hMN : (M : ℚ≥0) ≤ N * r) {α : O} (hα : (r : ℝ≥0) ≤ ellVal (f (α - 1)).val) :
     (ℓ ^ M : O) ∣ ∑ i ∈ range (ℓ ^ N), α ^ i := by

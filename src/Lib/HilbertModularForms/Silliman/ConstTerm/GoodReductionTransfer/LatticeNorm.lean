@@ -31,7 +31,7 @@ variable {V V' : Type} [FinComplexSpace V] [FinComplexSpace V']
 /-- Membership in `torsionPoints L`: some nonzero natural multiple lies in `L`. -/
 lemma mem_torsionPoints_iff' {L : Submodule ℤ V} {x : V} :
     x ∈ torsionPoints L ↔ ∃ n ≠ (0 : ℕ), n • x ∈ L :=
-  Iff.rfl
+  Submodule.mem_torsionPoints_iff
 
 /-! ### Restriction to a sublattice of finite index -/
 

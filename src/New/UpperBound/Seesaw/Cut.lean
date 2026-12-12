@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import New.UpperBound.Seesaw.IntegralAsCosetSum
 public import New.UpperBound.Seesaw.UnfoldingStages
 import Lib.Weil.Periods.LatticeBounds
@@ -126,8 +127,8 @@ lemma exists_isStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) :
 classes of the elements of `D.chosenLevel` (integral points that reduce to `1` at the chosen places)
 for `j = 0`, and a chosen cut (`IsStageCut`) for `j > 0`. -/
 def cutPoints : ∀ j : ℕ, j ≤ 2 * D.ϱ + 1 → Finset (Gf D.E (D.Y j) ⧸ levelY ϑ j)
-  | 0, _ => (finite_quotient_image_of_isCompact (IsLevel.isOpen (K := levelY ϑ 0))
-      (IsLevel.isCompact (K := D.chosenLevel))).toFinset
+  | 0, _ => (IsCompact.finite_image_mk (IsLevel.isCompact (K := D.chosenLevel))
+      ⟨levelY ϑ 0, IsLevel.isOpen⟩).toFinset
   | k + 1, hk => (exists_isStageCut ϑ (k + 1) hk).choose
 
 /-- For `k + 1 ≤ 2 ϱ + 1` the set `cutPoints ϑ (k + 1)` is a cut (`IsStageCut`). -/
@@ -256,8 +257,8 @@ def cutSum : ∀ k : ℕ, k ≤ 2 * D.ϱ + 2 → ((∀ i : ℕ, Gf D.E (D.Y i) �
 
 /-- A ℂ-linear map `L : M → M'` commutes with `cutSum ϑ k`: the sum of `S` over `Ω_0 × ⋯ × Ω_{k-1}`,
 `Ω_i = cutPoints ϑ i`, with each term divided by the multiplicities of its coordinates. -/
-lemma map_cutSum (L : M →ₗ[ℂ] M') (k : ℕ) (hk : k ≤ 2 * D.ϱ + 2)
-    (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) :
+lemma map_cutSum {F : Type*} [FunLike F M M'] [LinearMapClass F ℂ M M'] (L : F) (k : ℕ)
+    (hk : k ≤ 2 * D.ϱ + 2) (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) :
     L (cutSum ϑ k hk S) =
       cutSum ϑ k hk fun c : ∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i ↦ L (S c) := by
   induction k generalizing S with
@@ -284,7 +285,7 @@ lemma cutSumAt_smul {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
   · have h_update : (fun i : ℕ ↦ h i • update c k x i) =
         update (fun i : ℕ ↦ update h k 1 i • c i) k (h k • x) := by
       ext i
-      obtain rfl | hi := eq_or_ne i k <;> simp [*]
+      obtain rfl | _ := eq_or_ne i k <;> simp [*]
     simp only [toPerm_apply, h_update, h_eq, cutMultiplicity_smul]
 
 /-- Let `S` be a function on tuples of classes modulo the levels `levelY ϑ i` with values in a
@@ -311,6 +312,25 @@ lemma cutSum_comp_smul (k : ℕ) (hk : k ≤ 2 * D.ϱ + 2)
       · simpa [hi'.ne'] using h_high i hi'
     exact ih _ _ (fun i hi ↦ by simpa [hi.ne] using h_low i (by omega)) h_high'
 
+/-- For every point `c ∈ cutPoints ϑ k hk`, the inverse multiplicity
+`((1 : ℕ) : ℂ) * (cutMultiplicity ϑ k hk c : ℂ)⁻¹` is integral away from `ϑ.normQ`. -/
+private lemma cutMultiplicity_inv_mem_integralAway {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
+    {c : Gf D.E (D.Y k) ⧸ levelY ϑ k} (hc : c ∈ cutPoints ϑ k hk) :
+    ((1 : ℕ) : ℂ) * (cutMultiplicity ϑ k hk c : ℂ)⁻¹ ∈ integralAway ϑ.normQ := by
+  induction c using QuotientGroup.induction_on with | H x =>
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, cutMultiplicity ϑ k hk x ∣ ϑ.normQ ^ n :=
+    exists_cutMultiplicity_dvd ϑ hc
+  simpa [div_eq_mul_inv] using div_mem_integralAway (hn.mul_left 1)
+
+/-- When `ϑ.Q = ∅`, the norms of the inverse multiplicities over `cutPoints ϑ k hk` sum to at most
+`D.residueMatrixCount` under every automorphism `σ : ℂ ≃+* ℂ`. -/
+private lemma sum_norm_cutMultiplicity_inv_le {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1) (hQ : ϑ.Q = ∅)
+    (σ : ℂ ≃+* ℂ) :
+    ∑ c ∈ cutPoints ϑ k hk, ‖σ (cutMultiplicity ϑ k hk c : ℂ)⁻¹‖ ≤ D.residueMatrixCount := by
+  have h_card : (cutPoints ϑ k hk).card ≤ D.residueMatrixCount :=
+    card_le_residueMatrixCount hQ (lt_m_of_le hk) fun x ↦ mem_localLevel_of_mem_cutPoints ϑ
+  grw [sum_le_card_nsmul _ _ (1 : ℝ) (by simp [Nat.cast_inv_le_one]), nsmul_one, h_card]
+
 /-- Let `k ≤ 2 ϱ + 1`, let `S` be a function from tuples of classes modulo the levels `levelY ϑ i`
 to a complex vector space `M`, and let `y` be a tuple of points integral at the places that do not
 divide `q = ϑ.normQ`. Let `cutSumAt` be the sum of `S` over the tuples got from `y` by letting the
@@ -328,24 +348,18 @@ lemma isAdmissibleCombination_cutSumAt {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
       Set.univ ϑ.normQ 1 (ϑ.Q = ∅) D.residueMatrixCount
       (cutSumAt ϑ k hk S fun i : ℕ ↦ ⟦(y i).val⟧) := by
   have h_integral : ∀ c ∈ cutPoints ϑ k hk,
-      ((1 : ℕ) : ℂ) * (cutMultiplicity ϑ k hk c : ℂ)⁻¹ ∈ integralAway ϑ.normQ := by
-    intro c hc
-    induction c using QuotientGroup.induction_on with | H x =>
-    obtain ⟨n, hn⟩ : ∃ n : ℕ, cutMultiplicity ϑ k hk x ∣ ϑ.normQ ^ n :=
-      exists_cutMultiplicity_dvd ϑ hc
-    simpa [div_eq_mul_inv] using div_mem_integralAway (hn.mul_left 1)
+      ((1 : ℕ) : ℂ) * (cutMultiplicity ϑ k hk c : ℂ)⁻¹ ∈ integralAway ϑ.normQ :=
+    fun _ hc ↦ cutMultiplicity_inv_mem_integralAway ϑ hk hc
   have h_size (hQ : ϑ.Q = ∅) (σ : ℂ ≃+* ℂ) :
-      ∑ c ∈ cutPoints ϑ k hk, ‖σ (cutMultiplicity ϑ k hk c : ℂ)⁻¹‖ ≤ D.residueMatrixCount := by
-    have h_card : (cutPoints ϑ k hk).card ≤ D.residueMatrixCount :=
-      card_le_residueMatrixCount hQ (lt_m_of_le hk) fun x ↦ mem_localLevel_of_mem_cutPoints ϑ
-    grw [sum_le_card_nsmul _ _ (1 : ℝ) (by simp [Nat.cast_inv_le_one]), nsmul_one, h_card]
+      ∑ c ∈ cutPoints ϑ k hk, ‖σ (cutMultiplicity ϑ k hk c : ℂ)⁻¹‖ ≤ D.residueMatrixCount :=
+    sum_norm_cutMultiplicity_inv_le ϑ hk hQ σ
   refine .of_eq_isOfFinOrder_smul (.of_sum h_integral h_size) fun c hc ↦ ?_
   -- Each term is `1` times the value of `S` at `y` updated by a point `x` integral away from `q`.
   induction c using QuotientGroup.induction_on with | H x =>
   refine ⟨1, .one, update y k ⟨x, mem_localLevel_of_mem_cutPoints ϑ hc⟩, Set.mem_univ _, ?_⟩
   rw [one_smul]
   congr! with i
-  obtain rfl | hi := eq_or_ne i k <;> simp [*, QuotientGroup.mk]
+  obtain rfl | _ := eq_or_ne i k <;> simp [*, QuotientGroup.mk]
 
 /-- Let `k ≤ 2 ϱ + 2` and let `S` be a function from tuples of classes modulo the levels
 `levelY ϑ i` to a complex vector space `M`. Let `cutSum` be the sum of `S` over `Ω_0 × ⋯ × Ω_{k-1}`,

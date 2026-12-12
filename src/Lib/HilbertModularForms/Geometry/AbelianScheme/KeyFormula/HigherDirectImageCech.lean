@@ -54,7 +54,12 @@ lemma topIso_inv_app_eq_baseRing {S : Scheme.{0}} (A : AbelianScheme S)
   let _ : W.toScheme.Over (Spec (.of Γ(S, U))) := ⟨(A.toOver.hom ∣_ U) ≫ hU.isoSpec.hom⟩
   rw [baseRingToGlobalSections_apply]
   have happ : ∀ {X Y : Scheme.{0}} (f : X ⟶ Y) (h : ⊤ ≤ f ⁻¹ᵁ ⊤), f.appLE ⊤ ⊤ h = f.appTop :=
-    fun f h ↦ by simp [Scheme.Hom.appTop, Scheme.Hom.appLE]; erw [Category.comp_id]
+    fun {X _} f h ↦ by
+      simp only [Scheme.Hom.appTop, Scheme.Hom.appLE]
+      have hmap : X.presheaf.map (homOfLE h).op = 𝟙 _ :=
+        (congrArg X.presheaf.map (Subsingleton.elim (homOfLE h).op (𝟙 _))).trans
+          (X.presheaf.map_id _)
+      exact (congrArg (f.app ⊤ ≫ ·) hmap).trans (Category.comp_id _)
   have htop_open : ∀ {X : Scheme.{0}} (V : X.Opens), V.ι.appLE V ⊤ V.ι_preimage_self.ge = V.topIso.inv :=
     fun {X} V ↦ by
       have hL : V.ι.appLE V ⊤ V.ι_preimage_self.ge =

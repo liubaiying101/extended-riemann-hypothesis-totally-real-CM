@@ -7,6 +7,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.CategoryTheory.Limits.MorphismProperty
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 
 /-! Helper lemmas for `CarayolFiniteDenseFamily` (part 1): `𝓞 E_d`-module on `carayolLevelQuot`,
 holomorphy along `ℍ`, base reduced closure, and adelic dual-lattice equivalence. -/
@@ -225,7 +226,7 @@ lemma carayolAdelicPairing_frame_iff' {D : QuatAlg F} {d : ℕ} [Fact (d % 4 = 3
     have hsub : New.ψf ℚ (zA - algebraMap ℚ (New.𝔸f ℚ) q) = 1 := New.ψf_eq_one_of_mem hq
     have hza : New.ψf ℚ zA = 1 := h
     rwa [AddChar.map_sub_eq_div, hza, one_div, inv_eq_one] at hsub
-  obtain ⟨m, hm⟩ := New.fourierChar_eq_one_iff.mp hfq
+  obtain ⟨m, hm⟩ := Real.fourierChar_eq_one_iff.mp hfq
   have hz_mem : zA ∈ New.Ô ℚ := by
     have hq_mem : algebraMap ℚ (New.𝔸f ℚ) q ∈ New.Ô ℚ := by
       rw [show q = (m : ℚ) from by exact_mod_cast hm, map_intCast]; exact intCast_mem (New.Ô ℚ) m

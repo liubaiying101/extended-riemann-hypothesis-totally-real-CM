@@ -34,6 +34,7 @@ See `New.Spanning.MainTerm.GlobalSieve` for related work.
 noncomputable section
 
 open MeasureTheory Finset Function Matrix ComplexOrder
+open Units (unitOrOne)
 
 namespace New.Tower
 
@@ -48,6 +49,7 @@ def headWeight (R : ℝ) (K i : ℕ) (p : ℕ → ℂˣ) : ℝ :=
     let δ : ℂ := ∏ a ∈ range (l + 1), (p a : ℂ)
     if ‖δ‖ ≤ R then max 1 ‖δ‖⁻¹ ^ K else 0
 
+/-- The weight `headWeight R K i p` of a head `p` is nonnegative. -/
 lemma headWeight_nonneg (R : ℝ) (K i : ℕ) (p : ℕ → ℂˣ) : 0 ≤ headWeight R K i p :=
   prod_nonneg fun _ _ ↦ ite_nonneg (by positivity) le_rfl
 
@@ -121,6 +123,9 @@ private lemma SieveSystem.ofTauCeti (K : TauCeti.SieveSystem u ι n J ψ B₀ Λ
   norm_bot_le := K.norm_bot_le
   norm_le_of_isUnit_sub i p q hi hξ := K.norm_le_of_isUnit_sub i hi p q hξ
 
+variable (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ}
+include K
+
 /-- A finite product of sieve systems is a sieve system.
 
 Let `K` be such a system on `C` (with s-finite volume), and for each `v` in the finite type `τ` take
@@ -128,7 +133,7 @@ a system on `ℂ` with forms `J' v`, bounds `B₀' v`, `Λ'`, `γ v`, entry map 
 to `ℂ` and twist `wave`. Then the products of the forms, twists and bounds make a system on
 `(τ → ℂ) × C`, each form and weight being evaluated on the components of the heads in its factor:
 `headAt v p = fun k ↦ (p k).1 v` at `v`, and `Prod.snd ∘ p` in `U`. -/
-lemma SieveSystem.pi (K : SieveSystem u ι n J ψ B₀ Λ β) [SFinite (volume : Measure C)] {ι' : ℂˣ → ℂ}
+lemma SieveSystem.pi [SFinite (volume : Measure C)] {ι' : ℂˣ → ℂ}
     {Λ' : ℕ → (ℕ → ℂˣ) → ℝ} {J' : τ → ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ} {B₀' : τ → ℝ} {γ : τ → ℂ → ℝ}
     (h_factor : ∀ v : τ, SieveSystem unitOrOne ι' n (J' v) wave (B₀' v) Λ' (γ v)) :
     SieveSystem (Prod.map (fun x : τ → ℂ ↦ unitOrOne ∘ x) u)
@@ -143,8 +148,7 @@ lemma SieveSystem.pi (K : SieveSystem u ι n J ψ B₀ Λ β) [SFinite (volume :
 
 /-- For `i ≤ n` and finitely many heads `a p`, the sum of `J (i + 1)` over all pairs of heads is
 integrable in a common entry `u c` at position `i`. -/
-lemma SieveSystem.integrable_sum_update (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ} (hi : i ≤ n)
-    (a : τ → ℕ → U) :
+lemma SieveSystem.integrable_sum_update (hi : i ≤ n) (a : τ → ℕ → U) :
     Integrable fun c : C ↦
       ∑ p : τ, ∑ q : τ, J (i + 1) (update (a p) i (u c)) (update (a q) i (u c)) :=
   K.toTauCeti.integrable_sum_update hi a
@@ -152,8 +156,7 @@ lemma SieveSystem.integrable_sum_update (K : SieveSystem u ι n J ψ B₀ Λ β)
 /-- The recursion summed over all pairs from finitely many heads `a p`: for `i ≤ n`, the sum of the
 forms `J i` is the integral of the sum of the forms `J (i + 1)` over a common entry `u c` at
 position `i`. -/
-lemma SieveSystem.integral_sum_update (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ} (hi : i ≤ n)
-    (a : τ → ℕ → U) :
+lemma SieveSystem.integral_sum_update (hi : i ≤ n) (a : τ → ℕ → U) :
     ∫ c : C, ∑ p : τ, ∑ q : τ, J (i + 1) (update (a p) i (u c)) (update (a q) i (u c)) =
       ∑ p : τ, ∑ q : τ, J i (a p) (a q) :=
   K.toTauCeti.integral_sum_update hi a
@@ -162,8 +165,8 @@ lemma SieveSystem.integral_sum_update (K : SieveSystem u ι n J ψ B₀ Λ β) {
 `K` over all pairs of heads with a common entry `u c` at position `i`. The integral of this sum
 twisted by `ψ (ξ * c)` has modulus at most `β ξ * (∑ p, Λ i (a p)) ^ 2`, with `Λ` the head weights
 and `β` the decay of `K`. -/
-lemma SieveSystem.norm_integral_mul_sum_update_le (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ}
-    (hi : i ≤ n) (a : τ → ℕ → U) {ξ : C} (hξ : IsUnit ξ) :
+lemma SieveSystem.norm_integral_mul_sum_update_le (hi : i ≤ n) (a : τ → ℕ → U) {ξ : C}
+    (hξ : IsUnit ξ) :
     ‖∫ c : C, ψ (ξ * c) *
         ∑ p : τ, ∑ q : τ, J (i + 1) (update (a p) i (u c)) (update (a q) i (u c))‖ ≤
       β ξ * (∑ p : τ, Λ i (a p)) ^ 2 :=
@@ -172,8 +175,8 @@ lemma SieveSystem.norm_integral_mul_sum_update_le (K : SieveSystem u ι n J ψ B
 /-- In a sieve system `K` with forms `J`, if finitely many heads `a p` have a common entry `t` at
 position `i ≤ n`, then the sum of `J (i + 1)` over all pairs of heads is a nonnegative real
 number. -/
-lemma SieveSystem.sum_nonneg (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ} (hi : i ≤ n)
-    (a : τ → ℕ → U) {t : U} (h_common : ∀ p : τ, a p i = t) :
+lemma SieveSystem.sum_nonneg (hi : i ≤ n) (a : τ → ℕ → U) {t : U}
+    (h_common : ∀ p : τ, a p i = t) :
     0 ≤ ∑ p : τ, ∑ q : τ, J (i + 1) (a p) (a q) :=
   K.toTauCeti.sum_nonneg hi a h_common
 
@@ -183,8 +186,8 @@ variable [TopologicalSpace C] [FirstCountableTopology C]
 have a common entry `c y` at position `i ≤ n` for each `y`. The sum of `J (i + 1)` over all pairs
 of heads, which is a nonnegative real number, is lower semicontinuous in `y` at each point `x` where
 the heads are continuous. This is stated for `ENNReal.ofReal` of its real part. -/
-lemma SieveSystem.lowerSemicontinuousAt_sum (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ}
-    (hi : i ≤ n) (b : C → τ → ℕ → U) {c : C → U} (h_common : ∀ (y : C) (p : τ), b y p i = c y)
+lemma SieveSystem.lowerSemicontinuousAt_sum (hi : i ≤ n) (b : C → τ → ℕ → U) {c : C → U}
+    (h_common : ∀ (y : C) (p : τ), b y p i = c y)
     {x : C} (h_cont : ∀ p : τ, ContinuousAt (fun y : C ↦ b y p) x) :
     LowerSemicontinuousAt
       (fun y : C ↦ ENNReal.ofReal (RCLike.re (∑ p : τ, ∑ q : τ, J (i + 1) (b y p) (b y q)))) x :=

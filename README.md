@@ -89,7 +89,7 @@ Run `lake exe cache get` before editing `src`, `lakefile.toml`, `lake-manifest.j
 - `src/New`: the argument itself.
 - `src/Statements.lean`, `src/Main.lean`, `Challenge.lean`, `comparator.json`: statements, proofs,
   and the Comparator configuration (see above).
-- `scripts/`: cache tools (`Cache.lean`, `lake-cache-get.sh`, `tauceti-cache-get.py`,
+- `scripts/`: cache tools (`Cache.lean`, `lake-cache-get.py`, `tauceti-cache-get.py`,
   `seed-cache-get.py`, `publish-seed.py`, `ci-cache-get.py`, `fetch-artifacts.py`,
   `cache-baseline.json`) and checks (`check-axioms.py`, `PrintAxioms.lean`).
 
@@ -100,7 +100,7 @@ them in
 
 ## Build cache
 
-`lake exe cache get` (`scripts/Cache.lean` → `scripts/lake-cache-get.sh`) restores three public,
+`lake exe cache get` (`scripts/Cache.lean` → `scripts/lake-cache-get.py`) restores three public,
 read-only caches. **A cache verifies nothing**: to check the proof, build from source without it.
 
 1. **Mathlib**: `lake exe mathlib/cache get` (also usable on its own).

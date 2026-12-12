@@ -89,10 +89,12 @@ lemma piM_mul_star : D.piM * star D.piM = D.M := by
   rw [star_star, ← h_conj, ← map_mul, mul_comm, D.piMBar_mul_star]
   simp [M]
 
+/-- The integer `D.piMBar` of `K` is non-zero. -/
 @[simp]
 lemma piMBar_ne_zero : D.piMBar ≠ 0 := fun h_zero ↦ by
   simpa [h_zero, NeZero.ne] using D.piMBar_mul_star
 
+/-- The integer `D.piM` of `E` is non-zero. -/
 lemma piM_ne_zero : D.piM ≠ 0 := by simp
 
 /-- The data `D` carry two distinct primes p₀, p₁ and an integer `D.piMBar` of K of norm p₀p₁;
@@ -131,6 +133,7 @@ degree one. -/
 lemma q_eq_levelPrime (hw : ↑(D.levelPrime i) ∈ w.asIdeal) : w.q = D.levelPrime i :=
   (D.levelPrime_splits i w hw).1
 
+/-- Only finitely many finite places of `D.E` divide `D.piM`. -/
 lemma finite_isChosen : {w : FinPlace D.E | D.IsChosen w}.Finite := by
   simp [IsChosen, ← dvd_span_singleton, finite_factors]
 
@@ -153,6 +156,7 @@ lemma exists_mulChar_orderOf_eq_sq_of_isChosen (hw : D.IsChosen w) :
 def chiMLocalRoot (h : D.IsChosen w) : MulChar (ResField w) ℂ :=
   (D.exists_mulChar_orderOf_eq_sq_of_isChosen h).choose
 
+/-- At a chosen place `w`, the character `D.chiMLocalRoot hw` has order `q₂ ^ 2`. -/
 lemma orderOf_chiMLocalRoot (hw : D.IsChosen w) :
     orderOf (D.chiMLocalRoot hw) = P.q₂ D.towerExp ^ 2 :=
   (D.exists_mulChar_orderOf_eq_sq_of_isChosen hw).choose_spec
@@ -168,10 +172,12 @@ q₂². -/
 lemma chiMLocal_of_isChosen (hw : D.IsChosen w) :
     D.chiMLocal w = D.chiMLocalRoot hw ^ P.q₂ D.towerExp := dite_eq_left hw
 
+/-- At a chosen place `w`, the residue character `D.chiMLocal w` has order `q₂`. -/
 lemma orderOf_chiMLocal (hw : D.IsChosen w) : orderOf (D.chiMLocal w) = P.q₂ D.towerExp := by
   rw [D.chiMLocal_of_isChosen hw, orderOf_pow' _ (NeZero.ne _), D.orderOf_chiMLocalRoot hw, sq,
     Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (NeZero.pos _)]
 
+/-- Outside the chosen places, the residue character `D.chiMLocal w` is trivial. -/
 @[simp]
 lemma chiMLocal_eq_one_of_not_isChosen (hw : ¬D.IsChosen w) : D.chiMLocal w = 1 := dite_eq_right hw
 
@@ -265,10 +271,12 @@ def chiZero : AutChar D.E := (D.exists_char_hasWeight 1 0).choose
 (`New.Data.chiMLocal`). -/
 def chiM : AutChar D.E := (D.exists_char_hasWeight 0 1).choose
 
+/-- The character `D.chiZero` has weight `-D.liftWeight 0` and trivial tame part. -/
 lemma chiZero_hasWeight :
     D.chiZero.HasWeight (fun v : InfinitePlace D.E ↦ -D.liftWeight 0 v) 1 := by
   simpa [chiZero] using (D.exists_char_hasWeight 1 0).choose_spec
 
+/-- The character `D.chiM` has weight `0` and tame part `D.chiMLocal`. -/
 lemma chiM_hasWeight : D.chiM.HasWeight 0 D.chiMLocal := by
   simpa [chiM, Pi.zero_def] using (D.exists_char_hasWeight 0 1).choose_spec
 
@@ -337,8 +345,8 @@ instance New.General.Data.finite_criticalPair {P : Parameters} {D : Data P} : Fi
     rw [← hc, ← hψ]
     exact q.hasWeight
   · -- Two pairs with the same data and the same character agree; the other fields are proofs.
-    rintro q ⟨-, hq⟩ q' ⟨-, hq'⟩ hν
-    obtain ⟨hc, hz, hψ⟩ := h_data (hq.trans hq'.symm)
+    rintro q ⟨-, hq⟩ q' ⟨-, hq'⟩ _
+    obtain ⟨hc, _, hψ⟩ := h_data (hq.trans hq'.symm)
     cases q
     cases q'
     congr
@@ -411,7 +419,8 @@ instance hasLogBound_deltaE₀ (v : D.Φ) (u : Bool) :
   -- Instance search bounds the product `exp (log A) * towerDeg s * √d` factor by factor. The
   -- sum of the exponents is compared with `10 log x` and `14 log x` by `h_log` and
   -- `D.scale_inequalities`.
-  exact .of_lower_of_upper (by cases u <;> grind [D.scale_inequalities])
+  obtain ⟨h_log_ge, h_log_le⟩ := abs_le.mp h_log
+  exact .of_lower_of_upper (by cases u <;> scale_arith D)
 
 /-- At every infinite place `v : D.Φ`, the purely imaginary different element
 `δ = n₀ δ₀ = P.deltaE s` has `|δ|_v` in
@@ -420,7 +429,8 @@ instance hasLogBound_deltaE (v : D.Φ) (u : Bool) :
     D.HasLogBound u (v (P.deltaE D.towerExp)) ((if u then 14 else 10) * D.logX) := by
   obtain ⟨A, hA, h_log, h_eq⟩ := exists_abs_log_le_and_apply_deltaE_eq v
   rw [h_eq, ← exp_log hA]
-  exact .of_lower_of_upper (by cases u <;> grind [D.scale_inequalities])
+  obtain ⟨h_log_ge, h_log_le⟩ := abs_le.mp h_log
+  exact .of_lower_of_upper (by cases u <;> scale_arith D)
 
 /-- The root discriminant `rd_E = D.rootDisc` of the field `E = D.E` lies in `[x ^ 10, x ^ 14]`: it
 lies between the geometric means of `|δ₀|_v` and of `|n₀ δ₀|_v` over the infinite places `v`. -/

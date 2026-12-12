@@ -4,35 +4,32 @@ import TauCeti.Analysis.Analytic.ContinuousMap
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.WeaklyHolomorphic
+import TauCeti.Analysis.Matrix.HuaIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Analysis.Matrix.Order
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Complex
-import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
 import TauCeti.Analysis.MvPolynomial.Jacobian
 public import Lib.Speed
-import Lib.General.Topology
+import Lib.Base
 
 /-!
-# Strong operator integrals and analyticity of parameter integrals
+# Strong operator integrals, analyticity of parameter integrals, and Hua's integral bound
 
 In the strong integral, operator-valued functions are integrated vector by vector, so no
 measurability in the operator norm is needed. In the results on analytic families, E is a
 finite-dimensional complex normed space, K a compact space and f : E → K → ℂ a family of
 functions on K with parameter in E. The file also contains the Schwarz lemma in normed spaces,
-holomorphy of dominated parameter integrals, and a uniqueness result for analytic functions along
-submersions.
+holomorphy of dominated parameter integrals, a uniqueness result for analytic functions along
+submersions, and Hua's bound for negative powers of determinants.
 
 ## Main definitions and results
 
@@ -45,15 +42,26 @@ submersions.
   that is differentiable near p is analytic at p.
 * `New.analyticAt_integral`: an integral of holomorphic functions of a parameter in
   a finite-dimensional space, dominated by an integrable function, is holomorphic.
+* `New.lintegral_norm_det_add_inv_pow_le`: Hua's bound for the integral of a negative power of
+  `|det (G + Yᴴ Y)|`, where `Y = S X + c`, for at least seven columns; a corollary of Tau Ceti's
+  `TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le`.
+
+## Relation to the literature
+
+Known result: an upper bound for Hua's determinant integral. The integral is bounded only from
+above, with an affine change of the rows, instead of being computed exactly. Source: Hua, Harmonic
+Analysis of Functions of Several Complex Variables in the Classical Domains, AMS 1963.
 -/
 
 @[expose] public section
+
+open MeasureTheory
 
 /-! ## The strong integral of a family of bounded operators -/
 
 section OperatorIntegral
 
-open MeasureTheory Function
+open Function
 
 variable {Y X Z : Type*} [MeasurableSpace Y] [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Z] [NormedSpace ℂ Z]
@@ -63,7 +71,7 @@ variable {Y X Z : Type*} [MeasurableSpace Y] [NormedAddCommGroup X] [NormedSpace
 with the map `x ↦ ∫ y, F y x ∂μ`, this is that operator (`New.strongIntegral_apply_of_exists`;
 `invFun (⇑)` picks a preimage under the coercion from operators to functions); otherwise it is an
 unspecified operator. The first case holds when every `y ↦ F y x` is integrable and the spaces are
-complete (`New.exists_continuousLinearMap_apply_eq_integral`, `New.strongIntegral_apply`). -/
+complete (`ContinuousLinearMap.exists_apply_eq_integral` and `New.strongIntegral_apply`). -/
 noncomputable def New.strongIntegral : X →L[ℂ] Z := invFun (⇑) fun x ↦ ∫ y : Y, F y x ∂μ
 
 lemma New.rep_apply_apply {G : Type*} [Monoid G] (ρ : G →* X →L[ℂ] X) (g h : G) (v : X) :
@@ -85,19 +93,11 @@ lemma New.strongIntegral_apply_of_exists
   exact congrFun (invFun_eq ⟨A, funext hA⟩) x
 
 /-- For Banach spaces `X`, `Z` and a family `F` of bounded operators such that `y ↦ F y x` is
-integrable for every `x`, the map `x ↦ ∫ y, F y x ∂μ` is a bounded operator. No bound on the
-norms of the `F y` is assumed: the closed graph theorem gives the boundedness. -/
-lemma New.exists_continuousLinearMap_apply_eq_integral [CompleteSpace X] [CompleteSpace Z]
-    (h_int : ∀ x : X, Integrable (fun y : Y ↦ F y x) μ) :
-    ∃ A : X →L[ℂ] Z, ∀ x : X, A x = ∫ y : Y, F y x ∂μ :=
-  ContinuousLinearMap.exists_apply_eq_integral h_int
-
-/-- For Banach spaces `X`, `Z` and a family `F` of bounded operators such that `y ↦ F y x` is
 integrable for every `x`, the strong integral sends `x` to `∫ y, F y x ∂μ`. -/
 lemma New.strongIntegral_apply [CompleteSpace X] [CompleteSpace Z]
     (h_int : ∀ x : X, Integrable (fun y : Y ↦ F y x) μ) (x : X) :
     strongIntegral μ F x = ∫ y : Y, F y x ∂μ :=
-  strongIntegral_apply_of_exists μ F (exists_continuousLinearMap_apply_eq_integral μ F h_int) x
+  strongIntegral_apply_of_exists μ F (ContinuousLinearMap.exists_apply_eq_integral h_int) x
 
 end OperatorIntegral
 
@@ -112,9 +112,9 @@ The strong integral `New.strongIntegral` serves here as the functional f ↦ ∫
 
 namespace New
 
-open MeasureTheory Metric ContinuousMap Module Real Finset
+open Metric ContinuousMap Module Real Finset
 
-variable {E F K : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+variable {E F K : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {p : E} [NormedAddCommGroup F] [NormedSpace ℂ F] [TopologicalSpace K] [CompactSpace K]
   {f : E → K → ℂ}
 
@@ -131,7 +131,6 @@ at a. -/
 def DiscreteSeries.IsAnalyticFamily (f : E → K → ℂ) (a : E) : Prop :=
   ∃ g : E → C(K, ℂ), AnalyticAt ℂ g a ∧ ∀ᶠ x : E in nhds a, g x = f x
 
-omit [FiniteDimensional ℂ E] in
 /-- Let E be a complex normed space, K a compact space and μ a finite Borel
 measure on K. If x ↦ f(x, ·) is analytic at p ∈ E as a map to C(K, ℂ) (`IsAnalyticFamily f p`), then
 its integral against μ is an analytic function of x at p. -/
@@ -144,11 +143,13 @@ lemma DiscreteSeries.IsAnalyticFamily.analyticAt_integral {mK : MeasurableSpace 
     (h_eq.mono fun x hx ↦ ?_)
   simp [strongIntegral_eval, hx]
 
+variable [FiniteDimensional ℂ E]
+
 /-- Let E be a finite-dimensional complex normed space and K a compact space. If, for all x near
 p ∈ E and all k ∈ K, f : E → K → ℂ is jointly continuous at (x, k) and f(·, k) is complex
 differentiable at x, then x ↦ f(x, ·) is analytic at p as a map to the Banach space C(K, ℂ), that
 is, `IsAnalyticFamily f p`. -/
-lemma isAnalyticFamily_of_continuousAt_of_differentiableAt {f : E → K → ℂ} {p : E}
+lemma isAnalyticFamily_of_continuousAt_of_differentiableAt
     (hf_cont : ∀ᶠ x : E in nhds p, ∀ k : K, ContinuousAt f.uncurry (x, k))
     (hf_diff : ∀ᶠ x : E in nhds p, ∀ k : K, DifferentiableAt ℂ (fun z : E ↦ f z k) x) :
     DiscreteSeries.IsAnalyticFamily f p := by
@@ -226,7 +227,7 @@ end New
 
 section HolomorphicIntegral
 
-open Complex MeasureTheory Metric Module Set
+open Complex Metric Module Set
 
 variable {E F X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F]
   [NormedSpace ℂ F] [MeasurableSpace X] {μ : Measure X}
@@ -289,13 +290,12 @@ lemma New.analyticAt_integral {f : E → X → F} {z : E} {g : X → ℝ}
 /-- A Mellin integral that converges at two points converges between them. Let N > 0 be a
 measurable function on X and T a complex-valued function on X. If the norm of T·N^s has finite
 integral and T·N^t is integrable for μ, then T·N^z is integrable for real z in [s, t], and
-z ↦ ∫ T·N^z dμ is continuous on [s, t] and real-analytic on (s, t). -/
+z ↦ ∫ T·N^z dμ is real-analytic on (s, t). -/
 lemma New.analyticOnNhd_integral_mul_rpow {T : X → ℂ} {N : X → ℝ} {s t : ℝ}
     (hN_pos : ∀ a : X, 0 < N a) (hN : Measurable N)
     (hs : HasFiniteIntegral (fun a : X ↦ T a * (N a ^ s : ℝ)) μ)
     (ht : Integrable (fun a : X ↦ T a * (N a ^ t : ℝ)) μ) :
     (∀ z ∈ Icc s t, Integrable (fun a : X ↦ T a * (N a ^ z : ℝ)) μ) ∧
-      ContinuousOn (fun z : ℝ ↦ ∫ a : X, T a * (N a ^ z : ℝ) ∂μ) (Icc s t) ∧
       AnalyticOnNhd ℝ (fun z : ℝ ↦ ∫ a : X, T a * (N a ^ z : ℝ) ∂μ) (Ioo s t) := by
   -- For complex `z` the integrand is entire in `z`; in the strip `s ≤ re z ≤ t` it is dominated
   -- by the sum of the norms of the two integrands at the ends.
@@ -317,13 +317,11 @@ lemma New.analyticOnNhd_integral_mul_rpow {T : X → ℂ} {N : X → ℝ} {s t :
       mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_add_rpow_of_mem_Icc ha hz) (norm_nonneg (T a))
   have h_dom (z : ℝ) (hz : z ∈ Icc s t) : ∀ᵐ a ∂μ, ‖T a * N a ^ (z : ℂ)‖ ≤ bound a :=
     ae_of_all μ fun a ↦ (h_strip z hz a).2
-  refine ⟨fun z hz ↦ h_bound.mono' (h_meas z) (h_dom z hz), ?_, fun z hz ↦ ?_⟩
-  · exact continuousOn_of_dominated (fun z _ ↦ h_meas z) h_dom h_bound
-      (.of_forall fun a ↦ .const_mul (.const_cpow (by fun_prop) (.inl (h_ne a))) (T a))
-  · -- Use holomorphy of dominated integrals, then restrict to the real line.
-    have h_near : ∀ᶠ w in nhds (z : ℂ), w.re ∈ Icc s t := continuous_re.tendsto z (by simpa)
-    exact (analyticAt_integral h_bound h_meas (h_near.mono h_strip)).restrictScalars.comp
-      (ofRealCLM.analyticAt z)
+  refine ⟨fun z hz ↦ h_bound.mono' (h_meas z) (h_dom z hz), fun z hz ↦ ?_⟩
+  -- Use holomorphy of dominated integrals, then restrict to the real line.
+  have h_near : ∀ᶠ w in nhds (z : ℂ), w.re ∈ Icc s t := continuous_re.tendsto z (by simpa)
+  exact (analyticAt_integral h_bound h_meas (h_near.mono h_strip)).restrictScalars.comp
+    (ofRealCLM.analyticAt z)
 
 end HolomorphicIntegral
 
@@ -350,3 +348,35 @@ lemma New.eq_zero_of_submersion {E F : Type*} [NormedAddCommGroup E] [NormedSpac
   have h_near : ∀ᶠ z in nhds (f a), G z = 0 := by
     rwa [← hf.map_nhds_eq_of_surj hf', Filter.eventually_map]
   exact congrFun (hG.eq_of_eventuallyEq analyticOnNhd_const h_near) y
+
+/-!
+## Hua's integral bound
+
+The integrals are lower Lebesgue integrals with values in `[0, ∞]`.
+-/
+
+section HuaIntegral
+
+open ComplexOrder Fintype Function Matrix MatrixOrder Real
+
+/-- For fixed matrices `S`, `c`, `G` the map `A ↦ det (G + (S A + c)ᴴ (S A + c))` is measurable. -/
+lemma New.measurable_det_add_conjTranspose_mul {ι κ : Type} [Fintype ι] [Fintype κ]
+    [DecidableEq κ] (S : Matrix ι ι ℂ) (c : Matrix ι κ ℂ) (G : Matrix κ κ ℂ) :
+    Measurable fun A : ι → κ → ℂ ↦ (G + (S * of A + c)ᴴ * (S * of A + c)).det :=
+  Continuous.measurable (by fun_prop)
+
+/-- Hua's bound over matrices. Let `v = S A + c` with `S` invertible, where the rows of `A`
+run through `ℂ ^ κ` and `#κ ≥ 7`, and let `G` be positive definite. The integral of
+`C |det (G + vᴴ v)| ^ (-(#κ + #ι))` is at most `C |det S| ^ (-2 #κ) |det G| ^ (-#κ)`. -/
+lemma New.lintegral_norm_det_add_inv_pow_le {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    [DecidableEq κ] {S : Matrix ι ι ℂ} (hS : S.det ≠ 0) (c : Matrix ι κ ℂ) {G : Matrix κ κ ℂ}
+    (hG : G.PosDef) {C : ℝ} (hC : 0 ≤ C) (hκ : 7 ≤ card κ) :
+    ∫⁻ A : ι → κ → ℂ,
+        ENNReal.ofReal (C * ‖(G + (S * of A + c)ᴴ * (S * of A + c)).det‖⁻¹ ^ (card κ + card ι)) ≤
+      ENNReal.ofReal (C * (‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ)) := by
+  simp_rw [ENNReal.ofReal_mul hC]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  gcongr
+  exact hG.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_seven_le_card hS c hκ
+
+end HuaIntegral

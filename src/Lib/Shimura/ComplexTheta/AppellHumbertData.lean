@@ -7,8 +7,11 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.General.Analysis.FourierTransforms
 import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.General.Topology
-public import TauCeti.Algebra.Module.ZLattice.Quotient
+public import TauCeti.Analysis.Complex.AppellHumbert.Basic
+public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+public import TauCeti.Algebra.Module.ZLattice.Quotient
 
 /-!
 # Theta functions on complex tori: Appell–Humbert data and factors of automorphy
@@ -19,7 +22,7 @@ tagged with `L` and imposes no condition. `B` is real linear in the first argume
 linear in the second, and is not assumed hermitian. The file also defines the Riemann form
 `E = New.RealComplexForm.riemannForm B`, Appell–Humbert data, twisted translations and the dual
 lattice, and proves their first properties. Under the assumption that `L` is a full lattice, it
-treats factors of automorphy, positive Riemann forms and theta functions without zeros. Below,
+treats positive Riemann forms and theta functions without zeros. Below,
 `𝐞 t` is `exp (2πi t)` (`New.coe_fourierChar_eq_exp`).
 
 ## Main definitions and results
@@ -162,22 +165,21 @@ def RealComplexForm.dualLattice (B : ThetaTori.LatticeForm L) : Submodule ℤ V 
   (B.riemannForm.dualSubmodule L).copy {v : V | ∀ l ∈ L, ∃ n : ℤ, B.riemannForm v l = n}
     (by simp [BilinForm.dualSubmodule, eq_comm])
 
+/-- `L` as a subgroup of `New.RealComplexForm.dualLattice`, so that the dual lattice modulo `L` is
+`B.dualLattice ⧸ B.latticeInDual`. -/
+abbrev RealComplexForm.latticeInDual (B : ThetaTori.LatticeForm L) : AddSubgroup B.dualLattice :=
+  (L.submoduleOf B.dualLattice).toAddSubgroup
+
 export RealComplexForm (pullForm pullForm_apply_apply riemannForm thetaShift thetaShift_apply
   thetaSpace)
-
-/-- A form B with B(u, v) = B(v, u) is complex linear in both arguments, hence holomorphic. -/
-@[fun_prop]
-lemma differentiable_of_symm (h_symm : ∀ u v : V, B u v = B v u) : Differentiable ℂ B :=
-  have h_smul (c : ℂ) (u : V) : B (c • u) = c • B u := by
-    ext v
-    rw [h_symm (c • u) v, map_smul, h_symm v u, _root_.smul_apply]
-  ({ B with map_smul' := h_smul } : V →L[ℂ] V →L[ℂ] ℂ).differentiable
 
 @[fun_prop, local simp]
 lemma differentiable_thetaShift {f : V → ℂ} (hf : Differentiable ℂ f) :
     Differentiable ℂ (B.thetaShift u f) :=
   .mul (by fun_prop) (hf.comp (differentiable_id.add_const u))
 
+/-- The Riemann form of the pulled-back form `B.pullForm φ` is the pullback of `B.riemannForm`
+along `φ`. -/
 lemma riemannForm_pullForm (u v : V') :
     riemannForm (B.pullForm φ) u v = B.riemannForm (φ u) (φ v) :=
   rfl
@@ -195,7 +197,8 @@ lemma thetaShift_apply_apply (a z : V) :
   rfl
 
 /-- A real linear form φ with 𝐞(φ x) = 1 for every x is zero. -/
-lemma eq_zero_of_forall_fourierChar_eq_one {W : Type*} [AddCommGroup W] [Module ℝ W] (φ : W →ₗ[ℝ] ℝ)
+lemma eq_zero_of_forall_fourierChar_eq_one {W : Type*} [AddCommMonoid W] [Module ℝ W]
+    (φ : W →ₗ[ℝ] ℝ)
     (h_exp : ∀ x : W, (𝐞 (φ x) : ℂ) = 1) :
     φ = 0 := by
   by_contra h_ne
@@ -221,65 +224,108 @@ lemma isPosRiemann_of_re_pos (h_re_pos : ∀ u ≠ (0 : V), 0 < (B u u).re) : Is
     simpa [riemannForm_def, field, sub_eq_add_neg] using
       add_pos (h_re_pos u hu) (h_re_pos (I • u) (smul_ne_zero I_ne_zero hu))) (by positivity)⟩
 
+/-- A positive integer multiple of a positive Riemann form is again a positive Riemann form. -/
 lemma IsPosRiemann.nsmul (h_pos : IsPosRiemann B) {n : ℕ} (hn : n ≠ 0) : IsPosRiemann (n • B) :=
   ⟨fun u hu ↦ by simpa using mul_pos (Nat.cast_pos.2 hn.bot_lt) (h_pos.riemannForm_pos u hu)⟩
 
 instance [h : IsPosRiemann B] [NeZero n] : IsPosRiemann (n • B) := h.nsmul NeZero.out
 
-variable {B B' : ThetaTori.LatticeForm L} {χ} {χ' : V → ℂ} {l : V} {m : ℕ}
-  {a : V} [hB : IsAppellHumbert B χ]
+variable {B B' : ThetaTori.LatticeForm L} {χ} {χ' : V → ℂ} {l : V} {m : ℕ} {a : V}
 
-omit hB in
 variable (B χ) in
 /-- The term exp(B(x, y − x + l) − B(l,y) − B(l,l)/2)/χ(l) of the Poincaré series at (x, y), for
 l in L. -/
 def ThetaTori.LatticeForm.poincareTerm (x y : V) (l : L) : ℂ :=
   Complex.exp (B x (y - x + l) - B l y - B l l / 2) / χ l
 
-omit hB in
 variable (B χ) in
 /-- The Poincaré series K(x, y) = ∑_{l ∈ L} exp(B(x, y − x + l) − B(l,y) − B(l,l)/2)/χ(l) of
 Appell–Humbert data (B, χ). -/
 def ThetaTori.LatticeForm.poincareSeries (x y : V) : ℂ := tsum (B.poincareTerm χ x y)
 
-omit hB in
+/-- Every theta function of type `(B, χ)` is holomorphic on `V`. -/
 lemma differentiable_of_mem_thetaSpace (hf : f ∈ B.thetaSpace χ) : Differentiable ℂ f := hf.1
 
-omit hB in
 /-- The automorphy law of a theta function of type (B, χ) at `z + l`, for `l` in `L`. -/
 lemma apply_add_of_mem_thetaSpace (hf : f ∈ B.thetaSpace χ) (hl : l ∈ L) (z : V) :
     f (z + l) = χ l * exp (B l z + B l l / 2) * f z :=
   hf.2 l hl z
 
+/-- A vector `a` lies in the dual lattice of `m • B` if and only if `m • a` lies in the dual
+lattice of `B`. -/
 lemma ThetaTori.mem_dualLattice_nsmul : a ∈ (m • B).dualLattice ↔ m • a ∈ B.dualLattice :=
   forall_congr' (by simp)
 
+section BundledData
+
+variable {B : ThetaTori.LatticeForm L} {χ f : V → ℂ}
+
+/-- Restrict the semicharacter to the lattice to obtain a bundled Appell–Humbert datum. -/
+def IsAppellHumbert.toAppellHumbertData (h : IsAppellHumbert B χ) :
+    TauCeti.AppellHumbertData L where
+  form := B
+  re_form_comm := h.re_symm
+  semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (h.norm_eq_one l l.property)⟩
+  semichar_add_eq_circleExp_mul_mul l m := by
+    ext
+    simp only [Submodule.coe_add, h.semicharacter l l.property m m.property, riemannForm_def]
+    rw [mul_comm (χ l * χ m), ← mul_assoc]
+    congr 2
+    push_cast
+    field_simp [Real.pi_ne_zero]
+
+/-- The bundled datum has the same theta functions, with the same law of translation. -/
+lemma IsAppellHumbert.mem_thetaSpace_toAppellHumbertData (h : IsAppellHumbert B χ) :
+    f ∈ h.toAppellHumbertData.thetaSpace ↔ f ∈ B.thetaSpace χ := by
+  rw [TauCeti.AppellHumbertData.mem_thetaSpace_iff]
+  change (_ ∧ _) ↔ Differentiable ℂ f ∧ ∀ l ∈ L, ∀ z : V,
+    f (z + l) = χ l * exp (B l z + B l l / 2) * f z
+  simp [IsAppellHumbert.toAppellHumbertData, TauCeti.AppellHumbertData.factor_def, Subtype.forall]
+
+variable [hB : IsAppellHumbert B χ] in
+/-- Passing to the bundled datum reverses the arguments of the Riemann form. -/
+lemma IsAppellHumbert.toAppellHumbertData_riemannForm (u v : V) :
+    hB.toAppellHumbertData.riemannForm u v = B.riemannForm v u := by
+  rw [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def]
+  rfl
+
+end BundledData
+
+variable [hB : IsAppellHumbert B χ]
 include hB
 
 /-! ### Consequences of the Appell–Humbert conditions -/
 
+namespace IsAppellHumbert
+
 /-- As `Re B` is symmetric, `B u v - B v u` is purely imaginary, equal to `2πi E(u, v)`. -/
-lemma IsAppellHumbert.sub_eq_riemannForm : B u v - B v u = 2 * π * I * B.riemannForm u v := by
-  refine Complex.ext (by simp [hB.re_symm u v]) ?_
-  have h : (2 * π * I * B.riemannForm u v).im = 2 * π * B.riemannForm u v := by simp
-  rw [h, riemannForm_def, mul_div_cancel₀ _ (by positivity)]
+lemma sub_eq_riemannForm : B u v - B v u = 2 * π * I * B.riemannForm u v := by
+  simpa only [show hB.toAppellHumbertData.form = B from rfl,
+    hB.toAppellHumbertData_riemannForm] using
+    hB.toAppellHumbertData.form_sub_form v u
+
+/-- Twisted translation for `hB.toAppellHumbertData` equals `B.thetaShift`. -/
+lemma toAppellHumbertData_twistedTranslate (a : V) :
+    hB.toAppellHumbertData.twistedTranslate a = B.thetaShift a := by
+  ext f z
+  rw [TauCeti.AppellHumbertData.twistedTranslate_apply, thetaShift_apply_apply]
+  rfl
 
 /-- For Appell–Humbert data (`B`, `χ`) on `L`, the twisted translation
 `thetaShift B a f z = exp (-(B a z + B a a / 2)) * f (z + a)` by `v` followed by the one by `u`
 equals `exp (π i E(u, v))` times the twisted translation by `u + v`. Here E is the Riemann form of
 `B`, and the identity holds for every function `f : V → ℂ`. -/
-lemma IsAppellHumbert.thetaShift_thetaShift (u v : V) :
+lemma thetaShift_thetaShift (u v : V) :
     B.thetaShift u (B.thetaShift v f) =
       exp (π * I * B.riemannForm u v) • B.thetaShift (u + v) f := by
-  funext z
-  simp only [thetaShift_apply_apply, Pi.smul_apply, smul_eq_mul, ← mul_assoc, ← exp_add, add_assoc]
-  congr 2
-  simp only [map_add, _root_.add_apply]
-  linear_combination (hB.sub_eq_riemannForm u v) / 2
+  have hs : B.riemannForm v u = -B.riemannForm u v := riemannForm_swap _ _
+  simpa only [hB.toAppellHumbertData_twistedTranslate, hB.toAppellHumbertData_riemannForm, hs,
+    ofReal_neg, mul_neg, neg_neg] using
+    hB.toAppellHumbertData.twistedTranslate_twistedTranslate u v f
 
 /-- The sum of the forms and the product of the multipliers of two Appell–Humbert data are again
 Appell–Humbert data. -/
-lemma IsAppellHumbert.add (hB' : IsAppellHumbert B' χ') : IsAppellHumbert (B + B') (χ * χ') where
+lemma add (hB' : IsAppellHumbert B' χ') : IsAppellHumbert (B + B') (χ * χ') where
   re_symm u v := by simp [hB.re_symm u v, hB'.re_symm u v]
   norm_eq_one l hl := by simp [hB.norm_eq_one l hl, hB'.norm_eq_one l hl]
   semicharacter l hl m hm := by
@@ -287,13 +333,13 @@ lemma IsAppellHumbert.add (hB' : IsAppellHumbert B' χ') : IsAppellHumbert (B + 
     ring
 
 /-- If `(B, χ)` are Appell–Humbert data, then so are `(-B, χ⁻¹)`. -/
-lemma IsAppellHumbert.neg : IsAppellHumbert (-B) χ⁻¹ where
+lemma neg : IsAppellHumbert (-B) χ⁻¹ where
   re_symm u v := by simp [hB.re_symm u v]
   norm_eq_one l hl := by simp [hB.norm_eq_one l hl]
   semicharacter l hl m hm := by simp [hB.semicharacter l hl m hm, exp_neg, mul_comm]
 
 /-- If `(B, χ)` are Appell–Humbert data, then so are `(n • B, χ ^ n)`. -/
-instance IsAppellHumbert.nsmul : IsAppellHumbert (n • B) (χ ^ n) where
+instance nsmul : IsAppellHumbert (n • B) (χ ^ n) where
   re_symm u v := by simp [hB.re_symm u v]
   norm_eq_one l hl := by simp [hB.norm_eq_one l hl]
   semicharacter l hl m hm := by
@@ -301,7 +347,7 @@ instance IsAppellHumbert.nsmul : IsAppellHumbert (n • B) (χ ^ n) where
 
 /-- Multiplying `χ` by the unitary character `l ↦ exp (2πi E(l, a))`, with `E` the Riemann form of
 any `C` (by default `B`), keeps the Appell–Humbert conditions. -/
-instance IsAppellHumbert.mul_riemannPhase (a : V) (C : RealComplexForm V := B) :
+instance mul_riemannPhase (a : V) (C : RealComplexForm V := B) :
     IsAppellHumbert B fun l : V ↦ χ l * C.riemannPhase l a where
   re_symm := hB.re_symm
   norm_eq_one l hl := by simp [hB.norm_eq_one l hl, norm_exp]
@@ -310,32 +356,32 @@ instance IsAppellHumbert.mul_riemannPhase (a : V) (C : RealComplexForm V := B) :
     ring
 
 /-- For Appell–Humbert data, two twisted translations commute up to the phase 𝐞(E(u, v)). -/
-lemma IsAppellHumbert.thetaShift_comm (u v : V) :
+lemma thetaShift_comm (u v : V) :
     B.thetaShift u (B.thetaShift v f) = B.riemannPhase u v • B.thetaShift v (B.thetaShift u f) := by
-  rw [hB.thetaShift_thetaShift, hB.thetaShift_thetaShift v u, add_comm v u, smul_smul,
-    riemannForm_swap u v, RealComplexForm.riemannPhase, coe_fourierChar_eq_exp, ← exp_add]
-  congr 2
-  push_cast
-  ring
+  simpa only [hB.toAppellHumbertData_twistedTranslate, hB.toAppellHumbertData_riemannForm,
+    RealComplexForm.riemannPhase, Real.fourierChar_apply, Circle.coe_exp, mul_assoc] using
+    hB.toAppellHumbertData.twistedTranslate_twistedTranslate_eq_smul_swap u v f
 
-lemma IsAppellHumbert.ne_zero (hl : l ∈ L) : χ l ≠ 0 :=
+/-- The semicharacter `χ` of Appell–Humbert data does not vanish on the lattice `L`. -/
+lemma ne_zero (hl : l ∈ L) : χ l ≠ 0 :=
   norm_ne_zero_iff.1 (by simp [hB.norm_eq_one l hl])
 
+/-- The dual lattice of `hB.toAppellHumbertData` equals `B.dualLattice`. -/
+lemma toAppellHumbertData_dualSubmodule :
+    hB.toAppellHumbertData.riemannForm.dualSubmodule L = B.dualLattice := by
+  ext v
+  rw [RealComplexForm.dualLattice, Submodule.copy_eq,
+    BilinForm.mem_dualSubmodule, BilinForm.mem_dualSubmodule]
+  refine forall₂_congr fun l _ ↦ ?_
+  rw [hB.toAppellHumbertData_riemannForm, riemannForm_swap v l, neg_mem_iff]
+
 /-- For Appell–Humbert data, L lies in its dual lattice: the Riemann form is integral on L. -/
-lemma IsAppellHumbert.le_dualLattice : L ≤ B.dualLattice := by
-  intro l hl m hm
-  have h_exp : exp (π * I * B.riemannForm l m) = exp (π * I * B.riemannForm m l) := by
-    refine mul_left_cancel₀ (mul_ne_zero (hB.ne_zero hl) (hB.ne_zero hm)) ?_
-    rw [← hB.semicharacter l hl m hm, mul_comm (χ l) (χ m), ← hB.semicharacter m hm l hl, add_comm]
-  obtain ⟨k, hk⟩ := exp_eq_exp_iff_exists_int.mp h_exp
-  refine ⟨k, ofReal_injective (mul_left_cancel₀ two_pi_I_ne_zero ?_)⟩
-  rw [riemannForm_swap l m] at hk
-  push_cast at hk ⊢
-  linear_combination hk
+lemma le_dualLattice : L ≤ B.dualLattice :=
+  hB.toAppellHumbertData_dualSubmodule ▸ hB.toAppellHumbertData.le_dualSubmodule
 
 /-- For Appell–Humbert data, if n • a and m • b lie in L, then exp(πi E(a, b)) is a root of unity
 of order dividing 2nm. -/
-lemma IsAppellHumbert.exp_riemannForm_pow_eq_one {n m : ℕ} {b : V} (hna : n • a ∈ L)
+lemma exp_riemannForm_pow_eq_one {n m : ℕ} {b : V} (hna : n • a ∈ L)
     (hmb : m • b ∈ L) :
     exp (π * I * B.riemannForm a b) ^ (2 * n * m) = 1 := by
   obtain ⟨k, hk⟩ : ∃ k : ℤ, B.riemannForm (n • a) (m • b) = k := hB.le_dualLattice hna (m • b) hmb
@@ -350,28 +396,20 @@ lemma IsAppellHumbert.exp_riemannForm_pow_eq_one {n m : ℕ} {b : V} (hna : n �
 /-- If `(B, χ)` and `(B', χ')` are Appell–Humbert data with the same Riemann form and the same
 multiplier on `L`, then multiplication by `exp ((B' z z - B z z) / 2)` turns theta functions of the
 first type into theta functions of the second. -/
-lemma IsAppellHumbert.exp_mul_mem_thetaSpace (hB' : IsAppellHumbert B' χ')
+lemma exp_mul_mem_thetaSpace (hB' : IsAppellHumbert B' χ')
     (h_riem : B.riemannForm = B'.riemannForm) (hχ : ∀ l ∈ L, χ l = χ' l) (hf : f ∈ B.thetaSpace χ) :
     (fun z : V ↦ Complex.exp ((B' z z - B z z) / 2) * f z) ∈ B'.thetaSpace χ' := by
-  have h_symm (u v : V) : B' u v - B u v = B' v u - B v u := by
-    have h_sub := hB.sub_eq_riemannForm u v
-    rw [h_riem] at h_sub
-    linear_combination hB'.sub_eq_riemannForm u v - h_sub
-  have h_diff : Differentiable ℂ fun z ↦ (B' - B) z z :=
-    (differentiable_of_symm (B' - B) h_symm).clm_apply differentiable_id
-  refine ⟨(h_diff.mul_const _).cexp.mul (differentiable_of_mem_thetaSpace hf), fun l hl z ↦ ?_⟩
-  dsimp only
-  rw [apply_add_of_mem_thetaSpace hf hl z, hχ l hl]
-  have h_exp :
-      ((B' (z + l) (z + l) - B (z + l) (z + l)) / 2).exp * (B l z + B l l / 2).exp =
-        (B' l z + B' l l / 2).exp * ((B' z z - B z z) / 2).exp := by
-    rw [← exp_add, ← exp_add]
-    congr 1
-    simp only [map_add, _root_.add_apply]
-    linear_combination h_symm z l / 2
-  linear_combination (χ' l * f z) * h_exp
+  apply hB'.mem_thetaSpace_toAppellHumbertData.mp
+  apply TauCeti.AppellHumbertData.exp_mul_mem_thetaSpace (D := hB.toAppellHumbertData)
+  · exact LinearMap.ext₂ fun u v ↦ by simp only [toAppellHumbertData_riemannForm, h_riem]
+  · exact funext fun l ↦ Subtype.ext (hχ l l.property)
+  · exact hB.mem_thetaSpace_toAppellHumbertData.mpr hf
+
+end IsAppellHumbert
 
 omit hB in
+/-- Lattice-translation law for theta functions: shifting `f ∈ B.thetaSpace χ` by
+`l ∈ L` cancels the automorphy factor and scales `f` by `χ l`. -/
 lemma thetaShift_of_mem (hf : f ∈ B.thetaSpace χ) (hl : l ∈ L) : B.thetaShift l f = χ l • f := by
   funext z
   rw [thetaShift_apply_apply, apply_add_of_mem_thetaSpace hf hl z, exp_neg]
@@ -387,9 +425,11 @@ private lemma mem_thetaSpace_of_thetaShift (hf : Differentiable ℂ f)
 
 /-! ### Translates, products and powers of a theta function -/
 
+namespace IsAppellHumbert
+
 /-- On a theta function, adding a lattice vector `l` to `u` changes the translation by `u` only by
 a scalar. -/
-lemma IsAppellHumbert.thetaShift_add_eq_smul_of_mem (hf : f ∈ B.thetaSpace χ) (u : V) (hl : l ∈ L) :
+lemma thetaShift_add_eq_smul_of_mem (hf : f ∈ B.thetaSpace χ) (u : V) (hl : l ∈ L) :
     B.thetaShift (u + l) f = (exp (-(π * I * B.riemannForm u l)) * χ l) • B.thetaShift u f := by
   -- Translation by `l ∈ L` multiplies `f` by `χ l`; compose it with translation by `u`.
   have h_comp : B.thetaShift u (B.thetaShift l f) =
@@ -400,7 +440,7 @@ lemma IsAppellHumbert.thetaShift_add_eq_smul_of_mem (hf : f ∈ B.thetaSpace χ)
 
 /-- For Appell–Humbert data (B, χ) for a subgroup `L` of the complex space `V`, the translate by
 `a ∈ V` of a theta function is a theta function for the multiplier `l ↦ χ l * exp (2πi E(l, a))`. -/
-lemma IsAppellHumbert.thetaShift_mem (hf : f ∈ B.thetaSpace χ) (a : V) :
+lemma thetaShift_mem (hf : f ∈ B.thetaSpace χ) (a : V) :
     B.thetaShift a f ∈ B.thetaSpace fun l : V ↦ χ l * B.riemannPhase l a := by
   refine mem_thetaSpace_of_thetaShift
     (differentiable_thetaShift B a (differentiable_of_mem_thetaSpace hf)) fun l hl ↦ ?_
@@ -408,7 +448,7 @@ lemma IsAppellHumbert.thetaShift_mem (hf : f ∈ B.thetaSpace χ) (a : V) :
 
 /-- For Appell–Humbert data, the twisted translation by a vector a of the dual lattice maps theta
 functions of type (B, χ) to theta functions of the same type. -/
-lemma IsAppellHumbert.thetaShift_mem_of_mem_dualLattice (ha : a ∈ B.dualLattice)
+lemma thetaShift_mem_of_mem_dualLattice (ha : a ∈ B.dualLattice)
     (hf : f ∈ B.thetaSpace χ) :
     B.thetaShift a f ∈ B.thetaSpace χ := by
   have h_mem := hB.thetaShift_mem hf a
@@ -420,8 +460,10 @@ lemma IsAppellHumbert.thetaShift_mem_of_mem_dualLattice (ha : a ∈ B.dualLattic
 /-- Let (B, χ) be Appell–Humbert data and `a` a vector in the dual lattice of L. This is the twisted
 translation `New.RealComplexForm.thetaShift` by `a`, as an endomorphism of the theta functions of
 type (B, χ). -/
-abbrev IsAppellHumbert.thetaShiftEnd (a : B.dualLattice) : B.thetaSpace χ →ₗ[ℂ] B.thetaSpace χ :=
+abbrev thetaShiftEnd (a : B.dualLattice) : B.thetaSpace χ →ₗ[ℂ] B.thetaSpace χ :=
   (B.thetaShift a).restrict fun _ ↦ hB.thetaShift_mem_of_mem_dualLattice a.prop
+
+end IsAppellHumbert
 
 omit hB
 
@@ -447,14 +489,11 @@ end New
 end ThetaSpace
 
 /-!
-## Factors of automorphy, positive Riemann forms and theta functions without zeros
+## Positive Riemann forms and theta functions without zeros
 
 `L` is a full lattice in a finite-dimensional complex space `V`, and the form `B` is real-linear in
 the first variable and complex-linear in the second.
 
-* `New.exists_factor_of_automorphy`: if `f` has no zero and each quotient `w ↦ f (l + w) / f w` has
-  constant logarithmic derivative, then for some `B` with symmetric real part
-  `f (z + l) = f z * exp (B l z) * f l / f 0`.
 * `New.IsPosRiemann.isDualFamily`: for a positive Riemann form `E` the characters
   `x ↦ exp (2πi E(x, a))`, `a` in the dual lattice, separate the points of `V ⧸ L`.
 * `New.IsAppellHumbert.eq_exp_of_ne_zero`: a theta function without zeros is
@@ -469,20 +508,6 @@ open FourierTransform Complex Module MeasureTheory QuotientAddGroup Fintype Quot
 variable {V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} [IsFullRankLattice L] {B : ThetaTori.LatticeForm L}
   {χ f : V → ℂ} [hB : IsAppellHumbert B χ] [hp : IsPosRiemann B] (hf : f ∈ B.thetaSpace χ)
-
-/-- Let f : V → ℂ have no zero, and for each l in the lattice L let the quotient w ↦ f(l + w)/f(w)
-have as logarithmic derivative a constant complex-linear form. Then there is a form B, real-linear
-in the first variable and complex-linear in the second, such that (a) f(z + l) =
-f(z)·exp(B(l, z))·f(l)/f(0) for l in L and z in V, and (b) the real part of B is symmetric. -/
-lemma exists_factor_of_automorphy (hf_ne : ∀ z : V, f z ≠ 0)
-    (h_logDeriv : ∀ l : L, ∃ a : V →L[ℂ] ℂ, ∀ z : V,
-      HasFDerivAt (fun w ↦ f (l + w) / f w) ((f (l + z) / f z) • a) z) :
-    ∃ B : RealComplexForm V,
-      -- (a)
-      (∀ l ∈ L, ∀ z : V, f (z + l) = f z * exp (B l z) * f l / f 0) ∧
-      -- (b)
-      ∀ u v : V, (B u v).re = (B v u).re :=
-  TauCeti.exists_factor_of_automorphy hf_ne h_logDeriv
 
 /-! ### Positive Riemann forms and the dual lattice -/
 
@@ -538,7 +563,8 @@ lemma IsPosRiemann.isDualFamily :
     intro a ha
     have ha_dual : a ∈ B.dualLattice := by rwa [RealComplexForm.dualLattice, copy_eq]
     have h_one : (𝐞 (B.riemannForm x a) : ℂ) = 1 := hx ⟨a, ha_dual⟩
-    simpa [↓Circle.coe_eq_one, ↓fourierChar_eq_one_iff, riemannForm_swap x, eq_comm] using h_one
+    simpa [↓Circle.coe_eq_one, ↓Real.fourierChar_eq_one_iff, riemannForm_swap x, eq_comm] using
+      h_one
   eq_zero_of_forall_eq_one a ha := by
     have h_form_zero : B.riemannForm.flip (a : V) = 0 := eq_zero_of_forall_fourierChar_eq_one _ ha
     simpa using LinearMap.ker_eq_bot'.mp hp.nondegenerate.flip.ker_eq_bot _ h_form_zero
@@ -549,55 +575,38 @@ omit hp
 
 /-! ### Theta functions on complex lines -/
 
-omit [IsFullRankLattice L] hf in
-private def IsAppellHumbert.toTauCeti : TauCeti.AppellHumbertData L where
-  form := B
-  re_form_comm := hB.re_symm
-  semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (hB.norm_eq_one l l.2)⟩
-  semichar_add_eq_circleExp_mul_mul l m := by
-    ext1
-    change χ (l + m : V) = exp ((((B m l - B l m).im / 2 : ℝ) : ℂ) * I) * χ l * χ m
-    rw [hB.semicharacter l l.2 m m.2, riemannForm_def]
-    have hexp : (((B m l - B l m).im / 2 : ℝ) : ℂ) * I =
-        Real.pi * I * (((B m l - B l m).im / (2 * Real.pi) : ℝ) : ℂ) := by
-      push_cast
-      field_simp
-    rw [hexp]
-    ring
-
-omit [IsFullRankLattice L] in
-private lemma IsAppellHumbert.mem_toTauCeti : f ∈ hB.toTauCeti.thetaSpace :=
-  (TauCeti.AppellHumbertData.mem_thetaSpace_iff _).mpr
-    ⟨hf.1, fun l z ↦ by simpa [TauCeti.AppellHumbertData.factor_def, toTauCeti] using hf.2 l l.2 z⟩
-
 /-- Let (B, χ) be Appell–Humbert data (instance `hB`) and f a theta function of that type
 (hypothesis `hf`). Then the values ‖thetaShift u f 0‖ = |exp(−B(u, u)/2)·f(u)|, for u in V, form a
 compact set. -/
 lemma IsAppellHumbert.isCompact_range_norm_thetaShift :
     IsCompact (Set.range fun u : V ↦ ‖B.thetaShift u f 0‖) := by
-  simpa [TauCeti.AppellHumbertData.twistedTranslate_apply, thetaShift_apply_apply, toTauCeti] using
-    hB.toTauCeti.isCompact_range_norm_twistedTranslate (hB.mem_toTauCeti hf)
+  have := (differentiable_of_mem_thetaSpace hf).continuous
+  refine isCompact_range_of_periodic L _ ?_ fun u l hl ↦ ?_
+  · simp only [thetaShift_apply_apply]
+    fun_prop
+  · simp [thetaShift_add_eq_smul_of_mem hf u hl, norm_exp, hB.norm_eq_one l hl]
 
 /-- Let f be a theta function (hypothesis `hf`) for Appell–Humbert data (B, χ) (instance `hB`) on
 the full lattice L in V. If the Riemann form E of B satisfies E(u, iu) ≤ 0, then
 f(tu) = exp(t²B(u, u)/2)·f(0) for every complex t. -/
 lemma IsAppellHumbert.apply_smul_of_nonpos (u : V) (h_nonpos : B.riemannForm u (I • u) ≤ 0)
     (t : ℂ) :
-    f (t • u) = exp (t * t * B u u / 2) * f 0 :=
-  hB.toTauCeti.apply_smul_of_riemannForm_nonpos (hB.mem_toTauCeti hf) u
-    (by simpa [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def, toTauCeti] using
-      h_nonpos) t
+    f (t • u) = exp (t * t * B u u / 2) * f 0 := by
+  exact TauCeti.AppellHumbertData.apply_smul_of_riemannForm_nonpos
+    (hB.mem_thetaSpace_toAppellHumbertData.mpr hf) u
+    (by simpa only [hB.toAppellHumbertData_riemannForm] using h_nonpos) t
 
 /-- If a theta function f (hypothesis `hf`) for Appell–Humbert data (B, χ) (instance `hB`) has no
 zero on V, then the Riemann form of B vanishes identically, χ is 1 on L, and
 f(z) = f(0)·exp(B(z, z)/2) for all z. -/
 lemma IsAppellHumbert.eq_exp_of_ne_zero (hf_ne : ∀ z : V, f z ≠ 0) :
     B.riemannForm = 0 ∧ (∀ l ∈ L, χ l = 1) ∧ ∀ z : V, f z = exp (B z z / 2) * f 0 := by
-  obtain ⟨hE, hχ, hf_eq⟩ := hB.toTauCeti.eq_exp_of_ne_zero (hB.mem_toTauCeti hf) hf_ne
-  refine ⟨LinearMap.ext₂ fun u v ↦ ?_, fun l hl ↦ ?_, hf_eq⟩
-  · have hvu : hB.toTauCeti.riemannForm v u = 0 := by rw [hE]; rfl
-    simpa [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def, toTauCeti] using hvu
-  · exact congrArg Subtype.val (congrFun hχ ⟨l, hl⟩)
+  obtain ⟨h_form, h_char, h_exp⟩ :=
+    TauCeti.AppellHumbertData.eq_exp_of_ne_zero (hB.mem_thetaSpace_toAppellHumbertData.mpr hf) hf_ne
+  refine ⟨LinearMap.ext₂ fun u v ↦ ?_, fun l hl ↦ ?_, h_exp⟩
+  · rw [← hB.toAppellHumbertData_riemannForm v u, h_form]
+    rfl
+  · exact congrArg (fun c : L → Circle ↦ (c ⟨l, hl⟩ : ℂ)) h_char
 
 omit hf
 

@@ -755,6 +755,29 @@ lemma primePowPartnerTerm_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ 
       (div_nonneg ArithmeticFunction.vonMangoldt_nonneg (Nat.cast_nonneg n))
   · exact le_rfl
 
+private lemma sum_vonMangoldt_div_le (N : ℕ) :
+    ∑ n ∈ Ioc 0 N, ArithmeticFunction.vonMangoldt n / n ≤ 2 * Real.log N := by
+  obtain rfl | hN := N.eq_zero_or_pos
+  · simp
+  have h_floor (n : ℕ) (hn : n ∈ Ioc 0 N) : (N : ℝ) / n ≤ 2 * (N / n : ℕ) := by
+    obtain ⟨hn_pos, hn_le⟩ := mem_Ioc.1 hn
+    have h_one : (1 : ℝ) ≤ (N / n : ℕ) := mod_cast Nat.div_pos hn_le hn_pos
+    have h_lt : (N : ℝ) / n < (N / n : ℕ) + 1 := by
+      simpa [Nat.floor_div_eq_div] using Nat.lt_floor_add_one ((N : ℝ) / n)
+    linarith
+  refine le_of_mul_le_mul_left ?_ (Nat.cast_pos.2 hN)
+  calc (N : ℝ) * ∑ n ∈ Ioc 0 N, ArithmeticFunction.vonMangoldt n / n
+      ≤ ∑ n ∈ Ioc 0 N, ArithmeticFunction.vonMangoldt n * (2 * (N / n : ℕ)) := by
+        simp only [mul_sum, mul_div_left_comm (N : ℝ)]
+        exact sum_le_sum fun n hn ↦
+          mul_le_mul_of_nonneg_left (h_floor n hn) ArithmeticFunction.vonMangoldt_nonneg
+    _ = 2 * ∑ n ∈ Ioc 0 N, Real.log n := by
+        simp only [mul_left_comm _ (2 : ℝ), ← mul_sum,
+          ← ArithmeticFunction.sum_Ioc_mul_zeta_eq_sum,
+          ArithmeticFunction.vonMangoldt_mul_zeta, ArithmeticFunction.log_apply]
+    _ ≤ 2 * ∑ _n ∈ Ioc 0 N, Real.log N := by gcongr with n hn <;> simp_all [mem_Ioc]
+    _ = N * (2 * Real.log N) := by simp [mul_left_comm]
+
 /-- For `0 ≤ y ≤ a = D.a` and every place `τ` the averaged prime sum `D.primeSum y τ` is at most
 `4 y log x₁`, as only `n ≤ x₁` count. -/
 lemma primeSum_le {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :

@@ -12,6 +12,7 @@ import New.UpperBound.Divisibility.LocalDivisibility
 import New.Spanning.SecondMoment.FewTranslates
 public import New.UpperBound.Seesaw.SeesawIdentity -- shake: keep (needed public by an exposed definition)
 import New.UpperBound.Size.ArchimedeanSize
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Spanning
 
 /-!
 # Theorem A (short forms) and Theorem B (enough forms)

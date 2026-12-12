@@ -16,9 +16,13 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 import TauCeti.AlgebraicGeometry.AbelianVariety.RationalCurves
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Basic
-import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+import TauCeti.AlgebraicGeometry.Curves.Basic
+import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Kernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Separated
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 

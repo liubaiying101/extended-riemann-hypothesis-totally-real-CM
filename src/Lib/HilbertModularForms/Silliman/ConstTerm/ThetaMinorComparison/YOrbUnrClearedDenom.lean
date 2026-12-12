@@ -244,7 +244,10 @@ theorem exists_yOrbUnr_section_cleared_denom (U : S7CommonUnramifiedSetup P p m_
             ofSection b (.of ℂ) (yOrbComplexPt U.G 𝔫 c₀ (g • τ)) := by
           have happ : (yOrbUnrToGlobal U 𝔫 o).app W_μ b =
               (yOrbUnrToGlobal U 𝔫 o).appLE W_μ W_u le_rfl b := by
-            simp [Scheme.Hom.appLE]; rfl
+            rw [Scheme.Hom.appLE,
+              show (homOfLE (le_rfl : W_u ≤ yOrbUnrToGlobal U 𝔫 o ⁻¹ᵁ W_μ)).op =
+                  𝟙 (Opposite.op W_u) from Subsingleton.elim _ _]
+            erw [(yOrbUnr U 𝔫 o).presheaf.map_id, Category.comp_id]
           rw [happ, ofSection_appLE _ le_rfl b hLu, yOrbUnrComplexPt_toGlobal]
         have hsec_c : ofSection (toOpenR' (yOrbBaseμ U.G 𝔫 c₀) U.S.OUnr W_u c) (.of ℂ)
               (yOrbUnrComplexPt U 𝔫 o φO hφO (g • τ)) = φO c := by

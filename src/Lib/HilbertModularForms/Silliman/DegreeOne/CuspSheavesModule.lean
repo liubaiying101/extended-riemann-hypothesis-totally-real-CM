@@ -343,7 +343,13 @@ lemma ℱ₀_globalEquiv_smul (B : RLocCyclotomicBridge p hm hcop E) {pe w : ℕ
     let s₀ : Γ(D, C.isoY0.inv ⁻¹ᵁ ⊤) := s
     change D.presheaf.map (eqToHom (Scheme.Hom.preimage_top C.isoY0.inv).symm).op (r₀ • s₀) =
       C.isoY0.inv.appTop r • eTop s
-    rw [D.map_smul]; congr 1; simp [r₀]; rfl
+    rw [D.map_smul]; congr 1
+    let X := colimit (span (Spec.map (CommRingCat.ofHom C.rFin)) (Spec.map (CommRingCat.ofHom C.rInf)))
+    have hmap : ∀ (f : (⊤ : X.Opens) ⟶ ⊤) (x : Γ(X, ⊤)), X.presheaf.map f.op x = x :=
+      fun f x ↦ by
+        rw [Subsingleton.elim f (𝟙 ⊤), CategoryTheory.op_id, CategoryTheory.Functor.map_id,
+          ConcreteCategory.id_apply]
+    exact hmap (eqToHom (Scheme.Hom.preimage_top C.isoY0.inv).symm) r₀
   let c := yZeroGlobalSectionsEquiv B hcop_pe r
   have hr_eq : r = (yZero B hmN ↘ Spec (.of B.RLoc)).appTop ((Scheme.ΓSpecIso (.of B.RLoc)).inv c) :=
     ((yZeroGlobalSectionsEquiv B hcop_pe).symm_apply_apply r).symm.trans (yZeroGlobalSectionsEquiv_symm_apply B hcop_pe c)
