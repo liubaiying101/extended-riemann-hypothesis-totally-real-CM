@@ -16,6 +16,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Rat
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegralClosure
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Norm
+public import Mathlib.NumberTheory.LSeries.PrimesInAP
 
 /-!
 # Dirichlet Character Base Change and Split Residue-Class Sums

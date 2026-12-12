@@ -5,11 +5,11 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
-import Lib.HilbertModularForms.Geometry.DelignePappas.DPLocalModelTotalNormal
-import Lib.HilbertModularForms.Geometry.DelignePappas.FrobeniusEquivariantBound
 import Lib.HilbertModularForms.Geometry.DelignePappas.UnramifiedEisenstein
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.GroupTheory.Nilpotent
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PiTensorProduct
@@ -21,7 +21,7 @@ import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 
 public section
 noncomputable section
-open AlgebraicGeometry CategoryTheory CommRingCat Limits Matrix NumberField Over
+open Matrix NumberField
 open Lib.HilbertModularForms
 open scoped nonZeroDivisors NumberField TensorProduct
 namespace Lib.HilbertModularForms.Geometry.Engine
@@ -240,6 +240,122 @@ lemma exists_cyclic_vec_over_field {K : Type} [Field K] (hdiscr_K : (NumberField
 
 section
 open scoped TensorProduct
+
+private theorem algEquiv_tensor_adjoinRoot {R R' : Type*} [CommRing R] [CommRing R']
+    [Algebra R R'] (P : Polynomial R) :
+    Nonempty ((R' ⊗[R] AdjoinRoot P) ≃ₐ[R'] AdjoinRoot (P.map (algebraMap R R'))) := by
+  let P' := P.map (algebraMap R R')
+  let i : R →ₐ[R] AdjoinRoot P' := (AdjoinRoot.ofAlgHom R P').comp (Algebra.ofId R R')
+  have hic : (i : R →+* AdjoinRoot P') = (AdjoinRoot.of P').comp (algebraMap R R') := rfl
+  have hi : P.eval₂ i (AdjoinRoot.root P') = 0 := by
+    rw [hic, ← Polynomial.eval₂_map]; exact AdjoinRoot.eval₂_root P'
+  let fR : AdjoinRoot P →ₐ[R] AdjoinRoot P' := AdjoinRoot.liftAlgHom P i (AdjoinRoot.root P') hi
+  let toFun : R' ⊗[R] AdjoinRoot P →ₐ[R'] AdjoinRoot P' :=
+    Algebra.TensorProduct.lift (Algebra.ofId R' _) fR fun _ _ ↦ Commute.all _ _
+  have hcomp : (algebraMap R' (R' ⊗[R] AdjoinRoot P)).comp (algebraMap R R') =
+      (Algebra.TensorProduct.includeRight (R := R) (A := R') (B := AdjoinRoot P)).toRingHom.comp
+        (AdjoinRoot.of P) := by
+    ext r
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      Algebra.TensorProduct.includeRight_apply]
+    rw [← IsScalarTower.algebraMap_apply R R' (R' ⊗[R] AdjoinRoot P),
+      ← AdjoinRoot.algebraMap_eq (f := P)]
+    exact (Algebra.TensorProduct.includeRight (R := R) (A := R')
+      (B := AdjoinRoot P)).commutes r |>.symm
+  have hinv : P'.eval₂ (Algebra.ofId R' (R' ⊗[R] AdjoinRoot P))
+      ((1 : R') ⊗ₜ[R] AdjoinRoot.root P) = 0 := by
+    dsimp [P']
+    rw [Polynomial.eval₂_map, hcomp]
+    have h1 := Polynomial.hom_eval₂ P (AdjoinRoot.of P)
+      (Algebra.TensorProduct.includeRight (R := R) (A := R') (B := AdjoinRoot P)).toRingHom
+      (AdjoinRoot.root P)
+    change _ = Polynomial.eval₂ ((Algebra.TensorProduct.includeRight (R := R) (A := R')
+      (B := AdjoinRoot P)).toRingHom.comp (AdjoinRoot.of P))
+      ((1 : R') ⊗ₜ[R] AdjoinRoot.root P) P at h1
+    rw [← h1, AdjoinRoot.eval₂_root, map_zero]
+  let invFun : AdjoinRoot P' →ₐ[R'] R' ⊗[R] AdjoinRoot P :=
+    AdjoinRoot.liftAlgHom P' (Algebra.ofId R' _) ((1 : R') ⊗ₜ[R] AdjoinRoot.root P) hinv
+  refine ⟨AlgEquiv.ofAlgHom toFun invFun ?_ ?_⟩
+  · refine AdjoinRoot.algHom_ext ?_
+    change toFun (invFun (AdjoinRoot.root P')) = AdjoinRoot.root P'
+    rw [AdjoinRoot.liftAlgHom_root]
+    simp [toFun, fR]
+  · refine Algebra.TensorProduct.ext (by ext) (AdjoinRoot.algHom_ext ?_)
+    have h1 : fR (AdjoinRoot.root P) = AdjoinRoot.root P' := by simp [fR]
+    change invFun (toFun ((1 : R') ⊗ₜ[R] AdjoinRoot.root P)) = (1 : R') ⊗ₜ[R] AdjoinRoot.root P
+    rw [Algebra.TensorProduct.lift_tmul, map_one, one_mul, h1, AdjoinRoot.liftAlgHom_root]
+
+private theorem adjoinRoot_X_pow_frobenius (L : Type) [Field L] (e : ℕ) (he : 0 < e) :
+    ∃ φ : AdjoinRoot (Polynomial.X ^ e : Polynomial L) ≃ₗ[L]
+        Module.Dual L (AdjoinRoot (Polynomial.X ^ e : Polynomial L)),
+      ∀ a b c, φ (a * b) c = φ b (a * c) := by
+  let P : Polynomial L := Polynomial.X ^ e
+  let R := AdjoinRoot P
+  have hP0 : P ≠ 0 := pow_ne_zero e Polynomial.X_ne_zero
+  let pb := AdjoinRoot.powerBasis hP0
+  have hdim : pb.dim = e := by
+    rw [AdjoinRoot.powerBasis_dim, Polynomial.natDegree_X_pow]
+  let idx : Fin pb.dim := ⟨e - 1, by omega⟩
+  let lam : R →ₗ[L] L := (Finsupp.lapply idx).comp pb.basis.repr.toLinearMap
+  let φ : R →ₗ[L] Module.Dual L R :=
+    { toFun r :=
+        { toFun s := lam (r * s)
+          map_add' x y := by simp [mul_add]
+          map_smul' c x := by simp }
+      map_add' x y := by ext s; simp [add_mul]
+      map_smul' c x := by ext s; simp }
+  have hinj : Function.Injective φ := by
+    intro r₁ r₂ h
+    rw [← sub_eq_zero]
+    by_contra hne
+    set r := r₁ - r₂
+    have hrep : pb.basis.repr r ≠ 0 := fun h0 ↦ hne (pb.basis.repr.injective (by simpa using h0))
+    have hsupp : (pb.basis.repr r).support.Nonempty := Finsupp.support_nonempty_iff.mpr hrep
+    let k0 : Fin pb.dim := (pb.basis.repr r).support.min' hsupp
+    have hk0_mem : k0 ∈ (pb.basis.repr r).support := Finset.min'_mem _ hsupp
+    have hk0_ne : pb.basis.repr r k0 ≠ 0 := Finsupp.mem_support_iff.mp hk0_mem
+    have hk0_lt : k0.val < e := hdim ▸ k0.isLt
+    let s : R := pb.gen ^ (e - 1 - k0.val)
+    have h0 : φ r s = 0 := by
+      have : φ r₁ s = φ r₂ s := congrArg (fun f : Module.Dual L R ↦ f s) h
+      dsimp [r, φ] at this ⊢
+      rw [sub_mul, map_sub, sub_eq_zero, this]
+    have hsum : r = ∑ k : Fin pb.dim, pb.basis.repr r k • pb.gen ^ k.val := by
+      conv_lhs => rw [← pb.basis.sum_repr r]
+      simp [pb.basis_eq_pow]
+    have hpow_e : pb.gen ^ e = 0 := by
+      change (AdjoinRoot.root P) ^ e = 0
+      rw [← AdjoinRoot.mk_X, ← map_pow]
+      exact AdjoinRoot.mk_eq_zero.mpr dvd_rfl
+    have hmul : r * s = pb.basis.repr r k0 • pb.gen ^ (e - 1) := by
+      conv_lhs => rw [hsum]
+      rw [Finset.sum_mul, Finset.sum_eq_single k0]
+      · simp only [s, Algebra.smul_mul_assoc, ← pow_add,
+          Nat.add_sub_cancel' (by omega : k0.val ≤ e - 1)]
+      · intro k _ hkne
+        by_cases hk : pb.basis.repr r k = 0
+        · simp [hk]
+        · have hk_mem : k ∈ (pb.basis.repr r).support := Finsupp.mem_support_iff.mpr hk
+          have hle : k0 < k := lt_of_le_of_ne (Finset.min'_le _ _ hk_mem) hkne.symm
+          have hk_lt : k.val < e := hdim ▸ k.isLt
+          have hge : e ≤ k.val + (e - 1 - k0.val) := by omega
+          obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le hge
+          rw [Algebra.smul_mul_assoc, ← pow_add, hm, pow_add, hpow_e, zero_mul, smul_zero]
+      · intro hk0; exact absurd (Finset.mem_univ k0) hk0
+    have hlam : lam (r * s) = pb.basis.repr r k0 := by
+      rw [hmul]
+      have hidx : pb.gen ^ (e - 1) = pb.basis idx := by simp [pb.basis_eq_pow, idx]
+      rw [hidx, map_smul, smul_eq_mul]
+      simp only [lam, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+        Finsupp.lapply_apply, pb.basis.repr_self, Finsupp.single_eq_same, mul_one]
+    exact hk0_ne (hlam ▸ h0)
+  have : FiniteDimensional L R := pb.finite
+  have hfin : Module.finrank L R = Module.finrank L (Module.Dual L R) :=
+    (Subspace.dual_finrank_eq (K := L) (V := R)).symm
+  have hbij : Function.Bijective φ :=
+    ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).mp hinj⟩
+  exact ⟨LinearEquiv.ofBijective φ hbij, fun a b c ↦ by simp [φ, mul_assoc, mul_left_comm]⟩
+
 omit [NumberField.IsTotallyReal F] in
 lemma exists_frobenius_dual_charP {k : Type} [Field k] [IsAlgClosed k] {p : ℕ}
     [Fact p.Prime] [CharP k p] :
@@ -296,13 +412,14 @@ lemma exists_frobenius_dual_charP {k : Type} [Field k] [IsAlgClosed k] {p : ℕ}
       ((Algebra.TensorProduct.congr AlgEquiv.refl eW).trans
         ((Algebra.TensorProduct.piRight W_p k k (fun j ↦ AdjoinRoot (E j).poly)).trans
           (AlgEquiv.piCongrRight fun j ↦
-            ((DelignePappas.algEquiv_tensor_adjoinRoot (R' := k) (E j).poly).some).trans
+            ((algEquiv_tensor_adjoinRoot (R' := k) (E j).poly).some).trans
               (AlgEquiv.ofAlgHom
                 (AdjoinRoot.liftAlgHom _ (Algebra.ofId k _) (AdjoinRoot.root _) (by rw [hEmap j]; exact AdjoinRoot.eval₂_root _))
                 (AdjoinRoot.liftAlgHom _ (Algebra.ofId k _) (AdjoinRoot.root _) (by rw [← hEmap j]; exact AdjoinRoot.eval₂_root _))
                 (AdjoinRoot.algHom_ext (by simp))
                 (AdjoinRoot.algHom_ext (by simp))))))
-  choose φR hφR using fun j : ιW ↦ DelignePappas.adjoinRoot_X_pow_frobenius k (E j).poly.natDegree (E j).pos_deg
+  choose φR hφR using fun j : ιW ↦
+    adjoinRoot_X_pow_frobenius k (E j).poly.natDegree (E j).pos_deg
   let toDual : (k ⊗[ℤ] 𝓞 F) →ₗ[k] Module.Dual k (k ⊗[ℤ] 𝓞 F) :=
     { toFun x := { toFun y := ∑ j, φR j (eA x j) (eA y j), map_add' _ _ := by simp [Finset.sum_add_distrib]
                    map_smul' _ _ := by simp [Finset.mul_sum] }

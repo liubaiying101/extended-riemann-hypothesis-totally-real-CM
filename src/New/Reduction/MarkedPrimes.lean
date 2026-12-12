@@ -1,7 +1,13 @@
 module
 
-public import Mathlib
-public import Lib.General.NumberTheory.ImaginaryQuadraticField
+public import Mathlib.Algebra.Star.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Data.ZMod.Units
+import Mathlib.NumberTheory.Multiplicity
+import Mathlib.RingTheory.Int.Basic
+import Mathlib.SetTheory.Cardinal.Order
 
 /-!
 # `CommGroup`-free Marked Primes with `ι`-dependent Base Orbit `o₀'(ι)`

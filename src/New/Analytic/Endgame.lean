@@ -1,6 +1,5 @@
 module
 
-public import Mathlib
 public import Lib.LFunctions.Basic
 public import Statements
 public import Lib.LFunctions.Dedekind
@@ -56,6 +55,33 @@ noncomputable section
 
 open Complex Filter MeasureTheory NumberField Real Set Topology
 open scoped nonZeroDivisors
+
+namespace New.Tower
+
+/-! ## From half-plane nonvanishing to the critical line -/
+
+/-- Half-plane nonvanishing (`Re s > 1/2`, `s ≠ 1`) implies full critical-line ERH for `K`. -/
+theorem dedekindZetaZerosOnLine_of_nonvanishingRightOfHalf (K : Type) [Field K] [NumberField K]
+    (h : DedekindZetaNonvanishingRightOfHalf K) : DedekindZetaZerosOnLine K := by
+  rcases h with ⟨f, hf, heq, hne⟩
+  have hfg := dedekindZeta_continuation_eq_dedekindZetaC K hf heq
+  have hcont := dedekindZeta_hasContinuation K
+  refine ⟨TauCeti.LFunctions.dedekindZetaC K, hcont.1, hcont.2, fun s h0 hs1 hs ↦ ?_⟩
+  have hneC : ∀ z : ℂ, 1 / 2 < z.re → z ≠ 1 → TauCeti.LFunctions.dedekindZetaC K z ≠ 0 := by
+    intro z hz hz1
+    rw [← hfg (mem_compl_singleton_iff.mpr hz1)]
+    exact hne z hz hz1
+  by_contra hne_half
+  rcases lt_or_gt_of_ne hne_half with hlt | hgt
+  · have h1 : s.re < 1 := by linarith
+    have hre : 1 / 2 < (1 - s).re := by simp; linarith
+    have h1s1 : 1 - s ≠ 1 := fun h' ↦ by
+      have : s = 0 := sub_eq_self.mp h'
+      simp [this] at h0
+    exact hneC (1 - s) hre h1s1 (dedekindZetaC_zero_reflect K h0 h1 hs)
+  · exact hneC s hgt hs1 hs
+
+end New.Tower
 
 namespace New.General.Analytic
 

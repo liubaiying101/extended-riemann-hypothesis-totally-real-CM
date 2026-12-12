@@ -60,10 +60,11 @@ theorem reciprocityKernelMap_eq_artinMap (cf : ClassFormation F)
         (univCocycleOne new.Gal h.1) := by
   classical
   let N := T.galHom.ker
+  let : DivisionMonoid ↥N := Group.toDivisionMonoid
   let : Fintype N := Subgroup.fintypeOfFinite N
   let K := kernelLayer T
   let R : LayerRestriction K new := ⟨rfl, T.same_ground ▸ old.top_le_ground⟩
-  let eN := kernelLayerGalEquiv T
+  let eN : K.Gal ≃* ↥N := kernelLayerGalEquiv T
   let MA := Rep.res N.subtype (new.rep F)
   let MV := Rep.res N.subtype (tateSplittingModule cf new)
   let MI := Rep.res N.subtype (Rep.augmentationIdeal ℤ new.Gal)
@@ -279,12 +280,8 @@ theorem reciprocityKernelMap_eq_artinMap (cf : ClassFormation F)
       TauCeti.TateCohomology.res (new.rep F) N 2 (cf.tateFundamentalClass new) := by
     apply (ModuleCat.mono_iff_injective ((_root_.TateCohomology.isoGroupCohomology 2).hom.app MA)).1
       inferInstance
-    have hm : TauCeti.TateCohomology.map hRep 2 ≫
-        (_root_.TateCohomology.isoGroupCohomology 2).hom.app MA =
-        (_root_.TateCohomology.isoGroupCohomology 2).hom.app (K.rep F) ≫
-          groupCohomology.map (eN.symm : ↥N →* K.Gal) hRep.ofRes 2 := by
-      simpa only [Nat.cast_ofNat] using
-        TauCeti.TateCohomology.map_comp_isoGroupCohomology_hom hRep 2
+    have hm := TauCeti.TateCohomology.map_comp_isoGroupCohomology_hom hRep 2
+    simp only [Nat.cast_ofNat] at hm
     have hres2 : TauCeti.TateCohomology.res (new.rep F) N 2 =
         TauCeti.TateCohomology.posRes (new.rep F) N 1 := by
       convert TauCeti.TateCohomology.res_ofNat_succ (new.rep F) N 1 <;> omega
@@ -295,13 +292,8 @@ theorem reciprocityKernelMap_eq_artinMap (cf : ClassFormation F)
       rw [hres2]
       simpa only [Int.reduceAdd] using
         TauCeti.TateCohomology.posRes_comp_isoGroupCohomology_hom (new.rep F) N 1
-    have hL : ((_root_.TateCohomology.isoGroupCohomology 2).hom.app MA)
-        (TauCeti.TateCohomology.map hRep 2 (cf.tateFundamentalClass K)) =
-        groupCohomology.map (eN.symm : ↥N →* K.Gal) hRep.ofRes 2
-          (((_root_.TateCohomology.isoGroupCohomology 2).hom.app (K.rep F))
-            (cf.tateFundamentalClass K)) := by
-      simpa only [ModuleCat.comp_apply] using
-        ConcreteCategory.congr_hom hm (cf.tateFundamentalClass K)
+    have hL := ConcreteCategory.congr_hom hm (cf.tateFundamentalClass K)
+    simp only [ModuleCat.comp_apply] at hL
     have hR : ((_root_.TateCohomology.isoGroupCohomology 2).hom.app MA)
         (TauCeti.TateCohomology.res (new.rep F) N 2 (cf.tateFundamentalClass new)) =
         groupCohomology.map N.subtype (𝟙 MA) 2

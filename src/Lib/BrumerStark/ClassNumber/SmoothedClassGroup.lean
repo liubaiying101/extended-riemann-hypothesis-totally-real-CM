@@ -42,6 +42,7 @@ def primesAboveFinset (T : Finset (HeightOneSpectrum (𝓞 F))) :
   exact T.biUnion fun v ↦
     (IsDedekindDomain.primesOverFinset v.asIdeal (𝓞 H)).attach.image fun Q ↦
       have hQ := (IsDedekindDomain.mem_primesOverFinset_iff v.ne_bot (𝓞 H)).mp Q.2
+      have := hQ.2  -- `Q.1` lies over `v`; found by instance search in the next line
       ⟨Q.1, hQ.1, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q.1⟩
 
 /-- Membership in `primesAboveFinset F H T` means lying over some prime `v ∈ T`. -/
@@ -87,6 +88,7 @@ theorem rayIdealT_eq_prod_primesAboveFinset (T : Finset (HeightOneSpectrum (𝓞
   have hdisj : (T : Set (HeightOneSpectrum (𝓞 F))).PairwiseDisjoint fun v ↦
       (IsDedekindDomain.primesOverFinset v.asIdeal (𝓞 H)).attach.image fun Q ↦
         have hQ := (IsDedekindDomain.mem_primesOverFinset_iff v.ne_bot (𝓞 H)).mp Q.2
+        have := hQ.2  -- `Q.1` lies over `v`; found by instance search in the next line
         (⟨Q.1, hQ.1, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q.1⟩ :
           HeightOneSpectrum (𝓞 H)) := by
     intro v₁ _ v₂ _ hne

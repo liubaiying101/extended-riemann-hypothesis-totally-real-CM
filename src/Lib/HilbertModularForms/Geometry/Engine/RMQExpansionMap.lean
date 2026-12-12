@@ -7,7 +7,7 @@ public import Lib.HilbertModularForms.Geometry.Engine.RMHasseGlobalInstance
 public import Lib.HilbertModularForms.Interface.GeometricHMFEngine
 import Lib.HilbertModularForms.Geometry.Engine.AlgHMFAssembler
 import Lib.HilbertModularForms.Geometry.Engine.CuspOrbitAlgebra
-import Lib.HilbertModularForms.Geometry.Engine.IgusaIrredBridge
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 
 /-!
 # Algebraic `q`-Expansion Maps on Čech Sections, Integral-Cusp Injectivity, and Hasse `q`-Expansion
@@ -169,6 +169,58 @@ theorem cechQExp_mul {O : Type} [CommRing O] (P : PolarizationData F) {D₁ D₂
 end CechQExp
 
 section QExpInjectivity
+
+private theorem germ_invertible_top_injective_of_isIntegral {X : Scheme.{0}} [IsIntegral X]
+    (ℒ : InvertibleSheaf X) (x : X) :
+    Function.Injective (ℒ.obj.presheaf.germ ⊤ x (TopologicalSpace.Opens.mem_top x)) := by
+  rw [injective_iff_map_eq_zero]
+  intro s hs
+  replace hs : ℒ.obj.presheaf.germ ⊤ x (TopologicalSpace.Opens.mem_top x) s =
+      ℒ.obj.presheaf.germ ⊤ x (TopologicalSpace.Opens.mem_top x) 0 := by
+    simpa using hs
+  obtain ⟨W, hxW, i₁, i₂, hi⟩ := ℒ.obj.presheaf.germ_eq x
+    (TopologicalSpace.Opens.mem_top x) (TopologicalSpace.Opens.mem_top x) s 0 hs
+  cases Subsingleton.elim i₁ i₂
+  rw [map_zero] at hi
+  have hW : Nonempty W := ⟨⟨x, hxW⟩⟩
+  refine TopCat.Presheaf.section_ext ⟨ℒ.obj.presheaf, ℒ.obj.isSheaf⟩ ⊤ s 0 fun y _ ↦ ?_
+  obtain ⟨V, t, hyV⟩ := AlgebraicGeometry.Scheme.Modules.exists_mem_trivialization ℒ.obj y
+  have hV : Nonempty V := ⟨⟨y, hyV⟩⟩
+  have hWV : Nonempty (W ⊓ V : X.Opens) :=
+    ⟨⟨genericPoint X,
+      TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem W,
+      TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem V⟩⟩
+  let jW : W ⊓ V ⟶ W := homOfLE inf_le_left
+  let jV : W ⊓ V ⟶ V := homOfLE inf_le_right
+  let iV : V ⟶ ⊤ := homOfLE le_top
+  have hWV_zero : ℒ.obj.presheaf.map jV.op (ℒ.obj.presheaf.map iV.op s) = 0 := by
+    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp,
+      Subsingleton.elim (jV ≫ iV) (jW ≫ i₁), op_comp, Functor.map_comp,
+      ConcreteCategory.comp_apply, hi, map_zero]
+  let r := AlgebraicGeometry.Scheme.Modules.trivializationCoordinate ℒ.obj t (𝟙 V)
+    (ℒ.obj.presheaf.map iV.op s)
+  have hr_res : X.presheaf.map jV.op r = 0 := by
+    dsimp [r]
+    rw [← AlgebraicGeometry.Scheme.Modules.trivializationCoordinate_map, hWV_zero, map_zero]
+  have hr : r = 0 := map_injective_of_isIntegral X jV (by simpa using hr_res)
+  have hsV : ℒ.obj.presheaf.map iV.op s = 0 :=
+    (AlgebraicGeometry.Scheme.Modules.trivializationCoordinate ℒ.obj t (𝟙 V)).injective
+      (hr.trans (map_zero _).symm)
+  rw [← ℒ.obj.presheaf.germ_res_apply iV y hyV s, hsV, map_zero, map_zero]
+
+private theorem qexp_injective_of_integral_stalk_embedding {Y : Scheme.{0}} [IsLocallyNoetherian Y]
+    [IsIntegral Y] (ℒ : InvertibleSheaf Y) (x : Y) {Q : Type*}
+    (ev : AdicCompletion (maximalIdeal (Y.presheaf.stalk x)) (ℒ.obj.presheaf.stalk x) → Q)
+    (hev : Function.Injective ev) :
+    Function.Injective (fun s : Γ(ℒ.obj, ⊤) ↦
+      ev (AdicCompletion.of (maximalIdeal (Y.presheaf.stalk x)) (ℒ.obj.presheaf.stalk x)
+        (ℒ.obj.presheaf.germ ⊤ x (TopologicalSpace.Opens.mem_top x) s))) := by
+  have : Module.Finite (Y.presheaf.stalk x) (ℒ.obj.presheaf.stalk x) :=
+    Module.Finite.equiv
+      (AlgebraicGeometry.Scheme.Modules.nonempty_linearEquiv_stalk_of_isInvertible ℒ.obj x).some
+  exact hev.comp ((AdicCompletion.of_injective (maximalIdeal (Y.presheaf.stalk x))
+    (ℒ.obj.presheaf.stalk x)).comp (germ_invertible_top_injective_of_isIntegral ℒ x))
+
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
 
 section IntegralCuspCharts

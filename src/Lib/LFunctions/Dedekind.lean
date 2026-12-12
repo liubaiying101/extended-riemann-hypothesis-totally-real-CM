@@ -1,8 +1,7 @@
 module
 
-public import Lib.LFunctions.Basic
-public import Statements
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Completed
+import Mathlib.Analysis.Normed.Module.Connected
 
 @[expose] public section
 
@@ -19,7 +18,8 @@ theorem dedekindZeta_hasContinuation (K : Type) [Field K] [NumberField K] :
     DifferentiableOn ℂ (TauCeti.LFunctions.dedekindZetaC K) ({1}ᶜ : Set ℂ) ∧
     ∀ s : ℂ, 1 < s.re → TauCeti.LFunctions.dedekindZetaC K s = NumberField.dedekindZeta K s := by
   refine ⟨fun s hs ↦ ?_, fun s hs ↦ TauCeti.LFunctions.dedekindZetaC_eq_dedekindZeta K hs⟩
-  exact (TauCeti.LFunctions.analyticAt_dedekindZetaC K (mem_compl_singleton_iff.mp hs)).differentiableAt.differentiableWithinAt
+  exact (TauCeti.LFunctions.analyticAt_dedekindZetaC K
+    (mem_compl_singleton_iff.mp hs)).differentiableAt.differentiableWithinAt
 
 /-- Zeros of `TauCeti.LFunctions.dedekindZetaC K` in the open critical strip `0 < Re s < 1`
 reflect across `s ↦ 1 - s`. -/
@@ -64,26 +64,5 @@ theorem dedekindZeta_continuation_eq_dedekindZetaC (K : Type) [Field K] [NumberF
     rw [heq s hs, hcont.2 s hs]
   exact hf.analyticOnNhd hopen |>.eqOn_of_preconnected_of_eventuallyEq
     (hcont.1.analyticOnNhd hopen) hconn hz hgerm
-
-/-- Half-plane nonvanishing (`Re s > 1/2`, `s ≠ 1`) implies full critical-line ERH for `K`. -/
-theorem dedekindZetaZerosOnLine_of_nonvanishingRightOfHalf (K : Type) [Field K] [NumberField K]
-    (h : DedekindZetaNonvanishingRightOfHalf K) : DedekindZetaZerosOnLine K := by
-  rcases h with ⟨f, hf, heq, hne⟩
-  have hfg := dedekindZeta_continuation_eq_dedekindZetaC K hf heq
-  have hcont := dedekindZeta_hasContinuation K
-  refine ⟨TauCeti.LFunctions.dedekindZetaC K, hcont.1, hcont.2, fun s h0 hs1 hs ↦ ?_⟩
-  have hneC : ∀ z : ℂ, 1 / 2 < z.re → z ≠ 1 → TauCeti.LFunctions.dedekindZetaC K z ≠ 0 := by
-    intro z hz hz1
-    rw [← hfg (mem_compl_singleton_iff.mpr hz1)]
-    exact hne z hz hz1
-  by_contra hne_half
-  rcases lt_or_gt_of_ne hne_half with hlt | hgt
-  · have h1 : s.re < 1 := by linarith
-    have hre : 1 / 2 < (1 - s).re := by simp; linarith
-    have h1s1 : 1 - s ≠ 1 := fun h' ↦ by
-      have : s = 0 := sub_eq_self.mp h'
-      simp [this] at h0
-    exact hneC (1 - s) hre h1s1 (dedekindZetaC_zero_reflect K h0 h1 hs)
-  · exact hneC s hgt hs1 hs
 
 end New.Tower

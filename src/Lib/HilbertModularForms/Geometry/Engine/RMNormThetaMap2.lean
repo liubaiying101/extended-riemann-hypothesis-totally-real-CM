@@ -1,12 +1,10 @@
 module
 
-public import Lib.HilbertModularForms.Geometry.Engine.DPLocalModelBridge
 public import Lib.HilbertModularForms.Geometry.Engine.RMAugMinCompactProps
 public import Lib.HilbertModularForms.Geometry.Engine.RMForgetfulTangentPipeline
 public import Lib.HilbertModularForms.Geometry.Engine.RMHomogFrob
 public import Lib.HilbertModularForms.Geometry.Engine.RMModuli2Def
 public import Lib.HilbertModularForms.Geometry.Engine.RMNormInvertibleSheaf
-import Lib.HilbertModularForms.Geometry.DelignePappas.HodgeDeformation
 import Lib.HilbertModularForms.Geometry.Engine.RMComplexDense
 import Lib.HilbertModularForms.Geometry.Engine.RMMinCompactGRing
 import Lib.HilbertModularForms.Geometry.Engine.RMMinCompactKrullAux
@@ -20,6 +18,10 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.HaveI
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
+import TauCeti.RingTheory.CohenMacaulay.Flat
+import TauCeti.RingTheory.Ideal.GoingDown
+import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
+import TauCeti.RingTheory.SerreCondition.Normal
 
 /-!
 # `p = 2` Normed Theta Descent and Minimal Compactification `Y♮` on `rmModuli2`
@@ -29,11 +31,142 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory Complex Limits MonoidalCategory NumberField Opposite Over
 open TauCeti TauCeti.AlgebraicGeometry TauCeti.Excellence TauCeti.Ring
-open Lib.HilbertModularForms Lib.HilbertModularForms.Geometry.DelignePappas
-  Lib.HilbertModularForms.Geometry.RMModuli New New.LineBundle New.Variety
+open Lib.HilbertModularForms Lib.HilbertModularForms.Geometry.RMModuli New New.LineBundle
+  New.Variety
 open scoped nonZeroDivisors NumberField Topology
 
 namespace Lib.HilbertModularForms.Geometry.Engine
+
+section SmoothNormal
+open TensorProduct
+
+private theorem isSMulRegular_of_flat {R S M N : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Module.Flat R S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module S N] [Module R N]
+    [IsScalarTower R S N] (e : S ⊗[R] M ≃ₗ[S] N) {x : R} (reg : IsSMulRegular M x) :
+    IsSMulRegular N (algebraMap R S x) := by
+  intro a b hab
+  dsimp only at hab
+  have hinj := Module.Flat.lTensor_preserves_injective_linearMap
+    (LinearMap.lsmul R M x) (fun _ _ h ↦ reg h) (M := S)
+  have hcomm (z : N) : (LinearMap.lsmul R M x).lTensor S (e.symm z) =
+      e.symm ((algebraMap R S x) • z) := by
+    rw [algebraMap_smul S x z]
+    change _ = (e.symm.restrictScalars R) (x • z)
+    rw [map_smul]
+    change (LinearMap.lTensor S (LinearMap.lsmul R M x)) (e.symm z) = x • e.symm z
+    induction e.symm z with
+    | tmul s r => simp
+    | add u v hu hv => simp [hu, hv]
+  exact e.symm.injective (hinj (by rw [hcomm, hcomm, hab]))
+
+private theorem two_le_depth_of_flat {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [IsLocalRing R] [IsLocalRing S] [IsNoetherianRing R] [IsNoetherianRing S]
+    [IsLocalHom (algebraMap R S)] [Module.Flat R S]
+    (hR : 2 ≤ IsLocalRing.depth (ModuleCat.of R R)) :
+    2 ≤ IsLocalRing.depth (ModuleCat.of S S) := by
+  obtain ⟨x₁, hx₁, reg₁⟩ := IsLocalRing.exists_isSMulRegular_of_depth_ne_zero (R := R) (M := R)
+    (by intro h0; rw [h0] at hR; exact absurd hR (by decide))
+  have hR₁ : 1 ≤ IsLocalRing.depth (ModuleCat.of R (QuotSMulTop x₁ R)) := by
+    have hd := IsLocalRing.depth_quotSMulTop_succ_eq_depth reg₁ hx₁
+    rw [← hd] at hR
+    exact ENat.add_le_add_iff_right ENat.one_ne_top |>.mp hR
+  obtain ⟨x₂, hx₂, reg₂⟩ := IsLocalRing.exists_isSMulRegular_of_depth_ne_zero
+    (R := R) (M := QuotSMulTop x₁ R) (by intro h0; rw [h0] at hR₁; exact absurd hR₁ (by decide))
+  have hreg₁S : IsSMulRegular S (algebraMap R S x₁) :=
+    isSMulRegular_of_flat (AlgebraTensorModule.rid R S S) reg₁
+  have hreg₂S : IsSMulRegular (QuotSMulTop (algebraMap R S x₁) S) (algebraMap R S x₂) :=
+    isSMulRegular_of_flat ((QuotSMulTop.algebraMapTensorEquivTensorQuotSMulTop x₁ R S).symm.trans
+      (QuotSMulTop.congr (algebraMap R S x₁) (AlgebraTensorModule.rid R S S))) reg₂
+  have hweakS : RingTheory.Sequence.IsWeaklyRegular S [algebraMap R S x₁, algebraMap R S x₂] :=
+    (RingTheory.Sequence.isWeaklyRegular_cons_iff S _ _).mpr ⟨hreg₁S,
+      (RingTheory.Sequence.isWeaklyRegular_cons_iff _ _ _).mpr
+        ⟨hreg₂S, RingTheory.Sequence.IsWeaklyRegular.nil S _⟩⟩
+  have hregS : RingTheory.Sequence.IsRegular S [algebraMap R S x₁, algebraMap R S x₂] :=
+    (IsLocalRing.isRegular_iff_isWeaklyRegular_of_subset_maximalIdeal fun y hy ↦ by
+      rcases List.mem_cons.mp hy with rfl | hy
+      · exact IsLocalRing.map_maximalIdeal_le _ (Ideal.mem_map_of_mem _ hx₁)
+      · rcases List.mem_singleton.mp hy with rfl
+        exact IsLocalRing.map_maximalIdeal_le _ (Ideal.mem_map_of_mem _ hx₂)).mpr hweakS
+  have hdS := IsLocalRing.depth_add_length_eq_depth_of_isRegular
+    [algebraMap R S x₁, algebraMap R S x₂] hregS
+  simp only [List.length_cons, List.length_nil] at hdS
+  rw [← hdS]
+  exact le_add_self
+
+/-- Smooth morphisms over locally Noetherian normal schemes have normal source. -/
+private theorem isNormalScheme_of_smooth {X L : Scheme.{0}} (f : X ⟶ L) [Smooth f]
+    [IsLocallyNoetherian L] [IsNormalScheme L] : IsNormalScheme X := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  refine isNormalScheme_iff_forall_exists_affineOpens.mpr fun x ↦ ?_
+  obtain ⟨V, hV, hfxV, -⟩ := exists_isAffineOpen_mem_and_subset
+    (TopologicalSpace.Opens.mem_top (f x))
+  obtain ⟨U, hU, hxU, hUV⟩ := exists_isAffineOpen_mem_and_subset (f.mem_preimage.mpr hfxV)
+  refine ⟨⟨U, hU⟩, hxU, ?_⟩
+  let R := Γ(L, V)
+  let S := Γ(X, U)
+  let := (f.appLE V U hUV).hom.toAlgebra
+  have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨V, hV⟩
+  have : IsNoetherianRing S := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have : Algebra.Smooth R S :=
+    (HasRingHomProperty.appLE @Smooth f ‹_› ⟨V, hV⟩ ⟨U, hU⟩ hUV).toAlgebra
+  have hRL : ∀ (p : Ideal R) [p.IsPrime],
+      IsDomain (Localization.AtPrime p) ∧ IsIntegrallyClosed (Localization.AtPrime p) :=
+    (isNormalScheme_Spec_iff_forall_localization _).mp
+      (isNormalScheme_iff_forall_affineOpens.mp ‹_› ⟨V, hV⟩)
+  obtain ⟨hR₁, hS₂⟩ :=
+    forall_isDomain_and_isIntegrallyClosed_iff_satisfiesSerreR_one_and_satisfiesSerreS_two.mp hRL
+  refine (isNormalScheme_Spec_iff_forall_localization _).mpr
+    (forall_isDomain_and_isIntegrallyClosed_iff_satisfiesSerreR_one_and_satisfiesSerreS_two.mpr
+      ⟨?_, ?_⟩)
+  · refine Ring.satisfiesSerreR_iff.mpr fun Q _ hQ ↦ ?_
+    have : Algebra.HasGoingDown R S := .of_flat
+    have hP : (Q.under R).height ≤ 1 :=
+      (Ideal.height_under_le_height_of_hasGoingDown Q).trans hQ
+    have : Algebra.EssFiniteType R S := inferInstance
+    have hregR : PrimeSpectrum.comap (algebraMap R S) ⟨Q, ‹_›⟩ ∈
+        TauCeti.Excellence.regularLocus R :=
+      TauCeti.Excellence.mem_regularLocus.mpr (Ring.satisfiesSerreR_iff.mp hR₁ (Q.under R) hP)
+    have hsmS : (⟨Q, ‹_›⟩ : PrimeSpectrum S) ∈ Algebra.smoothLocus R S := by
+      rw [Algebra.smoothLocus_eq_univ_iff.mpr inferInstance]
+      trivial
+    exact TauCeti.Excellence.mem_regularLocus.mp
+      (TauCeti.Excellence.mem_regularLocus_of_mem_smoothLocus hregR hsmS)
+  · refine Module.satisfiesSerreS_self_iff.mpr fun Q _ ↦ ?_
+    let P := Q.under R
+    let Rp := Localization.AtPrime P
+    let Sq := Localization.AtPrime Q
+    let := Localization.AtPrime.algebraOfLiesOver P Q
+    have : IsLocalHom (algebraMap Rp Sq) := Localization.isLocalHom_localRingHom _ _ _ _
+    have : Module.Flat Rp Sq := RingHom.flat_algebraMap_iff.mp
+      (RingHom.Flat.localRingHom (RingHom.flat_algebraMap_iff.mpr inferInstance) Q P rfl)
+    have : Module.FaithfullyFlat Rp Sq := .of_flat_of_isLocalHom
+    have : IsNoetherianRing Rp :=
+      Submodule.IsNoetherian.of_isNoetherian_tensorProduct_of_faithfullyFlat
+        (A := Sq) inferInstance
+    by_cases hdim : 2 ≤ ringKrullDim Rp
+    · have hdepthR : 2 ≤ IsLocalRing.depth (ModuleCat.of Rp Rp) := by
+        have h := Module.satisfiesSerreS_self_iff.mp hS₂ P
+        rw [min_eq_left (by exact_mod_cast hdim), ← WithBot.coe_natCast, WithBot.coe_le_coe] at h
+        exact_mod_cast h
+      exact (min_le_left _ _).trans (WithBot.coe_le_coe.mpr (two_le_depth_of_flat hdepthR))
+    · have hPle : P.height ≤ 1 := by
+        rw [← WithBot.coe_le_coe, ← IsLocalization.AtPrime.ringKrullDim_eq_height P Rp]
+        have hlt : ringKrullDim Rp < 2 := not_le.mp hdim
+        exact_mod_cast ENat.WithBot.lt_add_one_iff.mp (by simpa [one_add_one_eq_two] using hlt)
+      have : IsRegularLocalRing Rp := Ring.satisfiesSerreR_iff.mp hR₁ P hPle
+      have hCMp : Module.IsCohenMacaulay Rp Rp := TauCeti.IsRegularLocalRing.isCohenMacaulay
+      have hCMfib : ∀ (Q' : Ideal (P.Fiber S)) [Q'.IsPrime],
+          Q'.comap Algebra.TensorProduct.includeRight = Q →
+          Module.IsCohenMacaulay (Localization.AtPrime Q') (Localization.AtPrime Q') := by
+        intro Q' _ _
+        have : Algebra.Smooth P.ResidueField (P.Fiber S) := inferInstance
+        have : IsRegularRing (P.Fiber S) := TauCeti.IsRegularRing.of_smooth (R := P.ResidueField)
+        exact TauCeti.IsRegularLocalRing.isCohenMacaulay
+      have hCMq := Module.isCohenMacaulay_localization_atPrime_of_flat P Q hCMp hCMfib
+      exact (min_le_right _ _).trans
+        (Module.supportDim_self_eq_ringKrullDim Sq ▸ hCMq.depth_eq.ge)
+
+end SmoothNormal
 
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
   {P : (FractionalIdeal (𝓞 F)⁰ F)ˣ} {p0 : ℕ} {e : F} {he : IsOddPolChoice P p0 e}

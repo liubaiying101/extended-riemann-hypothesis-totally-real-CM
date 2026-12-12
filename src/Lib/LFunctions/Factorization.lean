@@ -3,6 +3,7 @@ module
 public import Lib.LFunctions.Dedekind
 public import Lib.LFunctions.Hecke
 public import Mathlib.Analysis.Meromorphic.Order
+public import Mathlib.Data.FunLike.Fintype
 public import Mathlib.GroupTheory.FiniteAbelian.Duality
 public import Mathlib.NumberTheory.RamificationInertia.Galois
 public import Mathlib.RingTheory.RootsOfUnity.Complex

@@ -222,15 +222,13 @@ lemma twistedLocBundle_hf_eval_conj {d : ℕ} (h2 : Module.finrank F (quadExtFie
       dsimp only [E₁]
       rw [map_mul, map_mul, map_inv, ← evalGL_split_sigma_cancel F hs.2.1 hs.2.2.1 hs.2.2.2.2.2.2.1
         hs.2.2.2.2.1 hs.2.2.2.2.2.2.2.1 hs.2.2.2.2.2.1 hs.2.2.2.1 a,
-        ← map_inv (splitLocGLEquivAt F _ _ _).symm, ← map_mul (splitLocGLEquivAt F _ _ _).symm,
-        ← map_mul (splitLocGLEquivAt F _ _ _).symm, MulEquiv.apply_symm_apply]
+        ← map_inv E₁.symm, ← map_mul E₁.symm, ← map_mul E₁.symm, MulEquiv.apply_symm_apply]
     · change f₀' w₂ (evalGL w₂ (a⁻¹ * diagEmb γ * quadSigmaGL2Adele F d a)) =
         f₀' w₂ (E₂ ((E₂.symm (evalGL w₂ a))⁻¹ * E₂.symm (evalGL w₂ (diagEmb γ)) * E₁.symm (evalGL w₁ a)))
       dsimp only [E₂]
       rw [map_mul, map_mul, map_inv, ← evalGL_split_sigma_cancel F hs.2.2.1 hs.2.1 hs.2.2.2.2.2.2.2.1
         hs.2.2.2.2.2.1 hs.2.2.2.2.2.2.1 hs.2.2.2.2.1 hwσ' a,
-        ← map_inv (splitLocGLEquivAt F _ _ _).symm, ← map_mul (splitLocGLEquivAt F _ _ _).symm,
-        ← map_mul (splitLocGLEquivAt F _ _ _).symm, MulEquiv.apply_symm_apply]
+        ← map_inv E₂.symm, ← map_mul E₂.symm, ← map_mul E₂.symm, MulEquiv.apply_symm_apply]
   · generalize hb : twistedLocBundle F h2 hσ 𝔫 γ f₀' v = b
     rw [twistedLocBundle_neg F h2 hσ 𝔫 γ f₀' h] at hb; subst b
     dsimp only [nonSplitLocBundle, instGroupTwistedLocBundle]

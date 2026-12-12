@@ -1,7 +1,6 @@
 module
 
 public import Lib.BrumerStark.Assembly.Pillars
-public import Lib.HilbertModularForms.Silliman.ConstTerm.OrbitChartWiring.OrbitChartEndgame
 public import Lib.HilbertModularForms.Silliman.ConstTerm.ThetaMinorComparison.Main
 public import Lib.HilbertModularForms.Silliman.ConstTerm.ThetaMinorComparison.SeamOutput
 import Lib.HilbertModularForms.Silliman.ConstTerm.OrbitCocycleAssembly.Main

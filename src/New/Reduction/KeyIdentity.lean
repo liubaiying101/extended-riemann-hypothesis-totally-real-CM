@@ -1,6 +1,5 @@
 module
 
-public import Mathlib
 public import New.Analytic.Defs
 public import New.Reduction.Lattices.AvgHeights
 public import Lib.ClassField.Places.ValuationSubrings

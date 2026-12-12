@@ -6,9 +6,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import Lib.HilbertModularForms.Geometry.Engine.DPLocalModelBridge
+import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.Tactic.TypeStar
+import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.SpecialFiber.Components
 import TauCeti.RingTheory.Coherent.Basic
 import TauCeti.RingTheory.Flat.IntegrallyClosed
@@ -36,7 +37,6 @@ stalks (`FormalRingQNormal`) into global normality and special-fiber irreducibil
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory IsLocalRing Limits TauCeti TauCeti.AlgebraicGeometry
-open Lib.HilbertModularForms.Geometry.DelignePappas
 
 namespace Lib.HilbertModularForms.Geometry.Engine
 
@@ -193,6 +193,13 @@ theorem connectedSpace_specialFiber_of_idempotent_lift (O : Type) [CommRing O] [
       exact hfac
     have hW : sᶜ = ∅ := h_empty W h10
     exact Set.compl_empty_iff.mp hW
+
+private theorem isIntegral_of_connected_isNormalScheme {X : Scheme.{0}} [IsLocallyNoetherian X]
+    [IsNormalScheme X] [ConnectedSpace X] :
+    IsIntegral X :=
+  have := irreducibleSpace_of_connected_of_isDomain_stalk X fun _ ↦ inferInstance
+  have := IsNormalScheme.isReduced X
+  isIntegral_of_irreducibleSpace_of_isReduced X
 
 /-- A locally Noetherian, connected, normal scheme over a field `k` is integral. -/
 theorem isIntegral_of_connected_normal_over_field {k : Type} [Field k] {X : Scheme.{0}}

@@ -1,6 +1,7 @@
 module
 
-public import Mathlib
+public import Mathlib.NumberTheory.NumberField.DedekindZeta
+public import Mathlib.NumberTheory.NumberField.HeckeLFunction
 
 /-!
 # Properties of Dedekind zeta functions and Hecke characters
@@ -22,7 +23,8 @@ Mathlib's `NumberField.dedekindZeta` and `NumberField.HeckeCharacter`.
 
 open NumberField
 
-/-- Half-plane form: the continuation of `ζ_K` has no zero in `re s > 1/2` other than possibly `1`. -/
+/-- Half-plane form: the continuation of `ζ_K` has no zero in `re s > 1/2` other than possibly
+`1`. -/
 def DedekindZetaNonvanishingRightOfHalf (K : Type) [Field K] [NumberField K] : Prop :=
   ∃ f : ℂ → ℂ, DifferentiableOn ℂ f ({1}ᶜ : Set ℂ) ∧
     (∀ s : ℂ, 1 < s.re → f s = NumberField.dedekindZeta K s) ∧

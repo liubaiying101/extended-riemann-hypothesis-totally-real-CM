@@ -2,6 +2,7 @@ module
 
 public import Lib.LFunctions.Hecke
 public import New.Analytic.Defs
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.Hadamard
 import Mathlib.Analysis.Complex.PhragmenLindelof
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -11,6 +12,7 @@ import Mathlib.NumberTheory.LSeries.Convolution
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.Positivity
+import Mathlib.Topology.Algebra.InfiniteSum.Field
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Growth
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Multiplicative
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.VonMangoldtCoeff

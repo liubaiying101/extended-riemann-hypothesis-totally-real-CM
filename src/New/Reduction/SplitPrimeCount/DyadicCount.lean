@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.NumberTheory.LSeries.Convolution
+import Mathlib.NumberTheory.LSeries.Linearity
 import TauCeti.Analysis.Contour.Residue.Rectangle
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Inversion
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt

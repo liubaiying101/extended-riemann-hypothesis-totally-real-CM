@@ -2,6 +2,7 @@ module
 
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
+import Mathlib.RingTheory.Ideal.Int
 public import New.Reduction.Data.GeneralAdmissibleData
 public import New.Reduction.KeyIdentity
 import New.Reduction.Zeros.PrimeNumberTheorem

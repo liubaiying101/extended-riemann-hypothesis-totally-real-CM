@@ -4,6 +4,8 @@ public import Lib.Analytic.EffectivePIT.ZeroFreeRegion
 public import Lib.LFunctions.Factorization
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
+import Mathlib.Algebra.Polynomial.SpecificDegree
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.FieldTheory.Galois.Abelian
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import Mathlib.RingTheory.DedekindDomain.Different

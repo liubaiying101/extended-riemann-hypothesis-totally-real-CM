@@ -304,7 +304,10 @@ theorem cuspT0_eq_one_eval_zero (P : PolarizationData F)
             · rw [show 𝒜'.a * δ = 1 by linear_combination hdet_eq + β * hc0, map_one, FractionalIdeal.count_one]
             · have hc_ne : cuspC P 𝒜' ≠ ⊥ := fun hb ↦ by
                 have h0' : (cuspC P 𝒜' : FractionalIdeal (𝓞 F)⁰ F) = 0 := by rw [hb, FractionalIdeal.coeIdeal_bot]
-                rw [cuspC_coe_eq] at h0'; exact mul_ne_zero (mul_ne_zero (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hc0) (Units.ne_zero _)) (inv_ne_zero (Units.ne_zero _)) h0'
+                have hsc : FractionalIdeal.spanSingleton (𝓞 F)⁰ 𝒜'.c ≠ 0 :=
+                  FractionalIdeal.spanSingleton_ne_zero_iff.mpr hc0
+                rw [cuspC_coe_eq] at h0'
+                exact mul_ne_zero (mul_ne_zero hsc (Units.ne_zero _)) (inv_ne_zero (Units.ne_zero _)) h0'
               rw [show 𝒜'.a * δ = 1 + β * 𝒜'.c by linear_combination hdet_eq]; exact count_one_add_mem_ideal_eq_zero hc_ne hvc hbc_mem_c (by rw [← show 𝒜'.a * δ = 1 + β * 𝒜'.c by linear_combination hdet_eq]; exact mul_ne_zero ha0' hδ0)
           have hδ_Binv : δ ∈ (((cuspB P 𝒜')⁻¹ : (FractionalIdeal (𝓞 F)⁰ F)ˣ) : FractionalIdeal (𝓞 F)⁰ F) := (show (FractionalIdeal.mk0 F 𝔫₂ * (cuspB P 𝒜')⁻¹ : FractionalIdeal (𝓞 F)⁰ F) ≤ ((cuspB P 𝒜')⁻¹ : FractionalIdeal (𝓞 F)⁰ F) by simpa using mul_le_mul_of_nonneg_right (FractionalIdeal.coeIdeal_le_one (I := 𝔫₂.1)) (FractionalIdeal.zero_le _)) hδ
           have hcnt_B : FractionalIdeal.count F v ((toPrincipalIdeal (𝓞 F) F (Units.mk0 δ hδ0) * cuspB P 𝒜' : (FractionalIdeal (𝓞 F)⁰ F)ˣ) : FractionalIdeal (𝓞 F)⁰ F) = 0 := by

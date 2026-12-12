@@ -1,7 +1,7 @@
 module
 
 public import Lib.BrumerStark.Defs
-public import Lib.LFunctions.Factorization
+import Lib.LFunctions.Factorization
 public import Lib.LFunctions.Hecke
 public import Lib.BrumerStark.IwasawaStickelberger
 public import Lib.Adelic.Adeles.Basic
@@ -12,6 +12,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Module.CharacterModule
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Reciprocity
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Finite
