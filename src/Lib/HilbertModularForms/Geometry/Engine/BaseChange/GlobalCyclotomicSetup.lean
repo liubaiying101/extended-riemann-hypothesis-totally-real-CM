@@ -1,6 +1,7 @@
 module
 
 public import Lib.HilbertModularForms.Geometry.DelignePappas.LocalDecomp
+public import Lib.HilbertModularForms.Geometry.Engine.BaseChange.CyclotomicEmbedding
 public import Lib.HilbertModularForms.Geometry.Engine.Compactification.AugmentedLevel.AugMinCompact
 public import Lib.HilbertModularForms.Geometry.Engine.Compactification.RMConcreteFamilyGoodArc
 public import Lib.HilbertModularForms.Geometry.Engine.Compactification.Unconditional
@@ -116,10 +117,6 @@ theorem isDedekindDomain_oGlob (M_T M m : ℕ) [NeZero M_T] [NeZero M] [NeZero m
   have : NeZero (M_T * M * m) := ⟨mul_ne_zero (mul_ne_zero (NeZero.ne M_T) (NeZero.ne M))
     (NeZero.ne m)⟩
   exact isDedekindDomain_cycAway (M * m) (M_T * M * m)
-
-/-- Canonical `ℚ`-algebra embedding `CyclotomicField N ℚ →ₐ[ℚ] ℂ`. -/
-def cyclotomicComplexAlgHom (N : ℕ) : CyclotomicField N ℚ →ₐ[ℚ] ℂ :=
-  IsAlgClosed.lift
 
 /-- Injective ring embedding `CycAway N D →+* ℂ` for nonzero `D`. -/
 def cycAwayComplexHom (N D : ℕ) (hD : D ≠ 0) : CycAway N D →+* ℂ :=

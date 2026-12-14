@@ -21,7 +21,7 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
 /-!
 # Affine Relative Ample Vanishing and Grauert Base Change
 
-Over any reduced Noetherian affine base `Spec R` with `IsUnit (2 : R)`:
+Over any reduced Noetherian affine base `Spec R` (arbitrary characteristic):
 for an abelian scheme `A → Spec R` and an invertible sheaf `M` with `ParallelogramLaw` and a
 relative projective embedding (`RelProjEmbedding`):
 1. Stalks of every invertible sheaf on `A` are flat over `R` (`abelian_invertible_flat_stalk`).
@@ -322,34 +322,5 @@ theorem grauert_ample_affine_anyChar {R : Type} [CommRing R] [IsNoetherianRing R
   intro R' _ _ Y _ g H
   exact nonempty_linearEquiv_tensor_cohomology_pullback_of_succ
     (TauCeti.tensorPow M m).obj hMflat hfin (n := 0) (hlc_pos 1 (by norm_num)) R' H
-
-/-- **Affine Link 2 (Grauert Ample Vanishing & Base Change)**:
-backward-compatible wrapper taking `h2 : IsUnit (2 : R)`. -/
-theorem grauert_ample_affine {R : Type} [CommRing R] [IsNoetherianRing R] [IsReduced R]
-    (_h2 : IsUnit (2 : R)) (A : AbelianScheme (Spec (.of R))) (M : InvertibleSheaf A.toScheme)
-    (hpar : @LineBundleClass.ParallelogramLaw _ A.toOver A.grpObj (LineBundleClass.mk M))
-    (hproj : RelProjEmbedding A M) {m : ℕ} (hm : 0 < m) :
-    letI : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-    letI : Module R (Cohomology (TauCeti.tensorPow M m).obj 0) :=
-      cohomologyBaseModule R A.toScheme (TauCeti.tensorPow M m).obj 0
-    (∀ q > 0, Subsingleton (Cohomology (TauCeti.tensorPow M m).obj q)) ∧
-    Module.Finite R (Cohomology (TauCeti.tensorPow M m).obj 0) ∧
-    Module.Projective R (Cohomology (TauCeti.tensorPow M m).obj 0) ∧
-    (∀ p : PrimeSpectrum R,
-      Module.rankAtStalk (R := R) (Cohomology (TauCeti.tensorPow M m).obj 0) p =
-        Module.finrank p.asIdeal.ResidueField
-          (Cohomology ((Scheme.Modules.pullback (pullback.fst (A.toScheme ↘ Spec (.of R))
-            (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj
-              (TauCeti.tensorPow M m).obj) 0)) ∧
-    (∀ (R' : Type) [CommRing R'] [Algebra R R'] {Y : Scheme.{0}} [Y.Over (Spec (.of R'))]
-      {g : Y ⟶ A.toScheme}
-      (_ : IsPullback g (Y ↘ Spec (.of R')) A.toOver.hom
-        (Spec.map (CommRingCat.ofHom (algebraMap R R')))),
-      letI : Module R' (Cohomology ((Scheme.Modules.pullback g).obj
-          (TauCeti.tensorPow M m).obj) 0) :=
-        cohomologyBaseModule R' Y _ 0
-      Nonempty (R' ⊗[R] Cohomology (TauCeti.tensorPow M m).obj 0 ≃ₗ[R']
-        Cohomology ((Scheme.Modules.pullback g).obj (TauCeti.tensorPow M m).obj) 0)) :=
-  grauert_ample_affine_anyChar A M hpar hproj hm
 
 end Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula

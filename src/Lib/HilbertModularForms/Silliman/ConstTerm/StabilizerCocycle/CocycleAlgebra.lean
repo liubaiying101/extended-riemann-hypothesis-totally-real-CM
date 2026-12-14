@@ -21,7 +21,6 @@ open AlgebraicGeometry AlgebraicGeometry.Scheme.Modules CategoryTheory MonoidalC
   TauCeti TauCeti.AlgebraicGeometry
 open Lib.HilbertModularForms.Silliman.ConstTerm
   Lib.HilbertModularForms.Silliman.ConstTerm.TateEval
-  Lib.HilbertModularForms.Silliman.HasseOdd
 
 namespace Lib.HilbertModularForms.Silliman.ConstTerm.StabilizerCocycle
 

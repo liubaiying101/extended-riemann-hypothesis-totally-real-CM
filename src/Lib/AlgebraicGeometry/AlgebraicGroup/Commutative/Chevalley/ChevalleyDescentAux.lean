@@ -127,6 +127,105 @@ private lemma geometricallyConnected_of_pullback_algClosure
     (IsPullback.of_hasPullback L.hom (Spec.map (CommRingCat.ofHom (algebraMap k (AlgebraicClosure k))))).flip
     inferInstance hLK
 
+attribute [local instance] Functor.grpObjObj in
+/-- Twisting by an automorphism of the base keeps points inside a maximal affine subgroup.
+
+Let `p : S' ⟶ S`, let `G` be a group scheme over `S`, and let `iK : LK ↪ G_{S'}` be a smooth
+connected affine closed subgroup of the base change through which every such subgroup factors.
+Let `sσ : S' ⟶ S'` be a morphism over `S` and `sw = (𝟙, sσ) : S' ⟶ S' ×_S S'`. If `f` is the
+restriction to `S' ×_S LK` of the canonical descent action on `G_{S'}`, then `f` sends every
+point lying over the image of `sw` into `LK`: on the fibre over `sw` the map `f` is the
+inclusion of the twist `sσ^* LK`, which is again a smooth connected affine closed subgroup.
+
+The schemes and maps are variables here; the caller instantiates `p` and `sσ` with maps of
+spectra of fields, where the same argument run inline is not checkable by the kernel. -/
+private lemma mem_range_of_twist_of_maximal {S S' : Scheme.{0}} [IsAffine S'] (p : S' ⟶ S)
+    (G : Over S) [GrpObj G] (LK : Over S') [GrpObj LK] [IsAffine LK.left] [Smooth LK.hom]
+    [GeometricallyConnected LK.hom] [LocallyOfFiniteType LK.hom]
+    (iK : LK ⟶ (Over.pullback p).obj G) [IsMonHom iK] [IsClosedImmersion iK.left]
+    (hmax : ∀ (H : Over S') [GrpObj H] [IsAffine H.left] [Smooth H.hom]
+      [GeometricallyConnected H.hom] [LocallyOfFiniteType H.hom]
+      (h : H ⟶ (Over.pullback p).obj G) [IsMonHom h] [IsClosedImmersion h.left],
+      ∃ g : H ⟶ LK, g ≫ iK = h)
+    (f : pullback p (LK.hom ≫ p) ⟶ ((Over.pullback p).obj G).left)
+    (hf_fst : f ≫ pullback.fst G.hom p =
+      (pullback.snd p (LK.hom ≫ p) ≫ iK.left) ≫ pullback.fst G.hom p)
+    (hf_snd : f ≫ pullback.snd G.hom p = pullback.fst p (LK.hom ≫ p))
+    (qZ : pullback p (LK.hom ≫ p) ⟶ pullback p p)
+    (hqZ_fst : qZ ≫ pullback.fst p p = pullback.fst p (LK.hom ≫ p))
+    (hqZ_snd : qZ ≫ pullback.snd p p = pullback.snd p (LK.hom ≫ p) ≫ LK.hom)
+    (sσ : S' ⟶ S') (hsσ_p : sσ ≫ p = p) (sw : S' ⟶ pullback p p)
+    (hsw_fst : sw ≫ pullback.fst p p = 𝟙 S') (hsw_snd : sw ≫ pullback.snd p p = sσ)
+    (z : ↥(pullback p (LK.hom ≫ p))) (x₀ : S') (hx₀ : sw x₀ = qZ z) :
+    f z ∈ Set.range iK.left := by
+  let Lσ := (Over.pullback sσ).obj LK
+  have : IsAffine Lσ.left := IsAffine.of_isPullback (IsPullback.of_hasPullback LK.hom sσ).flip
+  have : Smooth Lσ.hom := inferInstanceAs (Smooth (pullback.snd LK.hom sσ))
+  have : GeometricallyConnected Lσ.hom :=
+    inferInstanceAs (GeometricallyConnected (pullback.snd LK.hom sσ))
+  have : LocallyOfFiniteType Lσ.hom :=
+    inferInstanceAs (LocallyOfFiniteType (pullback.snd LK.hom sσ))
+  let u : Lσ.left ⟶ pullback p (LK.hom ≫ p) :=
+    pullback.lift (pullback.snd LK.hom sσ) (pullback.fst LK.hom sσ)
+      (by rw [pullback.condition_assoc, hsσ_p])
+  let cG : (Over.pullback sσ).obj ((Over.pullback p).obj G) ≅ (Over.pullback p).obj G :=
+    (Over.pullbackCompIsoOfEq hsσ_p).app G
+  have hcG_fst : cG.hom.left ≫ pullback.fst G.hom p =
+      pullback.fst ((Over.pullback p).obj G).hom sσ ≫ pullback.fst G.hom p :=
+    Over.pullbackCompIsoOfEq_hom_app_left_fst hsσ_p G
+  have hcG_snd : cG.hom.left ≫ pullback.snd G.hom p =
+      pullback.snd ((Over.pullback p).obj G).hom sσ :=
+    Over.pullbackCompIsoOfEq_hom_app_left_snd hsσ_p G
+  have hcG_mon : IsMonHom cG.hom :=
+    NatTrans.isMonHom_app (F := Over.pullback p ⋙ Over.pullback sσ)
+      (G := Over.pullback p) (X := G)
+      (hF := Functor.monObjObj (F := Over.pullback sσ) ((Over.pullback p).obj G))
+      (one := η[G]) (mul := μ[G]) (Over.pullbackCompIsoOfEq hsσ_p).hom
+      (by simp) (by simp) (by simp) (by simp)
+  let jσ : Lσ ⟶ (Over.pullback p).obj G := (Over.pullback sσ).map iK ≫ cG.hom
+  have huf : u ≫ f = jσ.left := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, hf_fst]
+      dsimp only [jσ, Over.comp_left]
+      simp [u, hcG_fst]
+    · rw [Category.assoc, hf_snd]
+      dsimp only [jσ, Over.comp_left]
+      simp [u, hcG_snd]
+  have hpb_iK : IsPullback ((Over.pullback sσ).map iK).left (pullback.fst LK.hom sσ)
+      (pullback.fst ((Over.pullback p).obj G).hom sσ) iK.left := by
+    refine IsPullback.of_right ?_ (by simp)
+      (IsPullback.of_hasPullback ((Over.pullback p).obj G).hom sσ).flip
+    simp only [Over.pullback_map_left, pullback.lift_snd]; rw [iK.w]
+    exact (IsPullback.of_hasPullback LK.hom sσ).flip
+  have : IsClosedImmersion ((Over.pullback sσ).map iK).left :=
+    MorphismProperty.of_isPullback hpb_iK.flip inferInstance
+  have : IsIso cG.hom.left := (Over.forget S').map_isIso cG.hom
+  have : IsClosedImmersion jσ.left := IsClosedImmersion.comp _ _
+  obtain ⟨gσ, hgσ_eq⟩ := hmax Lσ jσ
+  have hu_pb : IsPullback u (pullback.snd LK.hom sσ) qZ sw := by
+    refine IsPullback.of_isLimit' ⟨pullback.hom_ext
+      (by rw [Category.assoc, hqZ_fst, pullback.lift_fst, Category.assoc, hsw_fst,
+            Category.comp_id])
+      (by rw [Category.assoc, hqZ_snd, pullback.lift_snd_assoc, Category.assoc, hsw_snd,
+            pullback.condition])⟩ ?_
+    refine PullbackCone.IsLimit.mk _
+      (fun c ↦ pullback.lift (c.fst ≫ pullback.snd p (LK.hom ≫ p)) c.snd
+        (by simpa only [Category.assoc, hqZ_snd, hsw_snd] using
+          congrArg (· ≫ pullback.snd p p) c.condition))
+      (fun c ↦ pullback.hom_ext
+        (by have h := congrArg (· ≫ pullback.fst p p) c.condition
+            simp only [Category.assoc, hqZ_fst, hsw_fst, Category.comp_id] at h; simp [u, h])
+        (by simp [u]))
+      (fun _ ↦ by simp)
+      (fun _ _ hm₁ hm₂ ↦ pullback.hom_ext
+        (by simpa [u] using congrArg (· ≫ pullback.snd p (LK.hom ≫ p)) hm₁) (by simp [hm₂]))
+  obtain ⟨t₀, ht₀, _⟩ := @Scheme.Pullback.exists_preimage_pullback _ _ _ qZ sw z x₀ hx₀.symm
+  let t := hu_pb.isoPullback.inv t₀
+  have hut : u t = z := by
+    dsimp only [t]; rw [← Scheme.Hom.comp_apply, hu_pb.isoPullback_inv_fst, ht₀]
+  refine ⟨gσ.left t, ?_⟩
+  rw [← Scheme.Hom.comp_apply, ← Over.comp_left, hgσ_eq, ← huf, Scheme.Hom.comp_apply, hut]
+
 end Helpers
 
 section MaximalAffineDescent
@@ -152,7 +251,10 @@ theorem exists_maximal_affine_closedSubgroup_descent
           [GeometricallyConnected H.hom] [LocallyOfFiniteType H.hom]
           (h : H ⟶ GK.X) [IsMonHom h] [IsClosedImmersion h.left],
           ∃! g : H ⟶ LK'.X, IsMonHom g ∧ g ≫ (Over.pullback p).map j = h := by
-  let K := AlgebraicClosure k; let S := Spec (.of k); let S' := Spec (.of K)
+  let K := AlgebraicClosure k; let S := Spec (.of k)
+  -- `S'` is spelled with `AlgebraicClosure k` rather than `K` so that it carries the same
+  -- `CommRing` instance as the statement; through `K` Lean finds the one coming from `Field K`.
+  let S' : Scheme := Spec (.of (AlgebraicClosure k))
   let p : S' ⟶ S := Spec.map (CommRingCat.ofHom (algebraMap k K))
   let GK := (Over.pullback p).obj G
   let _ : GrpObj GK := Functor.grpObjObj (F := Over.pullback p) (G := G)
@@ -214,75 +316,24 @@ theorem exists_maximal_affine_closedSubgroup_descent
       change isoKK.inv (Spec.map (CommRingCat.ofHom φ.toRingHom)
         (IsLocalRing.closedPoint K : S')) = qZ z
       rw [hspec, ← Scheme.Hom.comp_apply, isoKK.hom_inv_id]; rfl
-    let Lσ := (Over.pullback sσ).obj LK
-    let _ : GrpObj Lσ := Functor.grpObjObj (F := Over.pullback sσ) (G := LK)
-    have : IsAffine Lσ.left := IsAffine.of_isPullback (IsPullback.of_hasPullback LK.hom sσ).flip
-    have : Smooth Lσ.hom := inferInstanceAs (Smooth (pullback.snd LK.hom sσ))
-    have : GeometricallyConnected Lσ.hom :=
-      inferInstanceAs (GeometricallyConnected (pullback.snd LK.hom sσ))
-    have : LocallyOfFiniteType Lσ.hom :=
-      inferInstanceAs (LocallyOfFiniteType (pullback.snd LK.hom sσ))
-    let u : Lσ.left ⟶ Z :=
-      pullback.lift (pullback.snd LK.hom sσ) (pullback.fst LK.hom sσ)
-        (by rw [pullback.condition_assoc, hsσ_p])
-    let cG : (Over.pullback sσ).obj GK ≅ GK := (Over.pullbackCompIsoOfEq hsσ_p).app G
-    have hcG_fst : cG.hom.left ≫ pullback.fst G.hom p =
-        pullback.fst GK.hom sσ ≫ pullback.fst G.hom p :=
-      Over.pullbackCompIsoOfEq_hom_app_left_fst hsσ_p G
-    have hcG_snd : cG.hom.left ≫ pullback.snd G.hom p = pullback.snd GK.hom sσ :=
-      Over.pullbackCompIsoOfEq_hom_app_left_snd hsσ_p G
-    let _ : GrpObj ((Over.pullback sσ).obj GK) :=
-      Functor.grpObjObj (F := Over.pullback sσ) (G := GK)
-    have hcG_mon : IsMonHom cG.hom :=
-      NatTrans.isMonHom_app (F := Over.pullback p ⋙ Over.pullback sσ)
-        (G := Over.pullback p) (X := G)
-        (hF := Functor.monObjObj (F := Over.pullback sσ) ((Over.pullback p).obj G))
-        (one := η[G]) (mul := μ[G]) (Over.pullbackCompIsoOfEq hsσ_p).hom
-        (by simp) (by simp) (by simp) (by simp)
-    let jσ : Lσ ⟶ GK := (Over.pullback sσ).map iK ≫ cG.hom
-    have hm_fst : m ≫ pullback.fst p (GK.hom ≫ p) = pullback.fst p (LK.hom ≫ p) := by dsimp [m]; simp
-    have hm_snd : m ≫ pullback.snd p (GK.hom ≫ p) = pullback.snd p (LK.hom ≫ p) ≫ iK.left := by dsimp [m]; simp
-    have huf : u ≫ f = jσ.left := by
-      apply pullback.hom_ext
-      · dsimp only [f, jσ, Over.comp_left]
-        rw [Category.assoc, Category.assoc, Category.assoc, DescentDatum.baseChange_act_fst,
-          ← Category.assoc m, hm_snd]; simp [u, hcG_fst]
-      · dsimp only [f, jσ, Over.comp_left]
-        rw [Category.assoc, Category.assoc, Category.assoc, DescentDatum.baseChange_act_snd,
-          show m ≫ pullback.fst p (((Over.pullback p).obj G).hom ≫ p) =
-            pullback.fst p (LK.hom ≫ p) from hm_fst]
-        simp [u, hcG_snd]
-    have hpb_iK : IsPullback ((Over.pullback sσ).map iK).left (pullback.fst LK.hom sσ)
-        (pullback.fst GK.hom sσ) iK.left := by
-      refine IsPullback.of_right ?_ (by simp) (IsPullback.of_hasPullback GK.hom sσ).flip
-      simp only [Over.pullback_map_left, pullback.lift_snd]; rw [iK.w]
-      exact (IsPullback.of_hasPullback LK.hom sσ).flip
-    have : IsClosedImmersion ((Over.pullback sσ).map iK).left :=
-      MorphismProperty.of_isPullback hpb_iK.flip inferInstance
-    have : IsIso cG.hom.left := (Over.forget S').map_isIso cG.hom
-    have : IsClosedImmersion jσ.left := IsClosedImmersion.comp _ _
-    obtain ⟨gσ, ⟨_, hgσ_eq⟩, -⟩ := hmax Lσ jσ
+    have hm_fst : m ≫ pullback.fst p (GK.hom ≫ p) = pullback.fst p (LK.hom ≫ p) := by
+      dsimp [m]; simp
+    have hm_snd : m ≫ pullback.snd p (GK.hom ≫ p) = pullback.snd p (LK.hom ≫ p) ≫ iK.left := by
+      dsimp [m]; simp
+    have hf_fst : f ≫ pullback.fst G.hom p =
+        (pullback.snd p (LK.hom ≫ p) ≫ iK.left) ≫ pullback.fst G.hom p := by
+      dsimp only [f]
+      rw [Category.assoc, DescentDatum.baseChange_act_fst, ← Category.assoc, hm_snd]
+    have hf_snd : f ≫ pullback.snd G.hom p = pullback.fst p (LK.hom ≫ p) := by
+      dsimp only [f]
+      rw [Category.assoc, DescentDatum.baseChange_act_snd]
+      exact hm_fst
     have hqZ_fst : qZ ≫ pullback.fst p p = pullback.fst p (LK.hom ≫ p) := by dsimp [qZ]; simp
-    have hqZ_snd : qZ ≫ pullback.snd p p = pullback.snd p (LK.hom ≫ p) ≫ LK.hom := by dsimp [qZ]; simp
-    have hu_pb : IsPullback u (pullback.snd LK.hom sσ) qZ sw := by
-      refine IsPullback.of_isLimit' ⟨pullback.hom_ext
-        (by rw [Category.assoc, hqZ_fst, pullback.lift_fst, Category.assoc, hsw_fst, Category.comp_id])
-        (by rw [Category.assoc, hqZ_snd, pullback.lift_snd_assoc, Category.assoc, hsw_snd,
-              pullback.condition])⟩ ?_
-      refine PullbackCone.IsLimit.mk _ (fun c ↦ pullback.lift (c.fst ≫ pullback.snd p (LK.hom ≫ p)) c.snd
-        (by simpa only [Category.assoc, hqZ_snd, hsw_snd] using congrArg (· ≫ pullback.snd p p) c.condition))
-        (fun c ↦ pullback.hom_ext
-          (by have h := congrArg (· ≫ pullback.fst p p) c.condition
-              simp only [Category.assoc, hqZ_fst, hsw_fst, Category.comp_id] at h; simp [u, h])
-          (by simp [u]))
-        (fun _ ↦ by simp)
-        (fun _ _ hm₁ hm₂ ↦ pullback.hom_ext
-          (by simpa [u] using congrArg (· ≫ pullback.snd p (LK.hom ≫ p)) hm₁) (by simp [hm₂]))
-    obtain ⟨t₀, ht₀, _⟩ := @Scheme.Pullback.exists_preimage_pullback _ _ _ qZ sw z (IsLocalRing.closedPoint K) hsw_pt.symm
-    let t := hu_pb.isoPullback.inv t₀
-    have hut : u t = z := by dsimp only [t]; rw [← Scheme.Hom.comp_apply, hu_pb.isoPullback_inv_fst, ht₀]
-    refine ⟨gσ.left t, ?_⟩
-    rw [← Scheme.Hom.comp_apply, ← Over.comp_left, hgσ_eq, ← huf, Scheme.Hom.comp_apply, hut]
+    have hqZ_snd : qZ ≫ pullback.snd p p = pullback.snd p (LK.hom ≫ p) ≫ LK.hom := by
+      dsimp [qZ]; simp
+    exact mem_range_of_twist_of_maximal p G LK iK
+      (fun H _ _ _ _ _ h _ _ ↦ (hmax H h).exists.imp fun _ hg ↦ hg.2)
+      f hf_fst hf_snd qZ hqZ_fst hqZ_snd sσ hsσ_p sw hsw_fst hsw_snd z _ hsw_pt
   obtain ⟨actL, hactL⟩ := exists_lift_of_isReduced_of_range_subset iK.left f hrange
   have : Mono iK.left := inferInstance
   have hactL_hom : actL ≫ LK.hom = pullback.fst p (LK.hom ≫ p) := by

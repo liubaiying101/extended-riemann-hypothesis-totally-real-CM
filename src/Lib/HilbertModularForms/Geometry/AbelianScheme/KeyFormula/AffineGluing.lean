@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import Mathlib.Order.CompletePartialOrder
+import Mathlib.Tactic.Ext
 import Mathlib.Tactic.HaveI
 import Mathlib.Tactic.Lemma
 import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
@@ -177,6 +178,145 @@ lemma homOfAffineOpens_app
   exact h
 
 end AffineOpenGluing
+
+section AffineOpenGluingAlt
+
+private lemma map_update_eq {α β : Type*} {g : ℕ} [DecidableEq (Fin g)] (f : α → β)
+    (m : Fin g → α) (i : Fin g) (x : α) :
+    (fun j ↦ f (Function.update m i x j)) = Function.update (fun j ↦ f (m j)) i (f x) := by
+  ext j; by_cases hj : j = i <;> simp [hj]
+
+variable {S : Scheme.{0}} {E G : S.Modules} {g : ℕ}
+  (ψ : ∀ (U : S.Opens) (_ : IsAffineOpen U), (Γ(E, U)) [⋀^Fin g]→ₗ[Γ(S, U)] Γ(G, U))
+  (hcompat : ∀ {V U : S.Opens} (_ : IsAffineOpen V) (_ : IsAffineOpen U) (hVU : V ≤ U)
+    (m : Fin g → Γ(E, U)), G.presheaf.map (homOfLE hVU).op (ψ U ‹_› m) =
+      ψ V ‹_› (fun i ↦ E.presheaf.map (homOfLE hVU).op (m i)))
+
+section
+include ψ hcompat
+
+lemma existsUnique_gluing_affineOpens_alt (W : S.Opens) (m : Fin g → Γ(E, W)) :
+    ∃! t : Γ(G, W),
+      ∀ (U : S.Opens) (hU : IsAffineOpen U) (hUW : U ≤ W),
+        G.presheaf.map (homOfLE hUW).op t =
+          ψ U hU (fun i ↦ E.presheaf.map (homOfLE hUW).op (m i)) := by
+  let I := { U : S.Opens // IsAffineOpen U ∧ U ≤ W }
+  let cov : I → S.Opens := fun i ↦ i.1
+  have hcov : W ≤ ⨆ i : I, cov i := by
+    intro x hxW
+    obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUW⟩ :=
+      S.isBasis_affineOpens.exists_subset_of_mem_open hxW W.isOpen
+    exact Opens.mem_iSup.mpr ⟨⟨U, hU, hUW⟩, hxU⟩
+  let sf : ∀ i : I, Γ(G, cov i) :=
+    fun i ↦ ψ i.1 i.2.1 (fun k ↦ E.presheaf.map (homOfLE i.2.2).op (m k))
+  have hcomp : TopCat.Presheaf.IsCompatible G.presheaf cov sf := by
+    intro i j
+    apply TopCat.Presheaf.section_ext ⟨G.presheaf, G.isSheaf⟩ (cov i ⊓ cov j)
+    intro x hx
+    obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVij⟩ :=
+      S.isBasis_affineOpens.exists_subset_of_mem_open hx (cov i ⊓ cov j).isOpen
+    have hVij' : V ≤ cov i ⊓ cov j := hVij
+    have hVi : V ≤ cov i := hVij'.trans inf_le_left
+    have hVj : V ≤ cov j := hVij'.trans inf_le_right
+    have hL : G.presheaf.map (homOfLE hVij').op
+          (G.presheaf.map (Opens.infLELeft (cov i) (cov j)).op (sf i)) =
+        ψ V hV (fun k ↦ E.presheaf.map (homOfLE (hVi.trans i.2.2)).op (m k)) := by
+      rw [← ConcreteCategory.comp_apply, ← G.presheaf.map_comp]
+      dsimp only [sf]
+      rw [show (Opens.infLELeft (cov i) (cov j)).op ≫ (homOfLE hVij').op =
+        (homOfLE hVi).op from rfl, hcompat hV i.2.1 hVi]
+      congr 1; ext k
+      rw [← ConcreteCategory.comp_apply, ← E.presheaf.map_comp]; rfl
+    have hR : G.presheaf.map (homOfLE hVij').op
+          (G.presheaf.map (Opens.infLERight (cov i) (cov j)).op (sf j)) =
+        ψ V hV (fun k ↦ E.presheaf.map (homOfLE (hVj.trans j.2.2)).op (m k)) := by
+      rw [← ConcreteCategory.comp_apply, ← G.presheaf.map_comp]
+      dsimp only [sf]
+      rw [show (Opens.infLERight (cov i) (cov j)).op ≫ (homOfLE hVij').op =
+        (homOfLE hVj).op from rfl, hcompat hV j.2.1 hVj]
+      congr 1; ext k
+      rw [← ConcreteCategory.comp_apply, ← E.presheaf.map_comp]; rfl
+    rw [← TopCat.Presheaf.germ_res_apply G.presheaf (homOfLE hVij') x hxV,
+      ← TopCat.Presheaf.germ_res_apply G.presheaf (homOfLE hVij') x hxV, hL, hR]
+  obtain ⟨t, ht, huniq⟩ := TopCat.Sheaf.existsUnique_gluing'
+    (⟨G.presheaf, G.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat S) cov W
+    (fun i ↦ homOfLE i.2.2) hcov sf hcomp
+  exact ⟨t, fun U hU hUW ↦ ht ⟨U, hU, hUW⟩, fun t' ht' ↦ huniq t' fun i ↦ ht' i.1 i.2.1 i.2.2⟩
+
+def altMapOfAffineOpensFun (W : S.Opens) (m : Fin g → Γ(E, W)) : Γ(G, W) :=
+  (existsUnique_gluing_affineOpens_alt ψ hcompat W m).choose
+
+lemma altMapOfAffineOpensFun_res (W : S.Opens) (m : Fin g → Γ(E, W))
+    (U : S.Opens) (hU : IsAffineOpen U) (hUW : U ≤ W) :
+    G.presheaf.map (homOfLE hUW).op (altMapOfAffineOpensFun ψ hcompat W m) =
+      ψ U hU (fun i ↦ E.presheaf.map (homOfLE hUW).op (m i)) :=
+  (existsUnique_gluing_affineOpens_alt ψ hcompat W m).choose_spec.1 U hU hUW
+
+lemma altMapOfAffineOpensFun_update_add (W : S.Opens) {inst : DecidableEq (Fin g)}
+    (m : Fin g → Γ(E, W)) (i : Fin g) (x y : Γ(E, W)) :
+    altMapOfAffineOpensFun ψ hcompat W (@Function.update _ _ inst m i (x + y)) =
+      altMapOfAffineOpensFun ψ hcompat W (@Function.update _ _ inst m i x) +
+        altMapOfAffineOpensFun ψ hcompat W (@Function.update _ _ inst m i y) :=
+  letI := inst
+  (existsUnique_gluing_affineOpens_alt ψ hcompat W (Function.update m i (x + y))).unique
+    (altMapOfAffineOpensFun_res ψ hcompat W (Function.update m i (x + y))) fun U hU hUW ↦ by
+      rw [map_add, altMapOfAffineOpensFun_res ψ hcompat W _ U hU hUW,
+        altMapOfAffineOpensFun_res ψ hcompat W _ U hU hUW,
+        map_update_eq, map_update_eq, map_update_eq, map_add, AlternatingMap.map_update_add]
+
+lemma altMapOfAffineOpensFun_update_smul (W : S.Opens) {inst : DecidableEq (Fin g)}
+    (m : Fin g → Γ(E, W)) (i : Fin g) (r : Γ(S, W)) (x : Γ(E, W)) :
+    altMapOfAffineOpensFun ψ hcompat W (@Function.update _ _ inst m i (r • x)) =
+      r • altMapOfAffineOpensFun ψ hcompat W (@Function.update _ _ inst m i x) :=
+  letI := inst
+  (existsUnique_gluing_affineOpens_alt ψ hcompat W (Function.update m i (r • x))).unique
+    (altMapOfAffineOpensFun_res ψ hcompat W (Function.update m i (r • x))) fun U hU hUW ↦ by
+      rw [G.map_smul, altMapOfAffineOpensFun_res ψ hcompat W _ U hU hUW,
+        map_update_eq, map_update_eq, E.map_smul, AlternatingMap.map_update_smul]
+
+lemma altMapOfAffineOpensFun_eq_zero (W : S.Opens) (m : Fin g → Γ(E, W)) {i j : Fin g} (hij : m i = m j) (hm : i ≠ j) :
+    altMapOfAffineOpensFun ψ hcompat W m = 0 :=
+  (existsUnique_gluing_affineOpens_alt ψ hcompat W m).unique (altMapOfAffineOpensFun_res ψ hcompat W m) fun U hU hUW ↦ by
+    rw [map_zero]; exact ((ψ U hU).map_eq_zero_of_eq _ (by simp [hij]) hm).symm
+
+/-- Glue a compatible family of `Γ(S, U)`-alternating maps on affine opens to an alternating map
+`(E.val.obj W) [⋀^Fin g]→ₗ[S.sheaf.obj.obj W] G.val.obj W` on every open `W : S.Opensᵒᵖ`. -/
+def altMapOfAffineOpens (W : S.Opensᵒᵖ) :
+    (E.val.obj W) [⋀^Fin g]→ₗ[S.sheaf.obj.obj W] G.val.obj W where
+  toFun m := altMapOfAffineOpensFun ψ hcompat W.unop m
+  map_update_add' := fun {inst} m i x y ↦ @altMapOfAffineOpensFun_update_add S E G g ψ hcompat W.unop inst m i x y
+  map_update_smul' := fun {inst} m i r x ↦ @altMapOfAffineOpensFun_update_smul S E G g ψ hcompat W.unop inst m i r x
+  map_eq_zero_of_eq' := fun m {_ _} hij hm ↦ altMapOfAffineOpensFun_eq_zero ψ hcompat W.unop m hij hm
+
+lemma altMapOfAffineOpens_res {W₁ W₂ : S.Opensᵒᵖ} (f : W₁ ⟶ W₂) (m : Fin g → E.val.obj W₁) :
+    G.val.map f (altMapOfAffineOpens ψ hcompat W₁ m) =
+      altMapOfAffineOpens ψ hcompat W₂ (fun i ↦ E.val.map f (m i)) := by
+  have hle : W₂.unop ≤ W₁.unop := leOfHom f.unop
+  refine (existsUnique_gluing_affineOpens_alt ψ hcompat W₂.unop
+    (fun i ↦ E.val.map f (m i))).unique ?_ (altMapOfAffineOpensFun_res ψ hcompat W₂.unop _)
+  intro U hU hUW₂
+  change G.presheaf.map (homOfLE hUW₂).op
+      (G.presheaf.map f (altMapOfAffineOpensFun ψ hcompat W₁.unop m)) = _
+  rw [← ConcreteCategory.comp_apply, ← G.presheaf.map_comp,
+    show f ≫ (homOfLE hUW₂).op = (homOfLE (hUW₂.trans hle)).op from rfl,
+    altMapOfAffineOpensFun_res ψ hcompat W₁.unop m U hU (hUW₂.trans hle)]
+  congr 1; ext i
+  let x : Γ(E, W₁.unop) := m i
+  have hi : E.presheaf.map (homOfLE hUW₂).op (E.presheaf.map f x) =
+      E.presheaf.map (homOfLE (hUW₂.trans hle)).op x := by
+    rw [← ConcreteCategory.comp_apply, ← E.presheaf.map_comp]; rfl
+  exact hi.symm
+
+lemma altMapOfAffineOpens_eq (U : S.Opens) (hU : IsAffineOpen U) (m : Fin g → Γ(E, U)) :
+    altMapOfAffineOpens ψ hcompat (op U) m = ψ U hU m := by
+  have h := altMapOfAffineOpensFun_res ψ hcompat U m U hU le_rfl
+  rw [show (homOfLE (le_refl U)).op = 𝟙 (op U) from rfl, G.presheaf.map_id,
+    ConcreteCategory.id_apply] at h
+  change altMapOfAffineOpensFun ψ hcompat U m = _; rw [h]; congr 1; ext i
+  rw [E.presheaf.map_id, ConcreteCategory.id_apply]
+
+end
+end AffineOpenGluingAlt
 
 section ProjectiveNakayama
 

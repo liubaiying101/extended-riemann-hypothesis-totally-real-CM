@@ -1,8 +1,11 @@
 module
 
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.CechBaseChangeDef
+public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
+public import Mathlib.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.CechCupChangeBase
-import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.IterCupField
+import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormulaField.AbelianTopCohomologyNonzero
 import Lib.HilbertModularForms.Geometry.Crystalline.AbelianH1FieldDim
 import Lib.HilbertModularForms.Geometry.Crystalline.AbelianH1FieldDimAuxVanishing
 import Lib.HilbertModularForms.Geometry.Crystalline.AbelianH1UpperBound
@@ -296,6 +299,14 @@ theorem cechPullbackBaseChange_iterCupExtOfTF_ιMulti
           simpa [hEq] using hw i hlt
     · exact ih w fun i hi ↦ hw i (by omega)
 
+private lemma iterCupRing_eq_iterCup (K : Type) [Field K] (X : Scheme.{0}) [X.Over (Spec (.of K))]
+    [CompactSpace X] [IsSeparated (X ↘ Spec (.of K))] (d : ℕ)
+    (x : Fin d → Cohomology (SheafOfModules.unit X.ringCatSheaf) 1) :
+    iterCupRing K X d x = iterCup K X d x := by
+  induction d with
+  | zero => rfl
+  | succ d ih => simp only [iterCupRing, iterCup, ih]
+
 /-- **Characteristic-free residue-field injectivity**: for any field `K` (EVEN `char K = 2`!), if
 `Ap / Spec K` is an abelian scheme of relative dimension `g` pulling back `X / Spec R` along
 `R →+* K`, and `H¹` satisfies base change, then `(exposedIterCupExtOfTF R X g htf).baseChange K`
@@ -349,7 +360,7 @@ theorem exposedIterCupExtOfTF_baseChange_injective_field
     have hli : LinearIndependent K (fun k ↦ (cohTwist K Ap.toScheme 1).symm (bAp k)) :=
       bAp.linearIndependent.map' (cohTwist K Ap.toScheme 1).symm.toLinearMap
         (cohTwist K Ap.toScheme 1).symm.ker
-    exact iterCup_ne_zero_of_linearIndependent K Ap g _ hli h1
+    exact KeyFormulaField.iterCup_ne_zero_of_linearIndependent K Ap g _ hli h1
   have hΦ_inj : Function.Injective Φ := by
     rw [injective_iff_map_eq_zero]
     intro ω hω

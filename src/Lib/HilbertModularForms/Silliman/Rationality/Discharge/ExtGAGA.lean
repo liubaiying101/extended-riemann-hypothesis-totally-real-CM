@@ -1,6 +1,6 @@
 module
 
-public import Lib.HilbertModularForms.Geometry.Crystalline.ProperCohomologyFinite
+public import Lib.HilbertModularForms.Geometry.Engine.ProperCohomologyFinite
 public import Lib.HilbertModularForms.Silliman.Rationality.Discharge.ExtChartInj
 public import Lib.HilbertModularForms.Silliman.Rationality.Discharge.ExtDivisorWitness
 public import Lib.HilbertModularForms.Silliman.Rationality.Discharge.ExtRationalCompat

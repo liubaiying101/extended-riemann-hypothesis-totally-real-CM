@@ -1,32 +1,22 @@
 module
 
-public import Lib.HilbertModularForms.Geometry.Crystalline.HodgeFiltrationSeq
-public import Mathlib.Combinatorics.Quiver.ReflQuiver
-public import Mathlib.Order.CompletePartialOrder
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver
-import Lib.HilbertModularForms.Geometry.Crystalline.AbelianDeRhamHodge
-import Lib.HilbertModularForms.Geometry.Crystalline.AbelianDeRhamHodgeAux1
 import Lib.HilbertModularForms.Geometry.Crystalline.AbelianH0FieldDim
 import Lib.HilbertModularForms.Geometry.Crystalline.AbelianH1FieldDim
-import Lib.HilbertModularForms.Geometry.Crystalline.AbelianOmegaPullback
-import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
-import Mathlib.AlgebraicGeometry.QuasiAffine
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.Unramified.LocalStructure
-import Mathlib.Tactic.Lemma
+import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.Cohomology.Trivial
+import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 
 /-!
-# Local Freeness and Arbitrary Base Change of `H⁰`, `H¹(𝒪)`, and `H¹_dR`
+# Local Freeness and Arbitrary Base Change of `H⁰` and `H¹(𝒪)`
 
 Uses Grauert's theorem over a reduced Noetherian base `Spec R` (`IsReduced R`) plus
 `AbelianH1FieldDim` to prove finite projectivity and arbitrary (possibly non-reduced!) base change
-`R → R'` for `H⁰(A, 𝒪_A)`, `H¹(A, 𝒪_A)`, and `H¹_dR(A/R)` with its Hodge filtration.
+`R → R'` for `H⁰(A, 𝒪_A)` and `H¹(A, 𝒪_A)`.
 -/
 
 @[expose] public section
@@ -38,6 +28,8 @@ open AlgebraicGeometry.Scheme.Modules
 
 namespace Lib.HilbertModularForms.Geometry.Crystalline
 universe u
+
+private abbrev unitMod (X : Scheme.{u}) : X.Modules := SheafOfModules.unit X.ringCatSheaf
 
 
 private lemma abelian_flat_stalk (R : Type u) [CommRing R] (A : AbelianScheme (Spec (.of R)))
@@ -270,136 +262,5 @@ theorem abelianH1_free_baseChange (R R' : Type u) [CommRing R] [IsNoetherianRing
     obtain ⟨eBC⟩ := nonempty_linearEquiv_tensor_cohomology_pullback (unitMod A.toScheme) hM hfin hlc R'
       (Y := A'.toScheme) (IsPullback.of_hasPullback A.toOver.hom f)
     exact ⟨eBC ≪≫ₗ abelianPullbackUnitEquiv R R' A 1⟩
-
-private lemma hodgeSplitting (R : Type u) [CommRing R] (A : AbelianScheme (Spec (.of R)))
-    {N : ℕ} (U : Fin N → A.toScheme.Opens) (hU : ∀ s : Finset (Fin N), s.Nonempty → IsAffineOpen (s.inf U))
-    (hcover : ⨆ i, U i = ⊤)
-    (h0 : let _ : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-      let _ : Module R (Cohomology (unitMod A.toScheme) 0) := cohomologyBaseModule R A.toScheme _ 0
-      Nonempty (Cohomology (unitMod A.toScheme) 0 ≃ₗ[R] R))
-    (hproj : let _ : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-      let _ : Module R (Cohomology (unitMod A.toScheme) 1) := cohomologyBaseModule R A.toScheme _ 1
-      Module.Projective R (Cohomology (unitMod A.toScheme) 1)) :
-    let _ : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-    let _ : Module R (Cohomology (unitMod A.toScheme) 1) := cohomologyBaseModule R A.toScheme _ 1
-    ∃ (e : DeRhamCohomology R A.toScheme U 1 ≃ₗ[R] abelianHodgeOmega R A × Cohomology (unitMod A.toScheme) 1)
-      (v : abelianHodgeOmega R A ≃ₗ[R] hodgeFiltration1 R A.toScheme U),
-      (e.toLinearMap ∘ₗ (hodgeFiltration1 R A.toScheme U).subtype) ∘ₗ v.toLinearMap =
-        LinearMap.inl R (abelianHodgeOmega R A) (Cohomology (unitMod A.toScheme) 1) ∧
-      Submodule.map e.toLinearMap (hodgeFiltration1 R A.toScheme U) =
-        LinearMap.range (LinearMap.inl R (abelianHodgeOmega R A) (Cohomology (unitMod A.toScheme) 1)) := by
-  let _ : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-  let _ : Module R (Cohomology (unitMod A.toScheme) 1) := cohomologyBaseModule R A.toScheme _ 1
-  have : Module.Projective R (Cohomology (unitMod A.toScheme) 1) := hproj
-  obtain ⟨hinj, hsurj⟩ := hodge_degeneration_deg1 R A U hU hcover h0 hproj
-  obtain ⟨hEdgeSurj, hEdgeKer⟩ := hodgeEdgeMap_surjective_and_ker R A.toScheme U hU hcover hsurj
-  let eω := (nonempty_hodgeOmega_iso_homology_fil1_zero R A U hU hcover h0).some
-  let hfMap : abelianHodgeOmega R A →ₗ[R] DeRhamCohomology R A.toScheme U 1 :=
-    ((HomologicalComplex.homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℕ) 1).map
-      (hodgeFiltrationShortComplex R A.toScheme U).f).hom ∘ₗ eω.toLinearMap
-  have hfInj : Function.Injective hfMap := hinj.comp eω.injective
-  have hRange : LinearMap.range hfMap = hodgeFiltration1 R A.toScheme U := by
-    erw [LinearMap.range_comp, eω.range, Submodule.map_top]; rfl
-  obtain ⟨e, he1, _⟩ := (LinearMap.exact_iff.mpr (by rw [hEdgeKer, hRange])).exists_linearEquiv_prod_of_projective
-    hfInj hEdgeSurj
-  let v : abelianHodgeOmega R A ≃ₗ[R] hodgeFiltration1 R A.toScheme U :=
-    (LinearEquiv.ofInjective hfMap hfInj).trans (LinearEquiv.ofEq _ _ hRange)
-  have he2 : e.toLinearMap ∘ₗ hfMap = LinearMap.inl R _ _ :=
-    LinearMap.ext fun x ↦ by change e (hfMap x) = (x, 0); rw [he1]; simp
-  exact ⟨e, v, LinearMap.ext fun x ↦ LinearMap.congr_fun he2 x, by rw [← hRange, ← LinearMap.range_comp, he2]⟩
-
-/-- Over reduced Noetherian `Spec R`, `H¹_dR(A/R)` is finite projective of rank `2 * g` and
-`hodgeFiltration1 R A.toScheme U` is a direct summand. -/
-theorem finite_projective_h1DeRham_abelian (R : Type u) [CommRing R] [IsNoetherianRing R]
-    [IsReduced R] (A : AbelianScheme (Spec (.of R))) (g : ℕ)
-    [SmoothOfRelativeDimension g A.toOver.hom] {N : ℕ} (U : Fin N → A.toScheme.Opens)
-    (hU : ∀ s : Finset (Fin N), s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤)
-    (hfin : letI : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-      ∀ n, letI : Module R (Cohomology (SheafOfModules.unit A.toScheme.ringCatSheaf) n) :=
-        cohomologyBaseModule R A.toScheme (SheafOfModules.unit A.toScheme.ringCatSheaf) n
-      Module.Finite R (Cohomology (SheafOfModules.unit A.toScheme.ringCatSheaf) n)) :
-    letI : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-    Module.Finite R (DeRhamCohomology R A.toScheme U 1) ∧
-      Module.Projective R (DeRhamCohomology R A.toScheme U 1) ∧
-      (∀ p : PrimeSpectrum R, Module.rankAtStalk (R := R) (DeRhamCohomology R A.toScheme U 1) p = 2 * g) ∧
-      ∃ W : Submodule R (DeRhamCohomology R A.toScheme U 1), IsCompl (hodgeFiltration1 R A.toScheme U) W := by
-  let _ : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-  let _ : Module R (Cohomology (unitMod A.toScheme) 1) := cohomologyBaseModule R A.toScheme _ 1
-  obtain ⟨_, _, hrankω⟩ := finite_projective_abelianHodgeOmega R A g
-  obtain ⟨hfinH1, hprojH1, hrankH1, _⟩ := abelianH1_free_baseChange R R A g hfin
-  have : Module.Finite R (Cohomology (unitMod A.toScheme) 1) := hfinH1
-  have : Module.Projective R (Cohomology (unitMod A.toScheme) 1) := hprojH1
-  have : Module.Flat R (abelianHodgeOmega R A) := Module.Flat.of_projective
-  have : Module.Flat R (Cohomology (unitMod A.toScheme) 1) := Module.Flat.of_projective
-  obtain ⟨e, _, _, he⟩ := hodgeSplitting R A U hU hcover (abelianH0_free_base R A hfin) hprojH1
-  refine ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm, fun p ↦ ?_, ?_⟩
-  · rw [Module.rankAtStalk_eq_of_equiv e, congrFun (Module.rankAtStalk_prod (R := R)
-      (abelianHodgeOmega R A) (Cohomology (unitMod A.toScheme) 1)) p, Pi.add_apply, hrankω p, hrankH1 p, two_mul]
-  · refine ⟨Submodule.map e.symm.toLinearMap (LinearMap.range (LinearMap.inr R _ _)), ?_⟩
-    rw [← show Submodule.map e.symm.toLinearMap (LinearMap.range (LinearMap.inl R (abelianHodgeOmega R A)
-      (Cohomology (unitMod A.toScheme) 1))) = hodgeFiltration1 R A.toScheme U from by rw [← he]; ext z; simp,
-      isCompl_iff]
-    refine ⟨disjoint_iff.mpr (eq_bot_iff.mpr ?_), codisjoint_iff.mpr (eq_top_iff.mpr fun z _ ↦ ?_)⟩
-    · rintro z ⟨⟨_, ⟨a, rfl⟩, ha⟩, ⟨_, ⟨b, rfl⟩, hb⟩⟩
-      have hab : (a, (0 : Cohomology (unitMod A.toScheme) 1)) = (0, b) := e.symm.injective (ha.trans hb.symm)
-      simp only [Prod.mk.injEq] at hab; simp [← ha, ← hab.1]
-    · rw [show z = e.symm ((e z).1, 0) + e.symm (0, (e z).2) from by rw [← map_add]; simp]
-      exact Submodule.add_mem_sup ⟨_, ⟨(e z).1, rfl⟩, rfl⟩ ⟨_, ⟨(e z).2, rfl⟩, rfl⟩
-
-/-- **Arbitrary Base Change of `H¹_dR(A/R)` from reduced Noetherian `Spec R` to ANY `R'`.** -/
-theorem nonempty_h1DeRham_baseChange_iso (R R' : Type u) [CommRing R] [IsNoetherianRing R]
-    [IsReduced R] [CommRing R'] [Algebra R R'] (A : AbelianScheme (Spec (.of R))) (g : ℕ)
-    [SmoothOfRelativeDimension g A.toOver.hom] {N : ℕ} (U : Fin N → A.toScheme.Opens)
-    (hU : ∀ s : Finset (Fin N), s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤)
-    (hfin : letI : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-      ∀ n, letI : Module R (Cohomology (SheafOfModules.unit A.toScheme.ringCatSheaf) n) :=
-        cohomologyBaseModule R A.toScheme (SheafOfModules.unit A.toScheme.ringCatSheaf) n
-      Module.Finite R (Cohomology (SheafOfModules.unit A.toScheme.ringCatSheaf) n)) :
-    let f := Spec.map (CommRingCat.ofHom (algebraMap R R'))
-    let A' := A.baseChange f
-    letI : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-    letI : A'.toScheme.Over (Spec (.of R')) := ⟨A'.toOver.hom⟩
-    let gpb : A'.toScheme ⟶ A.toScheme := pullback.fst A.toOver.hom f
-    ∃ e : (R' ⊗[R] DeRhamCohomology R A.toScheme U 1) ≃ₗ[R']
-        DeRhamCohomology R' A'.toScheme (fun i ↦ gpb ⁻¹ᵁ U i) 1,
-      Submodule.map e.toLinearMap (LinearMap.range ((hodgeFiltration1 R A.toScheme U).subtype.baseChange R')) =
-        hodgeFiltration1 R' A'.toScheme (fun i ↦ gpb ⁻¹ᵁ U i) := by
-  let f := Spec.map (CommRingCat.ofHom (algebraMap R R')); let A' := A.baseChange f
-  let _ : A.toScheme.Over (Spec (.of R)) := ⟨A.toOver.hom⟩
-  let _ : A'.toScheme.Over (Spec (.of R')) := ⟨A'.toOver.hom⟩
-  let _ : Module R (Cohomology (unitMod A.toScheme) 1) := cohomologyBaseModule R A.toScheme _ 1
-  let _ : Module R' (Cohomology (unitMod A'.toScheme) 1) := cohomologyBaseModule R' A'.toScheme _ 1
-  let gpb : A'.toScheme ⟶ A.toScheme := pullback.fst A.toOver.hom f
-  let U' : Fin N → A'.toScheme.Opens := fun i ↦ gpb ⁻¹ᵁ U i
-  have hU' : ∀ s : Finset (Fin N), s.Nonempty → IsAffineOpen (s.inf U') := fun s hs ↦ by
-    have : IsAffineHom gpb := MorphismProperty.of_isPullback (P := @IsAffineHom)
-      (IsPullback.of_hasPullback A.toOver.hom f).flip (isAffineHom_of_isAffine f)
-    rw [show s.inf U' = gpb ⁻¹ᵁ (s.inf U) from by ext x; simp [U']]; exact (hU s hs).preimage gpb
-  have hcov' : ⨆ i, U' i = ⊤ := by rw [← Scheme.Hom.preimage_iSup, hcover, Scheme.Hom.preimage_top]
-  obtain ⟨_, hprojH1, _, ⟨eH1⟩⟩ := abelianH1_free_baseChange R R' A g hfin
-  let eH1' : (R' ⊗[R] Cohomology (unitMod A.toScheme) 1) ≃ₗ[R'] Cohomology (unitMod A'.toScheme) 1 := eH1
-  obtain ⟨eω⟩ := nonempty_abelianHodgeOmega_baseChange_iso R R' A
-  have : Module.Projective R' (Cohomology (unitMod A'.toScheme) 1) := Module.Projective.of_equiv eH1'
-  obtain ⟨eA, v, hv, _⟩ := hodgeSplitting R A U hU hcover (abelianH0_free_base R A hfin) hprojH1
-  obtain ⟨eA', _, _, heA'⟩ := hodgeSplitting R' A' U' hU' hcov' (abelianH0_free_baseChange R R' A hfin) this
-  refine ⟨(eA.baseChange R R' _ _) ≪≫ₗ (TensorProduct.prodRight R R' R' _ _) ≪≫ₗ (eω.prodCongr eH1') ≪≫ₗ eA'.symm, ?_⟩
-  have h1 : Submodule.map (eA.baseChange R R' _ _).toLinearMap (LinearMap.range ((hodgeFiltration1 R A.toScheme U).subtype.baseChange R')) =
-      LinearMap.range ((LinearMap.inl R (abelianHodgeOmega R A) (Cohomology (unitMod A.toScheme) 1)).baseChange R') := by
-    have hv' : ((eA.baseChange R R' _ _).toLinearMap ∘ₗ ((hodgeFiltration1 R A.toScheme U).subtype.baseChange R')) ∘ₗ
-        (v.baseChange R R' _ _).toLinearMap =
-        (LinearMap.inl R (abelianHodgeOmega R A) (Cohomology (unitMod A.toScheme) 1)).baseChange R' :=
-      AlgebraTensorModule.ext fun r x ↦ by simpa using congrArg (r ⊗ₜ[R] ·) (LinearMap.congr_fun hv x)
-    rw [← hv', LinearMap.range_comp, (v.baseChange R R' _ _).range, Submodule.map_top, LinearMap.range_comp]
-  have h2 : Submodule.map (TensorProduct.prodRight R R' R' _ _).toLinearMap (LinearMap.range ((LinearMap.inl R
-      (abelianHodgeOmega R A) (Cohomology (unitMod A.toScheme) 1)).baseChange R')) = LinearMap.range (LinearMap.inl R' _ _) := by
-    rw [← LinearMap.range_comp]; congr 1; exact AlgebraTensorModule.ext fun r x ↦ by simp
-  have h3 : Submodule.map (eω.prodCongr eH1').toLinearMap (LinearMap.range (LinearMap.inl R' _ _)) =
-      LinearMap.range (LinearMap.inl R' (abelianHodgeOmega R' A') (Cohomology (unitMod A'.toScheme) 1)) := by
-    rw [← LinearMap.range_comp, show (eω.prodCongr eH1').toLinearMap ∘ₗ (LinearMap.inl R' _ _) =
-      (LinearMap.inl R' _ _) ∘ₗ eω.toLinearMap from LinearMap.ext fun _ ↦ by simp, LinearMap.range_comp, eω.range, Submodule.map_top]
-  change Submodule.map (eA'.symm.toLinearMap ∘ₗ (eω.prodCongr eH1').toLinearMap ∘ₗ
-      (TensorProduct.prodRight R R' R' _ _).toLinearMap ∘ₗ (eA.baseChange R R' _ _).toLinearMap) _ = _
-  rw [Submodule.map_comp, Submodule.map_comp, Submodule.map_comp, h1, h2, h3, ← heA', ← Submodule.map_comp]
-  simp; rfl
 
 end Lib.HilbertModularForms.Geometry.Crystalline

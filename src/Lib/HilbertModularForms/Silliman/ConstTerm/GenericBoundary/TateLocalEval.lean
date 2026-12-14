@@ -26,7 +26,6 @@ open Lib.HilbertModularForms.Silliman.ConstTerm.BoundaryFrame
 open Lib.HilbertModularForms.Silliman.ConstTerm.AnalyticFrame
 open Lib.HilbertModularForms.Silliman.ConstTerm.TateEval
 open Lib.HilbertModularForms.Silliman.ConstTerm.FormalCusp
-open Lib.HilbertModularForms.Silliman.HasseOdd
 open Lib.HilbertModularForms.Silliman.Rationality.HodgeFrame
 open scoped nonZeroDivisors NumberField
 

@@ -141,17 +141,6 @@ theorem nonempty_koszulComplexD_homology_iso_anyChar {S : Scheme.{0}} [IsLocally
   exact ⟨(higherDirectImageIsoHomologyOfAcyclic A.toOver.hom ι
     (isAffinePreimageAcyclic_koszulTruncComplex_anyChar A M hpar hproj s (by omega)) k).symm⟩
 
-/-- For `d ≥ 2`, `H^k(C_{(d)}^•) ≅ R^k π_* 𝒪_A` in `S.Modules` for all `k : ℕ`. -/
-theorem nonempty_koszulComplexD_homology_iso {S : Scheme.{0}} [IsLocallyNoetherian S] [IsReduced S]
-    (_h2 : IsUnit (2 : Γ(S, ⊤))) (A : AbelianScheme S) (M : InvertibleSheaf A.toScheme)
-    (hpar : @LineBundleClass.ParallelogramLaw _ A.toOver A.grpObj (LineBundleClass.mk M))
-    (hproj : RelProjEmbedding A M) {d : ℕ} (hd : 2 ≤ d)
-    (s : Fin d → Γ(M.obj, ⊤)) (hcov : ⨆ i : Fin d, M.obj.nonvanishingLocus (s i) = ⊤) (k : ℕ) :
-    Nonempty ((HomologicalComplex.homologyFunctor S.Modules (ComplexShape.up ℕ) k).obj
-        (koszulComplexD A M s) ≅
-      (A.toOver.hom.higherDirectImage k).obj (𝟙_ A.toScheme.Modules)) :=
-  nonempty_koszulComplexD_homology_iso_anyChar A M hpar hproj hd s hcov k
-
 /-- For `d ≥ 3`, `H^k(C_{(d-1)}^•) ≅ R^k π_* (cokernel (koszulDualEvalMap M s))` in `S.Modules`
 for all `k : ℕ` (arbitrary char). -/
 theorem nonempty_koszulComplexDm1_homology_iso_anyChar {S : Scheme.{0}} [IsLocallyNoetherian S]
@@ -269,17 +258,5 @@ theorem nonempty_koszulComplexDm1_homology_iso_anyChar {S : Scheme.{0}} [IsLocal
       exact exactAt_koszulTruncComplex_succ M s hcov (d - 1) (d - 2) n
   exact ⟨(higherDirectImageIsoHomologyOfAcyclic A.toOver.hom ι
     (isAffinePreimageAcyclic_koszulTruncComplex_anyChar A M hpar hproj s (by omega)) k).symm⟩
-
-/-- For `d ≥ 3`, `H^k(C_{(d-1)}^•) ≅ R^k π_* (cokernel (koszulDualEvalMap M s))` in `S.Modules`
-for all `k : ℕ`. -/
-theorem nonempty_koszulComplexDm1_homology_iso {S : Scheme.{0}} [IsLocallyNoetherian S]
-    [IsReduced S] (_h2 : IsUnit (2 : Γ(S, ⊤))) (A : AbelianScheme S) (M : InvertibleSheaf A.toScheme)
-    (hpar : @LineBundleClass.ParallelogramLaw _ A.toOver A.grpObj (LineBundleClass.mk M))
-    (hproj : RelProjEmbedding A M) {d : ℕ} (hd : 3 ≤ d)
-    (s : Fin d → Γ(M.obj, ⊤)) (hcov : ⨆ i : Fin d, M.obj.nonvanishingLocus (s i) = ⊤) (k : ℕ) :
-    Nonempty ((HomologicalComplex.homologyFunctor S.Modules (ComplexShape.up ℕ) k).obj
-        (koszulComplexDm1 A M s) ≅
-      (A.toOver.hom.higherDirectImage k).obj (cokernel (koszulDualEvalMap M s))) :=
-  nonempty_koszulComplexDm1_homology_iso_anyChar A M hpar hproj hd s hcov k
 
 end Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula

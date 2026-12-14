@@ -1,6 +1,7 @@
 module
 
 public import Lib.HilbertModularForms.Geometry.Crystalline.AbelianH1DualNumPicAux1
+public import Lib.HilbertModularForms.Geometry.Engine.PolFrame
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import Mathlib.Tactic.Lemma
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -109,27 +110,6 @@ section CechFrames
 
 variable {K : Type u} [Field K] {X : Scheme.{u}} [X.Over (Spec (.of K))]
 
-lemma isIso_homOfLE_of_eq {Z : Scheme.{u}} {U V : Z.Opens} (h : U = V) :
-    IsIso (homOfLE h.le) := ⟨⟨homOfLE h.ge, rfl, rfl⟩⟩
-
-def frameSection {Z : Scheme.{u}} (M : Z.Modules) {V : Z.Opens}
-    (u : SheafOfModules.unit V.toScheme.ringCatSheaf ≅ M.restrict V.ι) : Γ(M, V) :=
-  letI : IsIso (homOfLE (V.ι_image_le ⊤)) := isIso_homOfLE_of_eq (by simp : V.ι ''ᵁ ⊤ = V)
-  (inv (M.presheaf.map (homOfLE (V.ι_image_le ⊤)).op))
-    ((M.restrictAppIso V.ι ⊤).hom (u.hom.val.app (op ⊤) (1 : Γ(V.toScheme, ⊤))))
-
-lemma restrictAppIso_inv_frameSection {Z : Scheme.{u}} (M : Z.Modules) {V : Z.Opens}
-    (u : SheafOfModules.unit V.toScheme.ringCatSheaf ≅ M.restrict V.ι) :
-    letI : IsIso (homOfLE (V.ι_image_le ⊤)) := isIso_homOfLE_of_eq (by simp : V.ι ''ᵁ ⊤ = V)
-    (M.restrictAppIso V.ι ⊤).inv
-        (M.presheaf.map (homOfLE (V.ι_image_le ⊤)).op (frameSection M u)) =
-      u.hom.val.app (op ⊤) (1 : Γ(V.toScheme, ⊤)) := by
-  have : IsIso (homOfLE (V.ι_image_le ⊤)) := isIso_homOfLE_of_eq (by simp : V.ι ''ᵁ ⊤ = V)
-  dsimp only [frameSection]
-  rw [← ConcreteCategory.comp_apply (inv (M.presheaf.map (homOfLE (V.ι_image_le ⊤)).op))
-      (M.presheaf.map (homOfLE (V.ι_image_le ⊤)).op), IsIso.inv_hom_id]
-  exact Iso.hom_inv_id_apply (M.restrictAppIso V.ι ⊤) _
-
 def unitSmulIso {Z : Scheme.{u}} (V : Z.Opens) (r : Γ(Z, V)ˣ) :
     SheafOfModules.unit V.toScheme.ringCatSheaf ≅ SheafOfModules.unit V.toScheme.ringCatSheaf :=
   letI : IsIso (homOfLE (V.ι_image_le ⊤)) := isIso_homOfLE_of_eq (by simp : V.ι ''ᵁ ⊤ = V)
@@ -188,64 +168,6 @@ lemma frameSection_unitSmulIso {Z : Scheme.{u}} (M : Z.Modules) {V : Z.Opens}
     exact φ.app_smul (U := ⊤) _ _
   erw [hL]
   rfl
-
-lemma bijective_smul_frameSection {Z : Scheme.{u}} (M : Z.Modules) {V W : Z.Opens}
-    (u : SheafOfModules.unit V.toScheme.ringCatSheaf ≅ M.restrict V.ι) (i : W ⟶ V) :
-    Function.Bijective fun r : Γ(Z, W) ↦ r • M.presheaf.map i.op (frameSection M u) := by
-  let W' : V.toScheme.Opens := V.ι ⁻¹ᵁ W
-  let φ : (𝟙_ V.toScheme.Modules) ⟶ (M.restrict V.ι : V.toScheme.Modules) := u.hom
-  have : IsIso φ := u.isIso_hom
-  have hW'_eq : V.ι ''ᵁ W' = W := by
-    rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
-      inf_eq_right.mpr i.le]
-  have : IsIso (homOfLE hW'_eq.le) := isIso_homOfLE_of_eq hW'_eq
-  have : IsIso (homOfLE (V.ι_image_le ⊤)) := isIso_homOfLE_of_eq (by simp : V.ι ''ᵁ ⊤ = V)
-  have hu_one : (M.restrictAppIso V.ι W').inv
-      (M.presheaf.map (homOfLE hW'_eq.le).op (M.presheaf.map i.op (frameSection M u))) =
-      φ.app W' (1 : Γ(V.toScheme, W')) := by
-    have hnat : (M.restrictAppIso V.ι W').inv
-          (M.presheaf.map (V.ι.opensFunctor.map (homOfLE (le_top : W' ≤ ⊤))).op
-            (M.presheaf.map (homOfLE (V.ι_image_le ⊤)).op (frameSection M u))) =
-        (M.restrict V.ι).presheaf.map (homOfLE (le_top : W' ≤ ⊤)).op
-          ((M.restrictAppIso V.ι ⊤).inv
-            (M.presheaf.map (homOfLE (V.ι_image_le ⊤)).op (frameSection M u))) := rfl
-    have hmap : M.presheaf.map (homOfLE hW'_eq.le).op (M.presheaf.map i.op (frameSection M u)) =
-        M.presheaf.map (V.ι.opensFunctor.map (homOfLE (le_top : W' ≤ ⊤))).op
-          (M.presheaf.map (homOfLE (V.ι_image_le ⊤)).op (frameSection M u)) := by
-      rw [← ConcreteCategory.comp_apply, ← Functor.map_comp,
-        ← ConcreteCategory.comp_apply, ← Functor.map_comp]
-      rfl
-    rw [hmap, hnat, restrictAppIso_inv_frameSection]
-    have hnat_u := (φ.mapPresheaf.naturality_apply (homOfLE (le_top : W' ≤ ⊤)).op
-      (1 : Γ(V.toScheme, ⊤))).symm
-    change (M.restrict V.ι).presheaf.map (homOfLE (le_top : W' ≤ ⊤)).op
-        (φ.app ⊤ (1 : Γ(V.toScheme, ⊤))) =
-      φ.app W' ((V.toScheme.presheaf.map (homOfLE (le_top : W' ≤ ⊤)).op) 1) at hnat_u
-    rwa [map_one] at hnat_u
-  have hbij_u : Function.Bijective fun r : Γ(V.toScheme, W') ↦
-      r • φ.app W' (1 : Γ(V.toScheme, W')) := by
-    have hfun : (fun r : Γ(V.toScheme, W') ↦ r • φ.app W' (1 : Γ(V.toScheme, W'))) =
-        φ.app W' := funext fun r ↦ by
-      have hs := φ.app_smul (U := W') r (1 : Γ(V.toScheme, W'))
-      erw [smul_eq_mul, mul_one] at hs; exact hs.symm
-    rw [hfun]
-    exact ConcreteCategory.bijective_of_isIso ((Scheme.Modules.sectionsFunctor W').map φ)
-  have hcomp : (fun r : Γ(V.toScheme, W') ↦ r • u.hom.val.app (op W') (1 : Γ(V.toScheme, W'))) ∘
-        (V.ι.appIso W').hom ∘ (Z.presheaf.map (homOfLE hW'_eq.le).op).hom =
-      (M.restrictAppIso V.ι W').inv ∘ M.presheaf.map (homOfLE hW'_eq.le).op ∘
-        fun r : Γ(Z, W) ↦ r • M.presheaf.map i.op (frameSection M u) := funext fun r ↦ by
-    dsimp only [Function.comp_apply]
-    rw [M.map_smul, Scheme.Modules.smul_restrictAppIso_inv_apply, hu_one]
-    rfl
-  have hlhs : Function.Bijective ((M.restrictAppIso V.ι W').inv ∘
-      M.presheaf.map (homOfLE hW'_eq.le).op ∘
-      fun r : Γ(Z, W) ↦ r • M.presheaf.map i.op (frameSection M u)) := by
-    rw [← hcomp]
-    exact hbij_u.comp ((ConcreteCategory.bijective_of_isIso (V.ι.appIso W').hom).comp
-      (ConcreteCategory.bijective_of_isIso _))
-  exact Function.Bijective.of_comp_left
-    (Function.Bijective.of_comp_left hlhs (ConcreteCategory.bijective_of_isIso _).injective)
-    (ConcreteCategory.bijective_of_isIso _).injective
 
 def pullbackUnitIso {Y Z : Scheme.{u}} (g : Y ⟶ Z) (M : Z.Modules)
     {V : Z.Opens} {W : Y.Opens} (hW : W ≤ g ⁻¹ᵁ V)

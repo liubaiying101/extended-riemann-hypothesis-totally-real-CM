@@ -18,12 +18,12 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 /-!
 # Global Relative Ample Vanishing and Pushforward Local Freeness (Link 2)
 
-Globalizes `grauert_ample_affine` from `Spec R` to an arbitrary reduced locally Noetherian scheme
-`S` with `IsUnit (2 : Γ(S, ⊤))`. For an abelian scheme `A → S` and an invertible sheaf `M` with
-`ParallelogramLaw` and `RelProjEmbedding`, for every `m ≥ 1`:
-1. `isZero_higherDirectImage_tensorPow`: `R^q π_* (M^{⊗ m}) = 0` for all `q > 0`.
-2. `isFiniteLocallyFree_pushforward_tensorPow`: `π_* (M^{⊗ m})` is a `FiniteLocallyFreeSheaf S`.
-3. `rank_pushforwardTensorPow_of_field`: for any field `K` and `f : Spec K ⟶ S`, the rank of
+Globalizes `grauert_ample_affine_anyChar` from `Spec R` to an arbitrary reduced locally Noetherian
+scheme `S` (arbitrary characteristic). For an abelian scheme `A → S` and an invertible sheaf `M`
+with `ParallelogramLaw` and `RelProjEmbedding`, for every `m ≥ 1`:
+1. `isZero_higherDirectImage_tensorPow_anyChar`: `R^q π_* (M^{⊗ m}) = 0` for all `q > 0`.
+2. `isFiniteLocallyFree_pushforward_tensorPow_anyChar`: `π_* (M^{⊗ m})` is a `FiniteLocallyFreeSheaf S`.
+3. `rank_pushforwardTensorPow_of_field_anyChar`: for any field `K` and `f : Spec K ⟶ S`, the rank of
    `π_* (M^{⊗ m})` at `f(pt)` equals `dim_K H⁰(A_K, M_K^{⊗ m})`.
 -/
 
@@ -134,14 +134,6 @@ theorem isZero_higherDirectImage_tensorPow_anyChar {S : Scheme.{0}} [IsLocallyNo
       (AU.toOver.hom.higherDirectImage q).mapIso ePull)
   exact isZero_of_isZero_pullback_of_isIso hU.isoSpec.inv hzero_pb
 
-/-- Backward-compatible wrapper for `isZero_higherDirectImage_tensorPow_anyChar`. -/
-theorem isZero_higherDirectImage_tensorPow {S : Scheme.{0}} [IsLocallyNoetherian S] [IsReduced S]
-    (_h2 : IsUnit (2 : Γ(S, ⊤))) (A : AbelianScheme S) (M : InvertibleSheaf A.toScheme)
-    (hpar : @LineBundleClass.ParallelogramLaw _ A.toOver A.grpObj (LineBundleClass.mk M))
-    (hproj : RelProjEmbedding A M) {m q : ℕ} (hm : 0 < m) (hq : 0 < q) :
-    IsZero ((A.toOver.hom.higherDirectImage q).obj (TauCeti.tensorPow M m).obj) :=
-  isZero_higherDirectImage_tensorPow_anyChar A M hpar hproj hm hq
-
 /-- **Global Link 2 (Local freeness of `π_* (M^{⊗ m})`, arbitrary characteristic)**:
 on any reduced locally Noetherian scheme `S`, for `A → S` abelian and `M` with `ParallelogramLaw`
 and `RelProjEmbedding`, `π_* (M^{⊗ m})` is finite locally free for every `m ≥ 1`. -/
@@ -197,16 +189,6 @@ theorem isFiniteLocallyFree_pushforward_tensorPow_anyChar {S : Scheme.{0}} [IsLo
   exact (Scheme.Modules.isFiniteLocallyFree (Spec (.of R))).prop_of_iso e
     ((isFiniteLocallyFree_tilde_iff _).mpr ⟨hfin0, hproj0⟩)
 
-/-- Backward-compatible wrapper for `isFiniteLocallyFree_pushforward_tensorPow_anyChar`. -/
-theorem isFiniteLocallyFree_pushforward_tensorPow {S : Scheme.{0}} [IsLocallyNoetherian S]
-    [IsReduced S] (_h2 : IsUnit (2 : Γ(S, ⊤))) (A : AbelianScheme S)
-    (M : InvertibleSheaf A.toScheme)
-    (hpar : @LineBundleClass.ParallelogramLaw _ A.toOver A.grpObj (LineBundleClass.mk M))
-    (hproj : RelProjEmbedding A M) {m : ℕ} (hm : 0 < m) :
-    Scheme.Modules.isFiniteLocallyFree S
-      ((Scheme.Modules.pushforward A.toOver.hom).obj (TauCeti.tensorPow M m).obj) :=
-  isFiniteLocallyFree_pushforward_tensorPow_anyChar A M hpar hproj hm
-
 /-- Packaged finite locally free pushforward `π_* (M^{⊗ m})` for `m ≥ 1` (arbitrary char). -/
 def pushforwardTensorPow_anyChar {S : Scheme.{0}} [IsLocallyNoetherian S] [IsReduced S]
     (A : AbelianScheme S) (M : InvertibleSheaf A.toScheme)
@@ -214,13 +196,6 @@ def pushforwardTensorPow_anyChar {S : Scheme.{0}} [IsLocallyNoetherian S] [IsRed
     (hproj : RelProjEmbedding A M) {m : ℕ} (hm : 0 < m) : FiniteLocallyFreeSheaf S :=
   ⟨(Scheme.Modules.pushforward A.toOver.hom).obj (TauCeti.tensorPow M m).obj,
     isFiniteLocallyFree_pushforward_tensorPow_anyChar A M hpar hproj hm⟩
-
-/-- Packaged finite locally free pushforward `π_* (M^{⊗ m})` for `m ≥ 1` (backward-compatible). -/
-def pushforwardTensorPow {S : Scheme.{0}} [IsLocallyNoetherian S] [IsReduced S]
-    (_h2 : IsUnit (2 : Γ(S, ⊤))) (A : AbelianScheme S) (M : InvertibleSheaf A.toScheme)
-    (hpar : @LineBundleClass.ParallelogramLaw _ A.toOver A.grpObj (LineBundleClass.mk M))
-    (hproj : RelProjEmbedding A M) {m : ℕ} (hm : 0 < m) : FiniteLocallyFreeSheaf S :=
-  pushforwardTensorPow_anyChar A M hpar hproj hm
 
 /-- **Global Link 2 (Fiber rank of `π_* (M^{⊗ m})`, arbitrary characteristic)**:
 for any field `K` and any `f : Spec K ⟶ S`, the rank of `π_* (M^{⊗ m})` at `f(pt)` equals
@@ -340,20 +315,5 @@ theorem rank_pushforwardTensorPow_of_field_anyChar {S : Scheme.{0}} [IsLocallyNo
         hgK_fst)
   let eCoh := cohomologyBaseLinearEquivOfIso K eMod 0
   exact hrank_x.trans (hrank_tens.trans (eBC.trans eCoh).finrank_eq)
-
-/-- Backward-compatible wrapper for `rank_pushforwardTensorPow_of_field_anyChar`. -/
-theorem rank_pushforwardTensorPow_of_field {S : Scheme.{0}} [IsLocallyNoetherian S] [IsReduced S]
-    (_h2 : IsUnit (2 : Γ(S, ⊤))) (A : AbelianScheme S) (M : InvertibleSheaf A.toScheme)
-    (hpar : @LineBundleClass.ParallelogramLaw _ A.toOver A.grpObj (LineBundleClass.mk M))
-    (hproj : RelProjEmbedding A M) {m : ℕ} (hm : 0 < m)
-    (K : Type) [Field K] (f : Spec (.of K) ⟶ S) :
-    letI : (A.baseChange f).toScheme.Over (Spec (.of K)) := ⟨(A.baseChange f).toOver.hom⟩
-    letI : Module K (Cohomology ((Scheme.Modules.pullback (pullback.fst A.toOver.hom f)).obj
-        (TauCeti.tensorPow M m).obj) 0) :=
-      cohomologyBaseModule K (A.baseChange f).toScheme _ 0
-    (pushforwardTensorPow _h2 A M hpar hproj hm).rank (f (IsLocalRing.closedPoint K)) =
-      Module.finrank K (Cohomology ((Scheme.Modules.pullback (pullback.fst A.toOver.hom f)).obj
-        (TauCeti.tensorPow M m).obj) 0) :=
-  rank_pushforwardTensorPow_of_field_anyChar A M hpar hproj hm K f
 
 end Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula

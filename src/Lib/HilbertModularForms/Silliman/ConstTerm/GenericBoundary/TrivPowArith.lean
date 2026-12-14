@@ -19,7 +19,6 @@ open AlgebraicGeometry AlgebraicGeometry.Scheme.Modules CategoryTheory MonoidalC
   TauCeti TauCeti.AlgebraicGeometry
 open Lib.HilbertModularForms.Silliman.ConstTerm.AnalyticFrame
 open Lib.HilbertModularForms.Silliman.ConstTerm.TateEval
-open Lib.HilbertModularForms.Silliman.HasseOdd
 open Lib.HilbertModularForms.Silliman.Rationality.HodgeFrame
 
 namespace Lib.HilbertModularForms.Silliman.ConstTerm.GenericBoundary

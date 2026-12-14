@@ -1,6 +1,6 @@
 module
 
-public import Lib.HilbertModularForms.Silliman.ConstTerm.PullbackAffineSections
+public import Lib.HilbertModularForms.Geometry.Engine.PullbackAffineSections
 public import Lib.HilbertModularForms.Silliman.Rationality.Discharge.ExtChartRatio
 public import Lib.HilbertModularForms.Silliman.Rationality.Discharge.ExtCuspEscape
 public import Lib.HilbertModularForms.Silliman.Rationality.Discharge.ExtGalL

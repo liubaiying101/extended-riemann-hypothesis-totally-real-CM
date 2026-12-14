@@ -10,7 +10,6 @@ public import Lib.HilbertModularForms.Silliman.ConstTerm.FormalCusp.CompletedSta
 public import Lib.HilbertModularForms.Silliman.ConstTerm.FormalCusp.PuncturedCuspHartogs
 public import Lib.HilbertModularForms.Silliman.ConstTerm.FormalCusp.PuncturedCuspHilbert
 public import Lib.HilbertModularForms.Silliman.ConstTerm.HodgeSheafO
-public import Lib.HilbertModularForms.Silliman.HasseOdd.CohomologicalHasse
 import Lib.HilbertModularForms.Silliman.ConstTerm.MultiCusp.FormalCuspChartTransfer
 import Mathlib.Tactic.Ext
 
@@ -41,7 +40,6 @@ open Lib.HilbertModularForms.Silliman.ConstTerm.CuspMap
 open Lib.HilbertModularForms.Silliman.ConstTerm.MultiCusp
 open Lib.HilbertModularForms.Silliman.ConstTerm.OrbitCover
 open Lib.HilbertModularForms.Silliman.ConstTerm.FormalCusp
-open Lib.HilbertModularForms.Silliman.HasseOdd
 open scoped nonZeroDivisors NumberField Classical
 
 namespace Lib.HilbertModularForms.Silliman.ConstTerm.TateEval
@@ -176,6 +174,39 @@ theorem formalPuncturedCuspIsoOfRingEquiv_comp_ι
     formalPuncturedCuspIsoOfRingEquiv A σ hσ ≫ (formalPuncturedCusp _ _).ι =
       (formalPuncturedCusp _ _).ι ≫ Spec.map (CommRingCat.ofHom σ.toRingHom) :=
   IsOpenImmersion.lift_fac _ _ _
+
+/-- Canonical isomorphism `(TauCeti.tensorPow U m).obj ≅ 𝟙_ X.Modules` induced by a
+trivialization `hU : U.obj ≅ 𝟙_ X.Modules`. -/
+def tensorPowUnitObjIso {X : Scheme.{0}} (U : InvertibleSheaf X)
+    (hU : U.obj ≅ (𝟙_ X.Modules : _)) :
+    (m : ℕ) → (TauCeti.tensorPow U m).obj ≅ (𝟙_ X.Modules : _)
+  | 0 => eqToIso ((InvertibleSheaf.tensorPow_obj U 0).trans (TauCeti.tensorPow_zero U.obj))
+  | m + 1 =>
+    eqToIso ((InvertibleSheaf.tensorPow_obj U (m + 1)).trans
+      ((TauCeti.tensorPow_succ U.obj m).trans
+        (congrArg (U.obj ⊗ ·) (InvertibleSheaf.tensorPow_obj U m).symm))) ≪≫
+      tensorIso hU (tensorPowUnitObjIso U hU m) ≪≫
+      leftUnitor (𝟙_ X.Modules)
+
+/-- Canonical isomorphism `f^* (L^{⊗ m}) ≅ (f^* L)^{⊗ m}` on underlying `X.Modules`. -/
+def pullbackTensorPowObjIso {X Y : Scheme.{0}} (f : X ⟶ Y) (L : InvertibleSheaf Y) :
+    (m : ℕ) → (Scheme.Modules.pullback f).obj ((TauCeti.tensorPow L m).obj) ≅
+      (TauCeti.tensorPow ((InvertibleSheaf.pullback f).obj L) m).obj
+  | 0 =>
+    (Scheme.Modules.pullback f).mapIso
+      (eqToIso ((InvertibleSheaf.tensorPow_obj L 0).trans (TauCeti.tensorPow_zero L.obj))) ≪≫
+      Scheme.Modules.pullbackObjUnitIso f ≪≫
+      eqToIso ((TauCeti.tensorPow_zero _).symm.trans (InvertibleSheaf.tensorPow_obj _ 0).symm)
+  | m + 1 =>
+    (Scheme.Modules.pullback f).mapIso (eqToIso ((InvertibleSheaf.tensorPow_obj L (m + 1)).trans
+      ((TauCeti.tensorPow_succ L.obj m).trans
+        (congrArg (L.obj ⊗ ·) (InvertibleSheaf.tensorPow_obj L m).symm)))) ≪≫
+      (Functor.Monoidal.μIso (Scheme.Modules.pullback f) L.obj (TauCeti.tensorPow L m).obj).symm ≪≫
+      tensorIso (eqToIso (InvertibleSheaf.pullback_obj_obj f L).symm)
+        (pullbackTensorPowObjIso f L m) ≪≫
+      eqToIso ((congrArg (((InvertibleSheaf.pullback f).obj L).obj ⊗ ·)
+        (InvertibleSheaf.tensorPow_obj ((InvertibleSheaf.pullback f).obj L) m)).trans
+        ((TauCeti.tensorPow_succ _ m).symm.trans (InvertibleSheaf.tensorPow_obj _ (m + 1)).symm))
 
 /-- Canonical isomorphism `((pullback pZ).obj (ω^{⊗ k})).obj ≅ 𝟙_ Z.Modules` induced by
 `trivZ : (InvertibleSheaf.pullback pZ).obj ω ≅ InvertibleSheaf.trivial Z`. -/

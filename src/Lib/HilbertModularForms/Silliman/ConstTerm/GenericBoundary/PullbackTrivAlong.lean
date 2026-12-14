@@ -26,7 +26,6 @@ open Lib.HilbertModularForms.Geometry.Engine
 open Lib.HilbertModularForms.Silliman.ConstTerm.CuspMap
 open Lib.HilbertModularForms.Silliman.ConstTerm.TateEval
 open Lib.HilbertModularForms.Silliman.ConstTerm.FormalCusp
-open Lib.HilbertModularForms.Silliman.HasseOdd
 open scoped nonZeroDivisors NumberField
 
 namespace Lib.HilbertModularForms.Silliman.ConstTerm.GenericBoundary

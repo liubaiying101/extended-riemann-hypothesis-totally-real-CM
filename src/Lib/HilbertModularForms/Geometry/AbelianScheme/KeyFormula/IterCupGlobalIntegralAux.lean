@@ -2,11 +2,9 @@ module
 
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.FieldFiberDualityInput
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.HigherDirectImageCech
-public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.IterCupGlobalAux
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.IterCupTwoTorsionFree
 import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.AffineGluing
 import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.CechBaseChange
-import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.GrauertConstantDim
 import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.TopDirectImageIso
 import Lib.HilbertModularForms.Geometry.Crystalline.AbelianH1FieldDim
 import Mathlib.Tactic.ByContra
@@ -15,7 +13,6 @@ import Mathlib.Tactic.HaveI
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
 import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
-import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 
@@ -38,8 +35,6 @@ open Lib.HilbertModularForms.Geometry.Crystalline
 open scoped TensorProduct
 
 namespace Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula
-
-attribute [local instance] unitCohModule
 
 lemma twoTorsionFree_of_projective_of_two_ne_zero {R : Type*} [CommRing R] [IsDomain R]
     (h2 : (2 : R) ≠ 0) {M : Type*} [AddCommGroup M] [Module R M] [Module.Projective R M] :
@@ -67,6 +62,20 @@ lemma twoTorsionFree_of_linearEquiv {R : Type*} [CommRing R] {M N : Type*}
   apply e.symm.injective
   rw [map_zero]
   exact htf (e.symm z) (by rw [← map_add, hz, map_zero])
+
+private lemma twoTorsionFree_of_linearEquiv_anyMod {R : Type*} [CommRing R] {M N : Type*}
+    [AddCommGroup M] [Module R M] [AddCommGroup N] {mN : Module R N}
+    (e : @LinearEquiv R R _ _ (RingHom.id R) (RingHom.id R) _ _ M N _ _ _ mN)
+    (htf : ∀ y : M, y + y = 0 → y = 0) : ∀ z : N, z + z = 0 → z = 0 :=
+  @twoTorsionFree_of_linearEquiv R _ M N _ _ _ mN e htf
+
+private lemma twoTorsionFree_of_injective_addMonoidHom {M N : Type*} [AddCommGroup M]
+    [AddCommGroup N] (f : M →+ N) (hf : Function.Injective f)
+    (htf : ∀ z : N, z + z = 0 → z = 0) : ∀ y : M, y + y = 0 → y = 0 := by
+  intro y hy
+  apply hf
+  rw [map_zero]
+  exact htf (f y) (by rw [← map_add, hy, map_zero])
 
 lemma twoTorsionFree_of_projective_open {S : Scheme.{0}} [IsIntegral S]
     (h2_ne : (2 : Γ(S, ⊤)) ≠ 0) {U : S.Opens} (hU : IsAffineOpen U)
@@ -97,15 +106,12 @@ lemma twoTorsionFree_topCoh_preimage {S : Scheme.{0}} [IsLocallyNoetherian S] [I
     {s : Fin d → Γ(M.obj, ⊤)} (hF : FieldFiberDualityInput A g M s)
     {U : S.Opens} (hU : IsAffineOpen U) :
     ∀ y : Cohomology (SheafOfModules.unit (A.toOver.hom ⁻¹ᵁ U).toScheme.ringCatSheaf) g,
-      y + y = 0 → y = 0 := by
-  let W := A.toOver.hom ⁻¹ᵁ U
-  let _ : W.toScheme.Over (Spec (.of Γ(S, U))) := ⟨(A.toOver.hom ∣_ U) ≫ hU.isoSpec.hom⟩
-  have hproj : Module.Projective Γ(S, U) Γ((topDirectImageUnit A hF).obj, U) :=
+      y + y = 0 → y = 0 :=
+  have _ : Module.Projective Γ(S, U) Γ((topDirectImageUnit A hF).obj, U) :=
     ((Scheme.Modules.isFiniteLocallyFree_iff_forall_isAffineOpen _).mp
       ((InvertibleSheaf.toFiniteLocallyFree S).obj (topDirectImageUnit A hF)).property U hU).2
-  have htfG : ∀ y : Γ((topDirectImageUnit A hF).obj, U), y + y = 0 → y = 0 :=
-    twoTorsionFree_of_projective_open h2_ne hU
-  exact twoTorsionFree_of_linearEquiv (higherDirectImageSectionsLinearEquiv A g hU) htfG
+  twoTorsionFree_of_linearEquiv_anyMod (higherDirectImageSectionsLinearEquiv A g hU)
+    (twoTorsionFree_of_projective_open h2_ne hU (M := Γ((topDirectImageUnit A hF).obj, U)))
 
 private lemma rankAtStalk_ext_of_proj' {R M : Type} [CommRing R] [AddCommGroup M] [Module R M]
     [Module.Finite R M] [Module.Projective R M] (n : ℕ) (p : PrimeSpectrum R) :
@@ -115,43 +121,215 @@ private lemma rankAtStalk_ext_of_proj' {R M : Type} [CommRing R] [AddCommGroup M
 private lemma smooth_baseChange_loc' {S S' : Scheme.{0}} (A : AbelianScheme S) (g : ℕ)
     [SmoothOfRelativeDimension g A.toOver.hom] (f : S' ⟶ S) :
     SmoothOfRelativeDimension g (A.baseChange f).toOver.hom := by
-  rw [AbelianScheme.smoothOfRelativeDimension_iff]; intro q; rw [AbelianScheme.relativeDimension_baseChange]
+  rw [AbelianScheme.smoothOfRelativeDimension_iff]
+  intro q
+  rw [AbelianScheme.relativeDimension_baseChange]
   exact (AbelianScheme.smoothOfRelativeDimension_iff (A := A) (n := g)).mp ‹_› _
 
-private lemma finrank_fiber_unit_baseChange' {S : Scheme.{0}} (A : AbelianScheme S)
-    {n r : ℕ} {U : S.Opens} (hU : IsAffineOpen U)
-    (hfib : ∀ (K : Type) [Field K] (f : Spec (.of K) ⟶ S),
-      letI : (A.baseChange f).toScheme.Over (Spec (.of K)) := ⟨(A.baseChange f).toOver.hom⟩
-      letI : Module K (Cohomology (SheafOfModules.unit (A.baseChange f).toScheme.ringCatSheaf) n) :=
-        cohomologyBaseModule K (A.baseChange f).toScheme _ n
-      Module.finrank K (Cohomology (SheafOfModules.unit (A.baseChange f).toScheme.ringCatSheaf) n) = r) :
-    let AU := A.baseChange hU.fromSpec
-    ∀ p : PrimeSpectrum Γ(S, U),
+/-- Sections of a finite locally free sheaf of constant rank `r` over an affine open `U` form a
+finite projective `Γ(S, U)`-module of constant rank `r` at every prime of `Γ(S, U)`. -/
+private lemma sections_finite_proj_rank {S : Scheme.{0}} (F : FiniteLocallyFreeSheaf S)
+    (r : ℕ) (hr : ∀ x : S, F.rank x = r) {U : S.Opens} (hU : IsAffineOpen U) :
+    Module.Finite Γ(S, U) Γ(F.obj, U) ∧ Module.Projective Γ(S, U) Γ(F.obj, U) ∧
+      ∀ p : PrimeSpectrum Γ(S, U), Module.rankAtStalk (R := Γ(S, U)) Γ(F.obj, U) p = r := by
+  have hfp := (Scheme.Modules.isFiniteLocallyFree_iff_forall_isAffineOpen F.obj).mp F.property U hU
+  refine ⟨hfp.1, hfp.2, fun p ↦ ?_⟩
+  have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
+  let FU := (FiniteLocallyFreeSheaf.pullback hU.fromSpec).obj F
+  have h1 : FU.rank p = r :=
+    (FiniteLocallyFreeSheaf.rank_pullback_apply hU.fromSpec F p).trans (hr _)
+  rw [FiniteLocallyFreeSheaf.rank_apply_eq_rankAtStalk FU p] at h1
+  let e1 : Γ(F.obj, U) ≃ₗ[Γ(S, U)] moduleSpecΓFunctor.obj (F.obj.restrict hU.fromSpec) :=
+    F.obj.fromSpecSectionsEquiv hU
+  let e2 : moduleSpecΓFunctor.obj (F.obj.restrict hU.fromSpec) ≃ₗ[Γ(S, U)]
+      moduleSpecΓFunctor.obj FU.obj :=
+    ((moduleSpecΓFunctor (R := Γ(S, U))).mapIso
+      ((Scheme.Modules.restrictFunctorIsoPullback hU.fromSpec).app F.obj ≪≫
+        eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj hU.fromSpec F).symm)).toLinearEquiv
+  exact (congrFun (Module.rankAtStalk_eq_of_equiv (e1.trans e2)) p).trans h1
+
+private lemma bijective_conj_of_comp_eq_id {R M N : Type*} [CommRing R] [AddCommGroup M]
+    {mM : Module R M} [AddCommGroup N] {mN : Module R N}
+    (eM : @LinearEquiv R R _ _ (RingHom.id R) (RingHom.id R) _ _ M M _ _ mM mM)
+    (eN : @LinearEquiv R R _ _ (RingHom.id R) (RingHom.id R) _ _ N N _ _ mN mN)
+    {φ : @LinearMap R R _ _ (RingHom.id R) M N _ _ mM mN}
+    {ψ : @LinearMap R R _ _ (RingHom.id R) N M _ _ mN mM}
+    (h1 : ψ.comp φ = LinearMap.id) (h2 : φ.comp ψ = LinearMap.id) :
+    Function.Bijective (eN.toLinearMap.comp (φ.comp eM.symm.toLinearMap)) := by
+  let _ := mM; let _ := mN
+  have hφ : Function.Bijective φ :=
+    ⟨Function.LeftInverse.injective (LinearMap.congr_fun h1),
+      Function.RightInverse.surjective (LinearMap.congr_fun h2)⟩
+  exact eN.bijective.comp (hφ.comp eM.symm.bijective)
+
+/-- Pullback on exposed Čech cohomology along any isomorphism over `Spec R` is bijective, with
+two-sided inverse given by pullback along `inv f`. -/
+private lemma exposedCechPullbackHom_bijective_of_isIso (R : Type) [CommRing R]
+    {W X : Scheme.{0}} [W.Over (Spec (.of R))] [X.Over (Spec (.of R))]
+    [CompactSpace W] [CompactSpace X]
+    [IsSeparated (W ↘ Spec (.of R))] [IsSeparated (X ↘ Spec (.of R))]
+    (f : W ⟶ X) [IsIso f] [hf : f.IsOver (Spec (.of R))] (n : ℕ) :
+    Function.Bijective (exposedCechPullbackHom R f n) :=
+  have _ : (inv f).IsOver (Spec (.of R)) := ⟨by
+    rw [← hf.1, ← Category.assoc, IsIso.inv_hom_id, Category.id_comp]⟩
+  bijective_conj_of_comp_eq_id (cohTwist R X n) (cohTwist R W n)
+    ((cechPullbackHom_comp R (inv f) f n).symm.trans
+      ((cechPullbackHom_congr R (IsIso.inv_hom_id f) n).trans (cechPullbackHom_id R n)))
+    ((cechPullbackHom_comp R f (inv f) n).symm.trans
+      ((cechPullbackHom_congr R (IsIso.hom_inv_id f) n).trans (cechPullbackHom_id R n)))
+
+/-- For an abelian scheme `AU → Spec R` of relative dimension `g`, `H¹(AU_p, 𝒪)` has dimension `g`
+over every residue field `κ(p)`. -/
+private lemma finrank_fiber_one_abelian {R : Type} [CommRing R]
+    (AU : AbelianScheme (Spec (.of R))) (g : ℕ) [SmoothOfRelativeDimension g AU.toOver.hom] :
+    letI : AU.toScheme.Over (Spec (.of R)) := ⟨AU.toOver.hom⟩
+    ∀ p : PrimeSpectrum R,
       Module.finrank p.asIdeal.ResidueField
-        (Cohomology ((Scheme.Modules.pullback (pullback.fst (AU.toScheme ↘ Spec (.of Γ(S, U)))
-          (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))))).obj
-            (SheafOfModules.unit AU.toScheme.ringCatSheaf)) n) = r := by
-  intro AU p
+        (Cohomology ((Scheme.Modules.pullback (pullback.fst (AU.toScheme ↘ Spec (.of R))
+          (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj
+            (SheafOfModules.unit AU.toScheme.ringCatSheaf)) 1) = g := by
+  intro p
   let K := p.asIdeal.ResidueField
-  let fp : Spec (.of K) ⟶ Spec (.of Γ(S, U)) := Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) K))
-  let eBC : (Limits.pullback AU.toOver.hom fp) ≅ (A.baseChange (fp ≫ hU.fromSpec)).toScheme :=
-    pullbackLeftPullbackSndIso A.toOver.hom hU.fromSpec fp
-  let _ : (Limits.pullback AU.toOver.hom fp).Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
-  let _ : (A.baseChange (fp ≫ hU.fromSpec)).toScheme.Over (Spec (.of K)) := ⟨(A.baseChange (fp ≫ hU.fromSpec)).toOver.hom⟩
-  have : eBC.hom.IsOver (Spec (.of K)) := ⟨pullbackLeftPullbackSndIso_hom_snd A.toOver.hom hU.fromSpec fp⟩
-  let _ : Module K (Cohomology ((Scheme.Modules.pullback (pullback.fst AU.toOver.hom fp)).obj
-      (SheafOfModules.unit AU.toScheme.ringCatSheaf)) n) := cohomologyBaseModule K (Limits.pullback AU.toOver.hom fp) _ n
-  let _ : Module K (Cohomology (SheafOfModules.unit (A.baseChange (fp ≫ hU.fromSpec)).toScheme.ringCatSheaf) n) :=
-    cohomologyBaseModule K (A.baseChange (fp ≫ hU.fromSpec)).toScheme _ n
-  let eMod : (Scheme.Modules.pullback (pullback.fst AU.toOver.hom fp)).obj
-        (SheafOfModules.unit AU.toScheme.ringCatSheaf) ≅
-      (Scheme.Modules.pullback eBC.hom).obj
-        (SheafOfModules.unit (A.baseChange (fp ≫ hU.fromSpec)).toScheme.ringCatSheaf) :=
-    Scheme.Modules.pullbackObjUnitIso (pullback.fst AU.toOver.hom fp) ≪≫ (Scheme.Modules.pullbackObjUnitIso eBC.hom).symm
-  let e1 := cohomologyBaseLinearEquivOfIso K eMod n
-  let e2 := eBC.hom.cohomologyPullbackBaseLinearEquivOfIsIso K
-    (SheafOfModules.unit (A.baseChange (fp ≫ hU.fromSpec)).toScheme.ringCatSheaf) n
-  exact (e1.trans e2).finrank_eq.trans (hfib K (fp ≫ hU.fromSpec))
+  let fp : Spec (.of K) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom (algebraMap R K))
+  let Ap := AU.baseChange fp
+  have := smooth_baseChange_loc' AU g fp
+  let _ : AU.toScheme.Over (Spec (.of R)) := ⟨AU.toOver.hom⟩
+  let _ : Module K (Cohomology (SheafOfModules.unit Ap.toScheme.ringCatSheaf) 1) :=
+    cohomologyBaseModule K Ap.toScheme _ 1
+  exact (cohomologyBaseLinearEquivOfIso K
+    (Scheme.Modules.pullbackObjUnitIso
+      (pullback.fst (AU.toScheme ↘ Spec (.of R)) fp)) 1).finrank_eq.trans
+      (finrank_cohomology_one_abelian_field K Ap g)
+
+/-- Bijectivity of `exposedIterCupExtOfTF` on any scheme `W` isomorphic over `Spec R` to an
+abelian scheme `AU → Spec R` over a reduced Noetherian ring `R`, given linear equivalences
+identifying `H¹(W, 𝒪)` and `H^g(W, 𝒪)` with finite projective `R`-modules of ranks `g` and `1`. -/
+private lemma exposedIterCupExtOfTF_bijective_of_overIso {R : Type} [CommRing R]
+    [IsNoetherianRing R] [IsReduced R] (AU : AbelianScheme (Spec (.of R))) {g : ℕ}
+    [SmoothOfRelativeDimension g AU.toOver.hom]
+    {W : Scheme.{0}} [W.Over (Spec (.of R))] [CompactSpace W]
+    [IsSeparated (W ↘ Spec (.of R))]
+    (gInv : W ⟶ AU.toScheme) [IsIso gInv]
+    (hgInv : letI : AU.toScheme.Over (Spec (.of R)) := ⟨AU.toOver.hom⟩
+      gInv.IsOver (Spec (.of R)))
+    {Γ1 Γg : Type*} [AddCommGroup Γ1] [Module R Γ1] [AddCommGroup Γg] [Module R Γg]
+    (hΓ1 : Module.Finite R Γ1 ∧ Module.Projective R Γ1 ∧
+      ∀ p : PrimeSpectrum R, Module.rankAtStalk (R := R) Γ1 p = g)
+    (hΓg : Module.Finite R Γg ∧ Module.Projective R Γg ∧
+      ∀ p : PrimeSpectrum R, Module.rankAtStalk (R := R) Γg p = 1)
+    (e1 : letI : Module R (Cohomology (SheafOfModules.unit W.ringCatSheaf) 1) :=
+        cohomologyBaseModule R W _ 1
+      Γ1 ≃ₗ[R] Cohomology (SheafOfModules.unit W.ringCatSheaf) 1)
+    (eg : letI : Module R (Cohomology (SheafOfModules.unit W.ringCatSheaf) g) :=
+        cohomologyBaseModule R W _ g
+      Γg ≃ₗ[R] Cohomology (SheafOfModules.unit W.ringCatSheaf) g)
+    (htfW : ∀ y : Cohomology (SheafOfModules.unit W.ringCatSheaf) g, y + y = 0 → y = 0) :
+    Function.Bijective (exposedIterCupExtOfTF R W g htfW) := by
+  have hfp1 := finrank_fiber_one_abelian AU g
+  let _ : AU.toScheme.Over (Spec (.of R)) := ⟨AU.toOver.hom⟩
+  have : CompactSpace AU.toScheme := QuasiCompact.compactSpace_of_compactSpace AU.toOver.hom
+  have : IsSeparated (AU.toScheme ↘ Spec (.of R)) := inferInstanceAs (IsSeparated AU.toOver.hom)
+  have : gInv.IsOver (Spec (.of R)) := hgInv
+  let _ : Module R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) 1) :=
+    cohomologyBaseModule R AU.toScheme _ 1
+  let _ : Module R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g) :=
+    cohomologyBaseModule R AU.toScheme _ g
+  let _ : Module R (Cohomology (SheafOfModules.unit W.ringCatSheaf) 1) :=
+    cohomologyBaseModule R W _ 1
+  let _ : Module R (Cohomology (SheafOfModules.unit W.ringCatSheaf) g) :=
+    cohomologyBaseModule R W _ g
+  have hpb1 := exposedCechPullbackHom_bijective_of_isIso R gInv 1
+  have hpbg := exposedCechPullbackHom_bijective_of_isIso R gInv g
+  let eq1 : Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) 1 ≃ₗ[R]
+      Cohomology (SheafOfModules.unit W.ringCatSheaf) 1 :=
+    LinearEquiv.ofBijective (exposedCechPullbackHom R gInv 1) hpb1
+  let eqg : Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g ≃ₗ[R]
+      Cohomology (SheafOfModules.unit W.ringCatSheaf) g :=
+    LinearEquiv.ofBijective (exposedCechPullbackHom R gInv g) hpbg
+  let f1 := e1.trans eq1.symm
+  let fg := eg.trans eqg.symm
+  obtain ⟨_, _, hrk1⟩ := hΓ1
+  obtain ⟨_, _, hrkg⟩ := hΓg
+  have : Module.Finite R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) 1) :=
+    Module.Finite.equiv f1
+  have : Module.Projective R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) 1) :=
+    Module.Projective.of_equiv f1
+  have : Module.Finite R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g) :=
+    Module.Finite.equiv fg
+  have : Module.Projective R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g) :=
+    Module.Projective.of_equiv fg
+  have hrkExt : ∀ p : PrimeSpectrum R,
+      Module.rankAtStalk (R := R)
+        (⋀[R]^g (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) 1)) p =
+      Module.rankAtStalk (R := R)
+        (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g) p := by
+    intro p
+    rw [rankAtStalk_ext_of_proj' g p,
+      (congrFun (Module.rankAtStalk_eq_of_equiv f1.symm) p).trans (hrk1 p),
+      Nat.choose_self,
+      (congrFun (Module.rankAtStalk_eq_of_equiv fg.symm) p).trans (hrkg p)]
+  have htfAU : ∀ y : Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g,
+      y + y = 0 → y = 0 :=
+    twoTorsionFree_of_injective_addMonoidHom
+      (exposedCechPullbackHom R gInv g).toAddMonoidHom hpbg.1 htfW
+  have hAU_bij : Function.Bijective (exposedIterCupExtOfTF R AU.toScheme g htfAU) := by
+    refine bijective_of_residueField_baseChange_injective_proj
+      (exposedIterCupExtOfTF R AU.toScheme g htfAU) hrkExt fun p ↦ ?_
+    let K := p.asIdeal.ResidueField
+    let fp : Spec (.of K) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom (algebraMap R K))
+    let Ap := AU.baseChange fp
+    let _ : Ap.toScheme.Over (Spec (.of K)) := ⟨Ap.toOver.hom⟩
+    have : CompactSpace Ap.toScheme := QuasiCompact.compactSpace_of_compactSpace Ap.toOver.hom
+    have : IsSeparated (Ap.toScheme ↘ Spec (.of K)) := inferInstanceAs (IsSeparated Ap.toOver.hom)
+    let g_p : Ap.toScheme ⟶ AU.toScheme := pullback.fst AU.toOver.hom fp
+    let Hp : IsPullback g_p (Ap.toScheme ↘ Spec (.of K)) AU.toOver.hom fp :=
+      IsPullback.of_hasPullback AU.toOver.hom fp
+    have := smooth_baseChange_loc' AU g fp
+    have hb1 : Function.Bijective (cechPullbackBaseChange R K g_p Hp 1) :=
+      cechPullbackBaseChange_bijective R K AU g_p Hp 1 g hfp1
+    exact exposedIterCupExtOfTF_baseChange_injective_field R K Ap g g_p Hp htfAU hb1
+  have hL_bij : Function.Bijective
+      ((exposedCechPullbackHom R gInv g).comp (exposedIterCupExtOfTF R AU.toScheme g htfAU)) :=
+    hpbg.comp hAU_bij
+  rw [exposedCechPullbackHom_iterCupExtOfTF R gInv g htfW htfAU] at hL_bij
+  exact (Function.Bijective.of_comp_iff
+    (exposedIterCupExtOfTF R W g htfW)
+    (eq1.exteriorPower g).bijective).mp hL_bij
+
+/-- Pure scheme geometry: over an affine open `U ⊆ S`, `π⁻¹ U` is isomorphic over `Spec Γ(S, U)`
+to the base change `A ×_S Spec Γ(S, U)`. -/
+private lemma exists_preimage_iso_baseChange {S : Scheme.{0}} (A : AbelianScheme S)
+    {U : S.Opens} (hU : IsAffineOpen U) :
+    let W := A.toOver.hom ⁻¹ᵁ U
+    let fU : Spec (.of Γ(S, U)) ⟶ S := hU.fromSpec
+    letI : W.toScheme.Over (Spec (.of Γ(S, U))) := ⟨(A.toOver.hom ∣_ U) ≫ hU.isoSpec.hom⟩
+    letI : (A.baseChange fU).toScheme.Over (Spec (.of Γ(S, U))) := ⟨(A.baseChange fU).toOver.hom⟩
+    ∃ (gInv : W.toScheme ⟶ (A.baseChange fU).toScheme),
+      IsIso gInv ∧ gInv.IsOver (Spec (.of Γ(S, U))) := by
+  dsimp only
+  let W := A.toOver.hom ⁻¹ᵁ U
+  let fU : Spec (.of Γ(S, U)) ⟶ S := hU.fromSpec
+  let AU : AbelianScheme (Spec (.of Γ(S, U))) := A.baseChange fU
+  have : IsAffine U.toScheme := hU
+  have hpbRest := (isPullback_morphismRestrict A.toOver.hom U).flip
+  let gU : AU.toScheme ⟶ W.toScheme :=
+    hpbRest.lift (pullback.fst A.toOver.hom fU) (AU.toOver.hom ≫ hU.isoSpec.inv)
+      (by rw [Category.assoc]; exact pullback.condition)
+  have hgU_fst : gU ≫ (A.toOver.hom ⁻¹ᵁ U).ι = pullback.fst A.toOver.hom fU :=
+    hpbRest.lift_fst _ _ _
+  have hgU_snd : gU ≫ (A.toOver.hom ∣_ U) = AU.toOver.hom ≫ hU.isoSpec.inv :=
+    hpbRest.lift_snd _ _ _
+  have hpb' : IsPullback gU AU.toOver.hom (A.toOver.hom ∣_ U) hU.isoSpec.inv :=
+    IsPullback.of_right (by rw [hgU_fst]; exact IsPullback.of_hasPullback _ _) hgU_snd hpbRest
+  have : IsIso gU := MorphismProperty.of_isPullback hpb'.flip inferInstance
+  refine ⟨inv gU, inferInstance, ?_⟩
+  let _ : W.toScheme.Over (Spec (.of Γ(S, U))) := ⟨(A.toOver.hom ∣_ U) ≫ hU.isoSpec.hom⟩
+  let _ : AU.toScheme.Over (Spec (.of Γ(S, U))) := ⟨AU.toOver.hom⟩
+  refine ⟨?_⟩
+  have hgU_over : gU ≫ ((A.toOver.hom ∣_ U) ≫ hU.isoSpec.hom) = AU.toOver.hom := by
+    rw [← Category.assoc, hgU_snd, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  change inv gU ≫ AU.toOver.hom = (A.toOver.hom ∣_ U) ≫ hU.isoSpec.hom
+  rw [← hgU_over, ← Category.assoc, IsIso.inv_hom_id, Category.id_comp]
 
 /-- Over every affine open `U ⊆ S` of a locally Noetherian integral scheme `S` with
 `(2 : Γ(S, ⊤)) ≠ 0`, `exposedIterCupExtOfTF` is bijective (including over char 2 fibers!). -/
@@ -166,156 +344,24 @@ theorem exposedIterCupExtOfTF_bijective_over_affine {S : Scheme.{0}} [IsLocallyN
     have : IsSeparated (W.toScheme ↘ Spec (.of Γ(S, U))) := isSeparated_preimage_of_affine A hU
     Function.Bijective (exposedIterCupExtOfTF Γ(S, U) W.toScheme g
       (twoTorsionFree_topCoh_preimage h2_ne A hF hU)) := by
-  dsimp only
-  let R : Type := Γ(S, U)
-  let W := A.toOver.hom ⁻¹ᵁ U
-  let instW : W.toScheme.Over (Spec (.of R)) := ⟨(A.toOver.hom ∣_ U) ≫ hU.isoSpec.hom⟩
-  have : CompactSpace W.toScheme := compactSpace_preimage_of_affine A hU
-  have : IsSeparated (W.toScheme ↘ Spec (.of R)) := isSeparated_preimage_of_affine A hU
-  have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  have : _root_.IsReduced R := IsReduced.component_reduced U
-  have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
-  let AU := A.baseChange hU.fromSpec
-  let _ : AU.toScheme.Over (Spec (.of R)) := ⟨AU.toOver.hom⟩
-  have : CompactSpace AU.toScheme := QuasiCompact.compactSpace_of_compactSpace AU.toOver.hom
-  have : IsSeparated (AU.toScheme ↘ Spec (.of R)) := inferInstanceAs (IsSeparated AU.toOver.hom)
-  have hfib1 : ∀ (K : Type) [Field K] (f : Spec (.of K) ⟶ S),
-      letI : (A.baseChange f).toScheme.Over (Spec (.of K)) := ⟨(A.baseChange f).toOver.hom⟩
-      letI : Module K (Cohomology (SheafOfModules.unit (A.baseChange f).toScheme.ringCatSheaf) 1) :=
-        cohomologyBaseModule K (A.baseChange f).toScheme _ 1
-      Module.finrank K (Cohomology (SheafOfModules.unit (A.baseChange f).toScheme.ringCatSheaf) 1) = g := by
-    intro K _ f; have := smooth_baseChange_loc' A g f; exact finrank_cohomology_one_abelian_field K (A.baseChange f) g
-  have hfibg : ∀ (K : Type) [Field K] (f : Spec (.of K) ⟶ S),
-      letI : (A.baseChange f).toScheme.Over (Spec (.of K)) := ⟨(A.baseChange f).toOver.hom⟩
-      letI : Module K (Cohomology (SheafOfModules.unit (A.baseChange f).toScheme.ringCatSheaf) g) :=
-        cohomologyBaseModule K (A.baseChange f).toScheme _ g
-      Module.finrank K (Cohomology (SheafOfModules.unit (A.baseChange f).toScheme.ringCatSheaf) g) = 1 :=
-    fun K _ f ↦ hF.finrank_unit_top K f
-  have hfp1 := finrank_fiber_unit_baseChange' A hU hfib1
-  have hfpg := finrank_fiber_unit_baseChange' A hU hfibg
-  let T_AU : FiniteLocallyFreeSheaf AU.toScheme :=
-    (InvertibleSheaf.toFiniteLocallyFree AU.toScheme).obj (InvertibleSheaf.trivial AU.toScheme)
-  let eT_AU : T_AU.obj ≅ SheafOfModules.unit AU.toScheme.ringCatSheaf :=
-    eqToIso (InvertibleSheaf.trivial_obj AU.toScheme) ≪≫ TauCeti.SheafOfModules.freePUnitIsoUnit AU.toScheme.ringCatSheaf
-  have hfib_flf : ∀ (n r : ℕ),
-      (∀ p : PrimeSpectrum R, Module.finrank p.asIdeal.ResidueField
-          (Cohomology ((Scheme.Modules.pullback (pullback.fst (AU.toScheme ↘ Spec (.of R))
-            (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj
-              (SheafOfModules.unit AU.toScheme.ringCatSheaf)) n) = r) →
-      ∀ p : PrimeSpectrum R, Module.finrank p.asIdeal.ResidueField
-          (Cohomology ((Scheme.Modules.pullback (pullback.fst (AU.toScheme ↘ Spec (.of R))
-            (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj T_AU.obj) n) = r := by
-    intro n r hr p
-    let f_p := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
-    let _ : (Limits.pullback AU.toOver.hom f_p).Over (Spec (.of p.asIdeal.ResidueField)) := ⟨pullback.snd _ _⟩
-    let eMod := (Scheme.Modules.pullback (pullback.fst AU.toOver.hom f_p)).mapIso eT_AU
-    exact (cohomologyBaseLinearEquivOfIso p.asIdeal.ResidueField eMod n).finrank_eq.trans (hr p)
-  obtain ⟨hfin1T, hproj1T, hrk1T, -⟩ := grauert_constant_fiber_dim_affine AU T_AU 1 g (hfib_flf 1 g hfp1)
-  obtain ⟨hfingT, hprojgT, hrkgT, -⟩ := grauert_constant_fiber_dim_affine AU T_AU g 1 (hfib_flf g 1 hfpg)
-  let _ : Module R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) 1) := cohomologyBaseModule R AU.toScheme _ 1
-  let _ : Module R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g) := cohomologyBaseModule R AU.toScheme _ g
-  let eC1 := cohomologyBaseLinearEquivOfIso R eT_AU 1
-  let eCg := cohomologyBaseLinearEquivOfIso R eT_AU g
-  have hfin1 : Module.Finite R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) 1) := Module.Finite.equiv eC1
-  have hproj1 : Module.Projective R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) 1) := Module.Projective.of_equiv eC1
-  have hrk1 : ∀ p : PrimeSpectrum R,
-      Module.rankAtStalk (R := R) (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) 1) p = g :=
-    fun p ↦ (congrFun (Module.rankAtStalk_eq_of_equiv eC1.symm) p).trans (hrk1T p)
-  have hfing : Module.Finite R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g) := Module.Finite.equiv eCg
-  have hprojg : Module.Projective R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g) := Module.Projective.of_equiv eCg
-  have hrkg : ∀ p : PrimeSpectrum R,
-      Module.rankAtStalk (R := R) (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g) p = 1 :=
-    fun p ↦ (congrFun (Module.rankAtStalk_eq_of_equiv eCg.symm) p).trans (hrkgT p)
-  have hrkExt : ∀ p : PrimeSpectrum R,
-      Module.rankAtStalk (R := R) (⋀[R]^g (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) 1)) p =
-      Module.rankAtStalk (R := R) (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g) p := by
-    intro p; rw [rankAtStalk_ext_of_proj' g p, hrk1 p, Nat.choose_self, hrkg p]
-  have htfAU : ∀ y : Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) g, y + y = 0 → y = 0 :=
-    twoTorsionFree_of_projective_open h2_ne hU
-  have := smooth_baseChange_loc' A g hU.fromSpec
-  have hAU_bij : Function.Bijective (exposedIterCupExtOfTF R AU.toScheme g htfAU) := by
-    refine bijective_of_residueField_baseChange_injective_proj
-      (exposedIterCupExtOfTF R AU.toScheme g htfAU) hrkExt fun p ↦ ?_
-    let K := p.asIdeal.ResidueField
-    let fp : Spec (.of K) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom (algebraMap R K))
-    let Ap := AU.baseChange fp
-    let g_p : Ap.toScheme ⟶ AU.toScheme := pullback.fst AU.toOver.hom fp
-    let Hp : IsPullback g_p (Ap.toScheme ↘ Spec (.of K)) AU.toOver.hom fp := IsPullback.of_hasPullback AU.toOver.hom fp
-    let _ : Ap.toScheme.Over (Spec (.of K)) := ⟨Ap.toOver.hom⟩
-    have : CompactSpace Ap.toScheme := QuasiCompact.compactSpace_of_compactSpace Ap.toOver.hom
-    have : IsSeparated (Ap.toScheme ↘ Spec (.of K)) := inferInstanceAs (IsSeparated Ap.toOver.hom)
-    have := smooth_baseChange_loc' AU g fp
-    have hb1 : Function.Bijective (cechPullbackBaseChange R K g_p Hp 1) :=
-      cechPullbackBaseChange_bijective R K AU g_p Hp 1 g hfp1
-    exact exposedIterCupExtOfTF_baseChange_injective_field R K Ap g g_p Hp htfAU hb1
-  have : IsAffine U.toScheme := hU
-  have hpbRest := (isPullback_morphismRestrict A.toOver.hom U).flip
-  let gU : AU.toScheme ⟶ W.toScheme :=
-    hpbRest.lift (pullback.fst A.toOver.hom hU.fromSpec) (AU.toOver.hom ≫ hU.isoSpec.inv)
-      (by rw [Category.assoc]; exact pullback.condition)
-  have hgU_fst : gU ≫ (A.toOver.hom ⁻¹ᵁ U).ι = pullback.fst A.toOver.hom hU.fromSpec :=
-    hpbRest.lift_fst _ _ _
-  have hgU_snd : gU ≫ (A.toOver.hom ∣_ U) = AU.toOver.hom ≫ hU.isoSpec.inv :=
-    hpbRest.lift_snd _ _ _
-  have hpb' : IsPullback gU AU.toOver.hom (A.toOver.hom ∣_ U) hU.isoSpec.inv :=
-    IsPullback.of_right (by rw [hgU_fst]; exact IsPullback.of_hasPullback _ _)
-      hgU_snd hpbRest
-  have : IsIso gU := MorphismProperty.of_isPullback hpb'.flip inferInstance
-  let gInv : W.toScheme ⟶ AU.toScheme := inv gU
-  have hsp : Spec.map (CommRingCat.ofHom (algebraMap R R)) = 𝟙 (Spec (.of R)) := by
-    change Spec.map (𝟙 (.of R)) = _; exact Spec.map_id _
-  have hgInv_isOver : gInv.IsOver (Spec (.of R)) := ⟨by
-    have hgU_over : gU ≫ (W.toScheme ↘ Spec (.of R)) = AU.toOver.hom := by
-      change gU ≫ (A.toOver.hom ∣_ U) ≫ hU.isoSpec.hom = AU.toOver.hom
-      rw [← Category.assoc, hgU_snd, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-    change gInv ≫ AU.toOver.hom = _
-    rw [← hgU_over, ← Category.assoc, IsIso.inv_hom_id, Category.id_comp]⟩
-  have hgInv_over : gInv ≫ AU.toOver.hom =
-      (W.toScheme ↘ Spec (.of R)) ≫ Spec.map (CommRingCat.ofHom (algebraMap R R)) := by
-    rw [hsp, Category.comp_id]; exact hgInv_isOver.1
-  have HgInv : IsPullback gInv (W.toScheme ↘ Spec (.of R)) AU.toOver.hom
-      (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
-    have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by rw [hsp]; infer_instance
-    exact IsPullback.of_horiz_isIso ⟨hgInv_over⟩
-  have hbij_bc (n r : ℕ)
-      (hr : ∀ p : PrimeSpectrum R,
-        Module.finrank p.asIdeal.ResidueField
-          (Cohomology ((Scheme.Modules.pullback (pullback.fst (AU.toScheme ↘ Spec (.of R))
-            (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj
-              (SheafOfModules.unit AU.toScheme.ringCatSheaf)) n) = r) :
-      Function.Bijective (@exposedCechPullbackHom R _ W.toScheme AU.toScheme instW _ _ _ _ _
-        gInv hgInv_isOver n) := by
-    let _ : Module R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) n) := cohomologyBaseModule R AU.toScheme _ n
-    let _ : Module R (Cohomology (SheafOfModules.unit W.toScheme.ringCatSheaf) n) := cohomologyBaseModule R W.toScheme _ n
-    have hbc := cechPullbackBaseChange_bijective R R AU gInv HgInv n r hr
-    let eLid := (TensorProduct.lid R (Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) n)).symm
-    have heq : overOfBaseChange R R (Y := W.toScheme) = instW := by
-      dsimp only [overOfBaseChange, instW]; congr 1; rw [hsp, Category.comp_id]; rfl
-    have hbc_over : ∀ (o₁ o₂ : W.toScheme.Over (Spec (.of R))), o₁ = o₂ →
-        ∀ (h1 : IsSeparated o₁.hom) (h2 : IsSeparated o₂.hom)
-          (o1 : @Scheme.Hom.IsOver _ _ gInv (Spec (.of R)) o₁ _) (o2 : @Scheme.Hom.IsOver _ _ gInv (Spec (.of R)) o₂ _)
-          (u : Cohomology (SheafOfModules.unit AU.toScheme.ringCatSheaf) n),
-          @exposedCechPullbackHom R _ W.toScheme AU.toScheme o₁ _ _ _ h1 _ gInv o1 n u =
-            @exposedCechPullbackHom R _ W.toScheme AU.toScheme o₂ _ _ _ h2 _ gInv o2 n u := by
-      rintro o₁ _ rfl _ _ _ _ _; rfl
-    have hfun : (⇑(@exposedCechPullbackHom R _ W.toScheme AU.toScheme instW _ _ _ _ _ gInv hgInv_isOver n)) =
-        ⇑(cechPullbackBaseChange R R gInv HgInv n) ∘ ⇑eLid := by
-      funext u; dsimp only [Function.comp_apply, eLid, TensorProduct.lid_symm_apply]
-      exact (hbc_over instW (overOfBaseChange R R) heq.symm _ (isSeparatedOfBaseChange R R)
-        hgInv_isOver (isOverOfBaseChange R R gInv HgInv) u).trans
-        ((one_smul R _).symm.trans (cechPullbackBaseChange_tmul R R gInv HgInv n 1 u).symm)
-    rw [hfun]; exact hbc.comp eLid.bijective
-  let _ : Module R (Cohomology (SheafOfModules.unit W.toScheme.ringCatSheaf) 1) := cohomologyBaseModule R W.toScheme _ 1
-  let _ : Module R (Cohomology (SheafOfModules.unit W.toScheme.ringCatSheaf) g) := cohomologyBaseModule R W.toScheme _ g
-  have hpb1 := hbij_bc 1 g hfp1
-  have hpbg := hbij_bc g 1 hfpg
-  have hL_bij : Function.Bijective
-      ((exposedCechPullbackHom R gInv g).comp (exposedIterCupExtOfTF R AU.toScheme g htfAU)) :=
-    hpbg.comp hAU_bij
-  rw [exposedCechPullbackHom_iterCupExtOfTF R gInv g
-    (twoTorsionFree_topCoh_preimage h2_ne A hF hU) htfAU] at hL_bij
-  exact (Function.Bijective.of_comp_iff
-    (exposedIterCupExtOfTF R W.toScheme g (twoTorsionFree_topCoh_preimage h2_ne A hF hU))
-    ((LinearEquiv.ofBijective _ hpb1).exteriorPower g).bijective).mp hL_bij
+  intro W
+  have : IsNoetherianRing Γ(S, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have : _root_.IsReduced Γ(S, U) := IsReduced.component_reduced U
+  let fU : Spec (.of Γ(S, U)) ⟶ S := hU.fromSpec
+  let AU : AbelianScheme (Spec (.of Γ(S, U))) := A.baseChange fU
+  have := smooth_baseChange_loc' A g fU
+  have h1 := sections_finite_proj_rank
+    (firstDirectImageUnit A g) g (firstDirectImageUnit_rank A g) hU
+  have hg := sections_finite_proj_rank
+    ((InvertibleSheaf.toFiniteLocallyFree S).obj (topDirectImageUnit A hF)) 1
+    (fun x ↦ InvertibleSheaf.rank_toFiniteLocallyFree_apply (topDirectImageUnit A hF) x) hU
+  obtain ⟨gInv, _, hgInv⟩ := exists_preimage_iso_baseChange A hU
+  exact @exposedIterCupExtOfTF_bijective_of_overIso Γ(S, U) _ _ _ AU g _
+    W.toScheme ⟨(A.toOver.hom ∣_ U) ≫ hU.isoSpec.hom⟩
+    (compactSpace_preimage_of_affine A hU) (isSeparated_preimage_of_affine A hU)
+    gInv _ hgInv _ _ _ _ _ _ h1 hg
+    (higherDirectImageSectionsLinearEquiv A 1 hU)
+    (higherDirectImageSectionsLinearEquiv A g hU)
+    (twoTorsionFree_topCoh_preimage h2_ne A hF hU)
 
 end Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula

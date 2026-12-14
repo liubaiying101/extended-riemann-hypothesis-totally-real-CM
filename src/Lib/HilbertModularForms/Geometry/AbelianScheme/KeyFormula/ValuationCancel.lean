@@ -200,26 +200,6 @@ theorem link6_valuation_cancel_anyChar {S : Scheme.{0}} [IsLocallyNoetherian S] 
     rw [hsub, hch, mul_comm]
   rwa [hE1_prod, hE2_prod] at hmain
 
-/-- **Link 6 (Exact Picard-Group Identity):** backward-compatible wrapper with `h2`. -/
-theorem link6_valuation_cancel {S : Scheme.{0}} [IsLocallyNoetherian S] [IsIntegral S]
-    [IsNormalScheme S] (h2 : IsUnit (2 : Γ(S, ⊤)))
-    (A : AbelianScheme S) {g : ℕ} [SmoothOfRelativeDimension g A.toOver.hom]
-    (M : InvertibleSheaf A.toScheme)
-    (hpar : @LineBundleClass.ParallelogramLaw _ A.toOver A.grpObj (LineBundleClass.mk M))
-    (hproj : RelProjEmbedding A M)
-    {d : ℕ} (hg : 1 ≤ g) (hd : g + 2 ≤ d)
-    (s : Fin d → Γ(M.obj, ⊤)) (hcov : ⨆ i : Fin d, M.obj.nonvanishingLocus (s i) = ⊤)
-    (hF : FieldFiberDualityInput A g M s) :
-    let Q : ℕ → LineBundleClass S := fun r ↦
-      if hr : 0 < r then
-        LineBundleClass.mk (FiniteLocallyFreeSheaf.det (pushforwardTensorPow h2 A M hpar hproj hr))
-      else 1
-    (∏ r ∈ Finset.Ico 1 d, (Q r) ^ ((-1 : ℤ) ^ (r - 1) * (d.choose (r + 1) : ℤ))) *
-      (∏ k ∈ Finset.range d, (Q (k + 1)) ^ ((-1 : ℤ) ^ k * (d.choose (k + 1) : ℤ))) ^
-        (-(d : ℤ)) =
-      (LineBundleClass.mk (topDirectImageUnit A hF)) ^ ((-1 : ℤ) ^ (g + 1) * (d : ℤ)) :=
-  link6_valuation_cancel_anyChar A M hpar hproj hg hd s hcov hF
-
 /-- **Link 6 Corollary (`Pic(S) ⊗ ℚ` top-direct-image identity, auxiliary prime `ℓ`):**
 combining Link 4 (`KoszulBinomial.link4_koszul_binomial_identities`) with Link 6
 (`link6_valuation_cancel_anyChar`) yields `[R^g π_* 𝒪_A] = -2 [e^* M]` in `Pic(S) ⊗ ℚ`. -/
@@ -260,27 +240,5 @@ theorem link6_topDirectImage_picRat_prime {S : Scheme.{0}} [IsLocallyNoetherian 
     · exact pow_ne_zero _ (by norm_num)
     · exact_mod_cast (show d ≠ 0 by omega)
   exact PicRatEq.of_zpow_eq hk_ne hcomb
-
-/-- **Link 6 Corollary (`Pic(S) ⊗ ℚ` top-direct-image identity):** backward-compatible wrapper with `h2`. -/
-theorem link6_topDirectImage_picRat {S : Scheme.{0}} [IsLocallyNoetherian S] [IsIntegral S]
-    [IsNormalScheme S] (h2 : IsUnit (2 : Γ(S, ⊤)))
-    (A : AbelianScheme S) [IsCommMonObj A.toOver] {g : ℕ} [SmoothOfRelativeDimension g A.toOver.hom]
-    (M : InvertibleSheaf A.toScheme)
-    (hpar : @LineBundleClass.ParallelogramLaw _ A.toOver A.grpObj (LineBundleClass.mk M))
-    (hproj : RelProjEmbedding A M) {d : ℕ} (hg : 1 ≤ g) (hd : g + 2 ≤ d)
-    (s : Fin d → Γ(M.obj, ⊤)) (hcov : ⨆ i : Fin d, M.obj.nonvanishingLocus (s i) = ⊤)
-    (hfree : Nonempty (FiniteLocallyFreeSheaf.free S (Fin d) ≅
-      pushforwardTensorPow h2 A M hpar hproj Nat.one_pos))
-    (hker : ∀ (Ω : Type) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S) (t : ℕ)
-      (a : 𝟙_ (Over (Spec (.of Ω))) ⟶ (A.baseChange x).toOver),
-      a ^ (2 ^ t) = 1 →
-      LineBundleClass.pullback (translateOver (A.baseChange x) a).left
-        (LineBundleClass.pullback (pullback.fst A.toOver.hom x) (LineBundleClass.mk M)) =
-      LineBundleClass.pullback (pullback.fst A.toOver.hom x) (LineBundleClass.mk M) →
-      a = 1)
-    (hF : FieldFiberDualityInput A g M s) :
-    PicRatEq (LineBundleClass.mk (topDirectImageUnit A hF))
-      ((LineBundleClass.mk (rigidificationLine A M)) ^ (-2 : ℤ)) :=
-  link6_topDirectImage_picRat_prime Nat.prime_two h2 A M hpar hproj hg hd s hcov hfree hker hF
 
 end Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula

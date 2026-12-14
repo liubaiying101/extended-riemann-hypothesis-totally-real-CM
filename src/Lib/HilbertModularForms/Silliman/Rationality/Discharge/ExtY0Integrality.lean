@@ -1,8 +1,8 @@
 module
 
 public import Lib.HilbertModularForms.Geometry.Engine.BaseChange.BaseChangeProperties
-public import Lib.HilbertModularForms.Geometry.Engine.BaseChange.Integrality
-public import Lib.HilbertModularForms.Silliman.ConstTerm.GeomIrreducibleOfAlgClosed
+public import Lib.HilbertModularForms.Geometry.Engine.BaseChange.IntegralityGeneric
+public import Lib.HilbertModularForms.Geometry.Engine.GeomIrreducibleOfAlgClosed
 public import Lib.HilbertModularForms.Silliman.Rationality.Discharge.ExtBaseQ0
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Tactic.Ext

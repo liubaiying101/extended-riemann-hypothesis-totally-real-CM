@@ -234,21 +234,4 @@ theorem subsingleton_cohomology_pos_of_veryAmple_parallelogram_anyChar
     exact parallelogramLaw_pow A hpar m
   exact subsingleton_cohomology_of_mulBy_pow_field A (TauCeti.tensorPow M m) hpar_m hqr_ne q
 
-/-- **Link 2 (Fiberwise Ample Vanishing)**: on an abelian scheme `A` over a field `k` of
-characteristic `≠ 2`, for any very ample invertible sheaf `M` (pullback of `𝒪(1)` along a closed
-immersion into `Proj (Sym_k V)` with `Module.Finite k V`) satisfying `ParallelogramLaw`,
-`H^q(A, M^{⊗ m}) = 0` for EVERY `m ≥ 1` and EVERY `q > 0`! -/
-theorem subsingleton_cohomology_pos_of_veryAmple_parallelogram
-    (A : AbelianScheme (Spec (.of k))) (_h2 : (2 : k) ≠ 0)
-    (M : InvertibleSheaf A.toScheme)
-    (hpar : @LineBundleClass.ParallelogramLaw _ A.toOver A.grpObj (LineBundleClass.mk M))
-    {V : Type} [AddCommMonoid V] [Module k V] [Module.Finite k V]
-    (j : A.toScheme ⟶ Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule k V))
-    [IsClosedImmersion j]
-    (hM : Nonempty (M.obj ≅ (Scheme.Modules.pullback j).obj
-      (Proj.twistingSheaf (TauCeti.SymmetricAlgebra.homogeneousSubmodule k V) 1)))
-    {m : ℕ} (hm : 0 < m) {q : ℕ} (hq : 0 < q) :
-    Subsingleton (Cohomology (TauCeti.tensorPow M m).obj q) :=
-  subsingleton_cohomology_pos_of_veryAmple_parallelogram_anyChar A M hpar j hM hm hq
-
 end Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula

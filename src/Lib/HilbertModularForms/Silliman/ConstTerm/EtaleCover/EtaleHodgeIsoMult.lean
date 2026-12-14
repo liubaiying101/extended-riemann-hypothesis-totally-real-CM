@@ -4,7 +4,6 @@ public import Lib.HilbertModularForms.Silliman.ConstTerm.EtaleCover.EtaleHodgeIs
 public import Lib.HilbertModularForms.Silliman.ConstTerm.EtaleCover.EtaleHodgeIsoMultAux
 import Mathlib.Tactic.HaveI
 import Mathlib.Tactic.Lemma
-import Lib.HilbertModularForms.Geometry.Crystalline.CechDeRham
 
 /-!
 # `[m]_A` Scaling on the Hodge Line Bundle
@@ -20,7 +19,6 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits TauCeti TauCeti.AlgebraicGeometry
 open Lib.HilbertModularForms.Geometry.Engine
-open Lib.HilbertModularForms.Geometry.Crystalline
 open scoped CategoryTheory.MonObj
 
 namespace Lib.HilbertModularForms.Silliman.ConstTerm.EtaleCover

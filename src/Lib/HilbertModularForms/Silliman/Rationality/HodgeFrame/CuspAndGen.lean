@@ -1,6 +1,6 @@
 module
 
-public import Lib.HilbertModularForms.Geometry.Crystalline.ProperCohomologyFinite
+public import Lib.HilbertModularForms.Geometry.Engine.ProperCohomologyFinite
 public import Lib.HilbertModularForms.Geometry.Engine.GAGA.AllCuspNormConst
 public import Lib.HilbertModularForms.Geometry.Engine.RMConcreteCyclotomicModelInst
 public import Lib.HilbertModularForms.Silliman.Rationality.RatModelDescent

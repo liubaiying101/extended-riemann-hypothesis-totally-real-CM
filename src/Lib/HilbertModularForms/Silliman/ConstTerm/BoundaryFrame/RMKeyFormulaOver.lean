@@ -19,14 +19,13 @@ import Mathlib.Tactic.Lemma
 /-!
 # Integral RM Key Formula Over Arbitrary Normal Integral Base `S' ⟶ X.U_ab`
 
-Discharges `FieldFiberDualityInput` and invokes `abstractKeyFormula` / `abstractKeyFormula_prime` on
+Discharges `FieldFiberDualityInput` and invokes `abstractKeyFormula_prime` on
 `(rmAbelianSchemeOver X f, rmThetaSheafOver X f)` for ANY locally Noetherian normal integral scheme
 `S'` with morphism `f : S' ⟶ X.U_ab.toScheme`:
-1. `rm_keyFormula_over`: backward-compatible `IsUnit (2 : Γ(S', ⊤))` version.
-2. `rm_keyFormula_over_prime`: auxiliary-prime `ℓ` version (valid at `p = 2`) taking
+1. `rm_keyFormula_over_prime`: auxiliary-prime `ℓ` version (valid at `p = 2`) taking
    `hℓ : Nat.Prime ℓ`, `hℓu : IsUnit (ℓ : Γ(S', ⊤))`,
    `hℓcop : Nat.Coprime (Nat.card (RMLevelIndex P e (r * r * n))) ℓ`, and `h2_ne : (2 : Γ(S', ⊤)) ≠ 0`.
-3. `rm_keyFormula_over_of_primeUnit_forall`: all-primes corollary automatically picking an auxiliary
+2. `rm_keyFormula_over_of_primeUnit_forall`: all-primes corollary automatically picking an auxiliary
    prime `ℓ > max p (Nat.card (RMLevelIndex P e (r * r * n)))`.
 -/
 
@@ -199,52 +198,6 @@ theorem rm_fieldFiberDualityInput_over_anyChar [IsNoetherianRing O]
       exact LinearIndependent.of_comp (Φ.toLinearMap.comp eCoh.symm.toLinearMap) hli_eq
     exact Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormulaField.bijective_cohomology_dualEval_top_fiber_of_linearIndependent
       A' (Module.finrank ℚ F) M' s K x_pt hdim hlin
-
-/-- Generalized `FieldFiberDualityInput` (backward-compatible wrapper with `h2`). -/
-theorem rm_fieldFiberDualityInput_over [IsNoetherianRing O]
-    (hT : IsUnit (Nat.card (RMLevelIndex P e (r * r * n)) : O))
-    (X : RMConcreteFamily P he hn hr hr1 i ιO C) {S' : Scheme.{0}}
-    [IsLocallyNoetherian S'] [IsIntegral S'] (f : S' ⟶ X.U_ab.toScheme)
-    (_h2 : IsUnit (2 : Γ(S', ⊤)))
-    [SmoothOfRelativeDimension (Module.finrank ℚ F) (rmAbelianSchemeOver X f).toOver.hom] :
-    FieldFiberDualityInput (rmAbelianSchemeOver X f) (Module.finrank ℚ F)
-      (rmThetaSheafOver X f) (rmThetaSections X f) :=
-  rm_fieldFiberDualityInput_over_anyChar hT X f
-
-/-- **Integral RM Hodge–Theta Key Formula over ANY normal integral locally Noetherian scheme `S'`
-with `2 ∈ Γ(S', ⊤)ˣ` and `f : S' ⟶ X.U_ab.toScheme`:** yields `expM > 0` with
-`ω_{A'}^{⊗ expM} ≅ L₀|_{S'}^{⊗ (2 * expM)}` integrally on `S'`. -/
-theorem rm_keyFormula_over [IsNoetherianRing O] (hg : 2 ≤ Module.finrank ℚ F)
-    (hT : IsUnit (Nat.card (RMLevelIndex P e (r * r * n)) : O))
-    (X : RMConcreteFamily P he hn hr hr1 i ιO C) {S' : Scheme.{0}}
-    [IsLocallyNoetherian S'] [IsIntegral S'] [IsNormalScheme S']
-    (f : S' ⟶ X.U_ab.toScheme) (h2 : IsUnit (2 : Γ(S', ⊤))) :
-    have : SmoothOfRelativeDimension (Module.finrank ℚ F) (rmAbelianSchemeOver X f).toOver.hom :=
-      MorphismProperty.of_isPullback
-        (IsPullback.of_hasPullback (rmAbelianScheme X).toOver.hom f) X.relDim
-    ∃ expM : ℕ, 0 < expM ∧
-      Nonempty ((TauCeti.tensorPow (globalHodgeLine S' (rmAbelianSchemeOver X f)
-          (Module.finrank ℚ F)) expM).obj ≅
-        (TauCeti.tensorPow ((InvertibleSheaf.pullback
-          (f ≫ X.U_ab.ι ≫ (C.proj 0).left ≫ Limits.prod.fst)).obj
-          (projSpaceTwistingSheafOne _)) (2 * expM)).obj) := by
-  have hrel : SmoothOfRelativeDimension (Module.finrank ℚ F) (rmAbelianScheme X).toOver.hom :=
-    X.relDim
-  have : SmoothOfRelativeDimension (Module.finrank ℚ F) (rmAbelianSchemeOver X f).toOver.hom :=
-    MorphismProperty.of_isPullback
-      (IsPullback.of_hasPullback (rmAbelianScheme X).toOver.hom f) hrel
-  have hpar := rm_parallelogramLaw_over X f
-  have hproj := rm_relProjEmbedding_over X f
-  obtain ⟨N, hN, hiso⟩ := abstractKeyFormula h2 (rmAbelianSchemeOver X f) (rmThetaSheafOver X f)
-    hpar hproj (by omega) (rm_hd hg P he hn hr hr1) (rmThetaSections X f)
-    (rm_hcov hT X f) (rm_hfree_over hT X f h2 hpar hproj) (rm_hker_over hT X f)
-    (rm_fieldFiberDualityInput_over hT X f h2) (rm_hpol_over hT X f)
-  refine ⟨N, hN, ?_⟩
-  apply LineBundleClass.mk_eq_mk_iff.mp
-  rw [LineBundleClass.mk_tensorPow, LineBundleClass.mk_tensorPow,
-    ← rm_rigidificationLine_over X f, ← LineBundleClass.mk_tensorPow,
-    ← LineBundleClass.mk_tensorPow]
-  exact LineBundleClass.mk_eq_mk_iff.mpr hiso
 
 /-- **Integral RM Hodge–Theta Key Formula (auxiliary prime `ℓ`, valid at `p = 2`):**
 over ANY normal integral locally Noetherian scheme `S'` with `(2 : Γ(S', ⊤)) ≠ 0`, an invertible

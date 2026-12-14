@@ -13,8 +13,7 @@ import Mathlib.Tactic.Ext
 # Generalized RM Key Formula Cohomology Equivalence & `hfree` over Arbitrary Base `S' ⟶ X.U_ab`
 
 Generalizes `rm_fiber_cohomology_equiv` and `rm_hfree` from `augMinCompactOpenGenFiber` to an
-arbitrary morphism `f : S' ⟶ X.U_ab.toScheme`, enabling direct integral instantiation of
-`abstractKeyFormula` on `U_c / O_unr` whenever `2` is a unit on `S'`.
+arbitrary morphism `f : S' ⟶ X.U_ab.toScheme` (arbitrary characteristic).
 -/
 
 @[expose] public section
@@ -288,22 +287,6 @@ theorem rm_hfree_over_anyChar [IsNoetherianRing O]
       intro s g hg j hj
       exact hli s g ((Finset.sum_congr rfl fun k _ ↦ congrArg (g k • ·) (hΦ k).symm).trans hg) j hj
     exact LinearIndependent.of_comp Φ.toLinearMap hli_eq
-
-/-- Generalized `rm_hfree` over any locally Noetherian integral scheme `S'` with `f : S' ⟶ X.U_ab`
-and `h2 : IsUnit (2 : Γ(S', ⊤))` (backward-compatible wrapper). -/
-theorem rm_hfree_over [IsNoetherianRing O]
-    (hT : IsUnit (Nat.card (RMLevelIndex P e (r * r * n)) : O))
-    (X : RMConcreteFamily P he hn hr hr1 i ιO C) {S' : Scheme.{0}}
-    [IsLocallyNoetherian S'] [IsIntegral S'] (f : S' ⟶ X.U_ab.toScheme)
-    (h2 : IsUnit (2 : Γ(S', ⊤)))
-    [SmoothOfRelativeDimension (Module.finrank ℚ F) (rmAbelianSchemeOver X f).toOver.hom]
-    (hpar : @LineBundleClass.ParallelogramLaw _ (rmAbelianSchemeOver X f).toOver
-      (rmAbelianSchemeOver X f).grpObj (LineBundleClass.mk (rmThetaSheafOver X f)))
-    (hproj : RelProjEmbedding (rmAbelianSchemeOver X f) (rmThetaSheafOver X f)) :
-    Nonempty (FiniteLocallyFreeSheaf.free S' (Fin (rmThetaSectionCount P he hn r)) ≅
-      pushforwardTensorPow h2 (rmAbelianSchemeOver X f) (rmThetaSheafOver X f) hpar hproj
-        Nat.one_pos) :=
-  rm_hfree_over_anyChar hT X f hpar hproj
 
 end CohomologyAndFreeOver
 

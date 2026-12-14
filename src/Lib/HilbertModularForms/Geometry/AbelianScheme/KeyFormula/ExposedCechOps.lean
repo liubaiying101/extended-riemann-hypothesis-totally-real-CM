@@ -4,21 +4,19 @@ public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.ExposedC
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.IterCupRing
 public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
-import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.IterCupField
 import Mathlib.Tactic.Lemma
 
 /-!
 # Exposed Cup Products and Čech Pullbacks on `H^*(X, 𝒪_X)`
 
-The committed operations `cohomologyCup`, `iterCupRing`, `iterCupExt`, `cechPullbackHom` transport
-Čech-level structure through `cechCohomologyLinearEquiv` (built on a non-exposed TauCeti
-identification). This file transports the same Čech-level structure through `exposedCechEquiv`:
+The committed operations `cohomologyCup`, `iterCupRing`, `cechPullbackHom` transport Čech-level
+structure through `cechCohomologyLinearEquiv` (built on a non-exposed TauCeti identification).
+This file transports the same Čech-level structure through `exposedCechEquiv`:
 
 1. `cohTwist R X n`: the `R`-linear automorphism `exposedCechEquiv ∘ cechCohomologyLinearEquiv⁻¹`
    of `Hⁿ(X, 𝒪_X)`, and `exposedCechEquiv_eq_cohTwist` (valid for every affine cover).
-2. `exposedCohomologyOne`, `exposedCohomologyCup`, `exposedIterCupRing`, `exposedIterCupExt`,
-   `exposedCechPullbackHom`, with their explicit Čech-level formulas.
-3. `exposedCechPullbackHom_iterCupExt` and `exposedIterCupExt_injective_field`.
+2. `exposedCohomologyOne`, `exposedCohomologyCup`, `exposedIterCupRing`, `exposedCechPullbackHom`,
+   with their explicit Čech-level formulas.
 -/
 
 @[expose] public section
@@ -130,21 +128,6 @@ lemma exposedIterCupRing_succ (d : ℕ)
   rw [LinearEquiv.symm_apply_apply, iterCupRing]
   rfl
 
-/-- The exposed exterior iterated cup product `⋀[R]^d H¹(X, 𝒪_X) →ₗ[R] H^d(X, 𝒪_X)`. -/
-def exposedIterCupExt (h2 : IsUnit (2 : R)) (d : ℕ) :
-    ⋀[R]^d (Cohomology (SheafOfModules.unit X.ringCatSheaf) 1) →ₗ[R]
-      Cohomology (SheafOfModules.unit X.ringCatSheaf) d :=
-  (cohTwist R X d).toLinearMap ∘ₗ iterCupExt R X h2 d ∘ₗ
-    exteriorPower.map d (cohTwist R X 1).symm.toLinearMap
-
-lemma exposedIterCupExt_ιMulti (h2 : IsUnit (2 : R)) (d : ℕ)
-    (x : Fin d → Cohomology (SheafOfModules.unit X.ringCatSheaf) 1) :
-    exposedIterCupExt R X h2 d (exteriorPower.ιMulti R d x) = exposedIterCupRing R X d x := by
-  change cohTwist R X d (iterCupExt R X h2 d
-    (exteriorPower.map d (cohTwist R X 1).symm.toLinearMap (exteriorPower.ιMulti R d x))) = _
-  rw [exteriorPower.map_apply_ιMulti, iterCupExt_ιMulti]
-  rfl
-
 end Twist
 
 section Pullback
@@ -194,47 +177,6 @@ lemma exposedCechPullbackHom_iterCupRing (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
   rw [LinearEquiv.symm_apply_apply, cechPullbackHom_iterCupRing]
   simp only [LinearEquiv.symm_apply_apply]
 
-lemma exposedCechPullbackHom_iterCupExt (h2 : IsUnit (2 : R)) (f : X ⟶ Y)
-    [f.IsOver (Spec (.of R))] (d : ℕ) :
-    (exposedCechPullbackHom R f d).comp (exposedIterCupExt R Y h2 d) =
-      (exposedIterCupExt R X h2 d).comp (exteriorPower.map d (exposedCechPullbackHom R f 1)) := by
-  apply (exteriorPower.alternatingMapLinearEquiv (R := R)
-    (M := Cohomology (SheafOfModules.unit Y.ringCatSheaf) 1)
-    (N := Cohomology (SheafOfModules.unit X.ringCatSheaf) d) (n := d)).symm.injective
-  ext x
-  simp only [exteriorPower.alternatingMapLinearEquiv_symm_apply, LinearMap.compAlternatingMap_apply,
-    LinearMap.comp_apply, exposedIterCupExt_ιMulti, exteriorPower.map_apply_ιMulti]
-  exact exposedCechPullbackHom_iterCupRing R f d x
-
 end Pullback
-
-section Field
-
-variable (K : Type) [Field K] (A : AbelianScheme (Spec (.of K)))
-
-/-- Over a field `K` with `IsUnit (2 : K)`, the exposed exterior iterated cup product of a
-`g`-dimensional abelian variety is injective. -/
-theorem exposedIterCupExt_injective_field (h2 : IsUnit (2 : K)) (g : ℕ)
-    [SmoothOfRelativeDimension g A.toOver.hom] :
-    letI : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
-    haveI : CompactSpace A.toScheme := QuasiCompact.compactSpace_of_compactSpace A.toOver.hom
-    haveI : IsSeparated (A.toScheme ↘ Spec (.of K)) := inferInstanceAs (IsSeparated A.toOver.hom)
-    Function.Injective (exposedIterCupExt K A.toScheme h2 g) := by
-  let : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
-  have : CompactSpace A.toScheme := QuasiCompact.compactSpace_of_compactSpace A.toOver.hom
-  have : IsSeparated (A.toScheme ↘ Spec (.of K)) := inferInstanceAs (IsSeparated A.toOver.hom)
-  have hmap : Function.Injective
-      (exteriorPower.map g (cohTwist K A.toScheme 1).symm.toLinearMap) := by
-    refine Function.LeftInverse.injective (g := exteriorPower.map g
-      (cohTwist K A.toScheme 1).toLinearMap) fun z ↦ ?_
-    rw [← LinearMap.comp_apply, ← exteriorPower.map_comp]
-    have hid : (cohTwist K A.toScheme 1).toLinearMap ∘ₗ (cohTwist K A.toScheme 1).symm.toLinearMap =
-        LinearMap.id :=
-      LinearMap.ext fun y ↦ (cohTwist K A.toScheme 1).apply_symm_apply y
-    rw [hid, exteriorPower.map_id, LinearMap.id_apply]
-  exact (cohTwist K A.toScheme g).injective.comp
-    ((iterCupExt_injective_field K A h2 g).comp hmap)
-
-end Field
 
 end Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula

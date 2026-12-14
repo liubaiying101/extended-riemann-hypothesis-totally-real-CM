@@ -1,6 +1,6 @@
 module
 
-public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.PolFrame
+public import Lib.HilbertModularForms.Geometry.Engine.PolFrame
 public import Lib.HilbertModularForms.Geometry.Compactification.TateScheme.FourierEval.KoecherPowRel
 public import Lib.HilbertModularForms.Geometry.Compactification.TateScheme.MinorSeries.CotangentChartPullback
 public import Lib.HilbertModularForms.Silliman.ConstTerm.AnalyticFrame.FormalPuncturedBridge

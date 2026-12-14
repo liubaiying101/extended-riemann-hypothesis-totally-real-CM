@@ -1,19 +1,15 @@
 module
 
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.ExposedCechOps
-public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
-import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.CechCupChangeBase
 import Mathlib.Tactic.Lemma
 
 /-!
-# Čech Pullback Base Change and Compatibility with Iterated Cup Product
+# Čech Pullback Base Change
 
 For a base-change pullback square `H` of `X ↘ Spec R` along any ring homomorphism `R → R'` with
 projection `g : Y ⟶ X`:
-1. `cechPullbackBaseChange`: the canonical `R'`-linear map
-   `R' ⊗[R] H^n(X, 𝒪_X) →ₗ[R'] H^n(Y, 𝒪_Y)` sending `r' ⊗ u` to `r' • exposedCechPullbackHom R g n u`.
-2. `cechPullbackBaseChange_iterCupExt`: compatibility of `cechPullbackBaseChange` with the
-   iterated exterior cup product `exposedIterCupExt`.
+`cechPullbackBaseChange` is the canonical `R'`-linear map
+`R' ⊗[R] H^n(X, 𝒪_X) →ₗ[R'] H^n(Y, 𝒪_Y)` sending `r' ⊗ u` to `r' • exposedCechPullbackHom R g n u`.
 -/
 
 @[expose] public section
@@ -152,76 +148,6 @@ lemma cechPullbackBaseChange_tmul (n : ℕ) (r' : R')
       r' • (@exposedCechPullbackHom R _ Y X (overOfBaseChange R R') _ _ _
         (isSeparatedOfBaseChange R R') _ g (isOverOfBaseChange R R' g H) n u) :=
   rfl
-
-/-- `cechPullbackBaseChange` intertwines the base change of `exposedIterCupExt R X` with
-`exposedIterCupExt R' Y`. -/
-theorem cechPullbackBaseChange_iterCupExt (h2 : IsUnit (2 : R)) (d : ℕ) :
-    letI : Module R (Cohomology (SheafOfModules.unit X.ringCatSheaf) 1) :=
-      cohomologyBaseModule R X _ 1
-    letI : Module R (Cohomology (SheafOfModules.unit X.ringCatSheaf) d) :=
-      cohomologyBaseModule R X _ d
-    letI : Module R' (Cohomology (SheafOfModules.unit Y.ringCatSheaf) 1) :=
-      cohomologyBaseModule R' Y _ 1
-    letI : Module R' (Cohomology (SheafOfModules.unit Y.ringCatSheaf) d) :=
-      cohomologyBaseModule R' Y _ d
-    (cechPullbackBaseChange R R' g H d).comp ((exposedIterCupExt R X h2 d).baseChange R') =
-      ((exposedIterCupExt R' Y (by simpa only [map_ofNat] using h2.map (algebraMap R R')) d).comp
-        (exteriorPower.map d (cechPullbackBaseChange R R' g H 1))).comp
-          (TauCeti.exteriorPower.equivBaseChange R' d).symm.toLinearMap := by
-  let : Module R (Cohomology (SheafOfModules.unit X.ringCatSheaf) 1) :=
-    cohomologyBaseModule R X _ 1
-  let : Module R (Cohomology (SheafOfModules.unit X.ringCatSheaf) d) :=
-    cohomologyBaseModule R X _ d
-  let : Module R' (Cohomology (SheafOfModules.unit Y.ringCatSheaf) 1) :=
-    cohomologyBaseModule R' Y _ 1
-  let : Module R' (Cohomology (SheafOfModules.unit Y.ringCatSheaf) d) :=
-    cohomologyBaseModule R' Y _ d
-  let : Module R (Cohomology (SheafOfModules.unit Y.ringCatSheaf) d) :=
-    Module.compHom _ (algebraMap R R')
-  have : IsScalarTower R R' (Cohomology (SheafOfModules.unit Y.ringCatSheaf) d) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  let L₁ := (cechPullbackBaseChange R R' g H d).comp ((exposedIterCupExt R X h2 d).baseChange R')
-  let L₂ := ((exposedIterCupExt R' Y (by simpa only [map_ofNat] using h2.map (algebraMap R R')) d).comp
-    (exteriorPower.map d (cechPullbackBaseChange R R' g H 1))).comp
-      (TauCeti.exteriorPower.equivBaseChange R' d).symm.toLinearMap
-  have h1 : ∀ ω : ⋀[R]^d (Cohomology (SheafOfModules.unit X.ringCatSheaf) 1),
-      L₁ (1 ⊗ₜ[R] ω) = L₂ (1 ⊗ₜ[R] ω) := by
-    intro ω
-    have hmem : ω ∈ Submodule.span R (Set.range (exteriorPower.ιMulti R d
-        (M := Cohomology (SheafOfModules.unit X.ringCatSheaf) 1))) := by
-      rw [exteriorPower.ιMulti_span]
-      trivial
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ hmem
-    · rintro _ ⟨x, rfl⟩
-      dsimp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-      rw [LinearMap.baseChange_tmul, exposedIterCupExt_ιMulti, cechPullbackBaseChange_tmul,
-        one_smul, TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti, one_smul,
-        exteriorPower.map_apply_ιMulti, exposedIterCupExt_ιMulti]
-      have hpull : @exposedCechPullbackHom R _ Y X (overOfBaseChange R R' (Y := Y)) _ _ _
-            (isSeparatedOfBaseChange R R' (Y := Y)) _ g (isOverOfBaseChange R R' g H) d
-            (exposedIterCupRing R X d x) =
-          @exposedIterCupRing R _ Y (overOfBaseChange R R' (Y := Y)) _
-            (isSeparatedOfBaseChange R R' (Y := Y)) d
-            (fun i ↦ @exposedCechPullbackHom R _ Y X (overOfBaseChange R R' (Y := Y)) _ _ _
-              (isSeparatedOfBaseChange R R' (Y := Y)) _ g (isOverOfBaseChange R R' g H) 1 (x i)) :=
-        @exposedCechPullbackHom_iterCupRing R _ Y X (overOfBaseChange R R' (Y := Y)) _ _ _
-          (isSeparatedOfBaseChange R R' (Y := Y)) _ g (isOverOfBaseChange R R' g H) d x
-      rw [hpull, exposedIterCupRing_changeBase (X := Y) R R' (overOfBaseChange R R') inferInstance
-        (isSeparatedOfBaseChange R R') inferInstance d]
-      congr 1; ext i
-      rw [Function.comp_apply, cechPullbackBaseChange_tmul, one_smul]
-    · simp only [TensorProduct.tmul_zero, map_zero]
-    · intro a b _ _ ha hb
-      simp only [TensorProduct.tmul_add, map_add, ha, hb]
-    · intro r a _ ha
-      rw [TensorProduct.tmul_smul, ← algebraMap_smul R' r ((1 : R') ⊗ₜ[R] a),
-        _root_.map_smul, _root_.map_smul, ha]
-  apply LinearMap.ext; intro z
-  induction z using TensorProduct.inductionOn with
-  | add a b ha hb => simp only [map_add] at ha hb ⊢; rw [ha, hb]
-  | tmul r' ω =>
-    rw [show r' ⊗ₜ[R] ω = r' • ((1 : R') ⊗ₜ[R] ω) by rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one],
-      _root_.map_smul, _root_.map_smul, h1 ω]
 
 end Defs
 

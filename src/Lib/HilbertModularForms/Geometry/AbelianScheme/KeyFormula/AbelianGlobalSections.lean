@@ -3,6 +3,8 @@ module
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.GrauertAmpleAffine
 import Lib.HilbertModularForms.Geometry.Crystalline.AbelianH1BaseChange
 import Mathlib.Tactic.Lemma
+import TauCeti.AlgebraicGeometry.Cohomology.Trivial
+import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 

@@ -264,7 +264,7 @@ class TestClassificationAndAllowlist(unittest.TestCase):
 
     def test_repo_allowlist_shrink_only_lib_modules(self) -> None:
         entries = sweep.load_allowlist(ALLOWLIST_PATH)
-        self.assertLessEqual(len(entries), 36)
+        self.assertLessEqual(len(entries), 34)
         self.assertTrue(all(m.startswith("Lib.") for m in entries))
 
 

@@ -66,18 +66,142 @@ noncomputable def sqZeroLiftIso {R S : Type} [CommRing R] [CommRing S] [Algebra 
     isIso_of_sqZero_affineGrpHom_lift hπ hker g eS _ (Classical.choose_spec h.exists)
   ⟨asIso (Classical.choose h.exists), Classical.choose_spec h.exists⟩
 
-private lemma grpMap_comp_over_eq {X Y : Scheme} (f : X ⟶ Y) {A B : Grp (Over Y)}
-    {C D : Over X} {E : Over Y} (u : C ⟶ ((Over.pullback f).mapGrp.obj A).X)
-    (a : A ⟶ B) (b : B.X ⟶ E) (v : (Over.pullback f).obj E ⟶ D)
-    {w : ((Over.pullback f).mapGrp.obj B).X ⟶ D}
-    (hw : (Over.pullback f).map b ≫ v = w) :
-    u ≫ (Over.pullback f).map (a.hom.hom ≫ b) ≫ v =
-      (u ≫ ((Over.pullback f).mapGrp.map a).hom.hom) ≫ w := by
-  let u' : C ⟶ (Over.pullback f).obj A.X := u
-  have hw' : (Over.pullback f).map b ≫ v = (w : (Over.pullback f).obj B.X ⟶ D) := hw
-  change u' ≫ (Over.pullback f).map (a.hom.hom ≫ b) ≫ v =
-    (u' ≫ (Over.pullback f).map a.hom.hom) ≫ (w : (Over.pullback f).obj B.X ⟶ D)
-  rw [← hw', Functor.map_comp, Category.assoc, Category.assoc]
+/-! ### Generic base-change identities
+
+The compatibility statements of this file compare composites of concrete scheme morphisms such as
+`(splitTorusTruncStepIso ϖ n g).inv.hom.hom ≫ (Over.pullback _).map f ≫ v`. The kernel can only
+identify two such composites that are not syntactically equal by unfolding them completely, which
+does not terminate in practice. So every identity between them is proved below with all objects
+and maps as variables, in exactly the shape in which it is used, and the concrete statements are
+obtained by instantiation. -/
+
+/-- In any category: `u ≫ F(a ≫ i) ≫ v = (u ≫ F(a)) ≫ F(i) ≫ v`. -/
+private lemma comp_map_comp_assoc {C D : Type*} [Category C] [Category D] (F : D ⥤ C)
+    {P Q : C} {A B E : D} (u : P ⟶ F.obj A) (a : A ⟶ B) (i : B ⟶ E) (v : F.obj E ⟶ Q) :
+    u ≫ F.map (a ≫ i) ≫ v = (u ≫ F.map a) ≫ F.map i ≫ v := by
+  rw [Functor.map_comp, Category.assoc, Category.assoc]
+
+/-- In any category: `u ≫ F(a ≫ i') ≫ v = (u ≫ F(a) ≫ t) ≫ i` whenever `t ≫ i = F(i') ≫ v`. -/
+private lemma comp_map_comp_eq_of_comp_eq {C D : Type*} [Category C] [Category D] (F : D ⥤ C)
+    {P Q W : C} {A B E : D} (u : P ⟶ F.obj A) (a : A ⟶ B) (i' : B ⟶ E) (v : F.obj E ⟶ Q)
+    (t : F.obj B ⟶ W) (i : W ⟶ Q) (hi : t ≫ i = F.map i' ≫ v) :
+    u ≫ F.map (a ≫ i') ≫ v = (u ≫ F.map a ≫ t) ≫ i := by
+  rw [Functor.map_comp, Category.assoc, Category.assoc, Category.assoc, hi]
+
+/-- In any category: `s ≫ m = (a ≪≫ t.symm).hom` whenever `s ≫ m ≫ t.hom = a.hom`. -/
+private lemma comp_eq_trans_symm_hom {C : Type*} [Category C] {P Q' Q R : C} (s : P ⟶ Q')
+    (m : Q' ⟶ Q) (t : Q ≅ R) (a : P ≅ R) (h : s ≫ m ≫ t.hom = a.hom) :
+    s ≫ m = (a ≪≫ t.symm).hom := by
+  rw [Iso.trans_hom, Iso.symm_hom, Iso.eq_comp_inv, Category.assoc, h]
+
+/-- Points in the image of `k = a ≫ i` lie in the image of `i`. -/
+private lemma mem_range_left_of_eq_comp {S : Scheme} {P Q R : Over S} {k : P ⟶ R} {a : P ⟶ Q}
+    {i : Q ⟶ R} (h : k = a ≫ i) {x : R.left} (hx : x ∈ Set.range k.left) :
+    x ∈ Set.range i.left := by
+  subst h
+  obtain ⟨y, rfl⟩ := hx
+  exact ⟨a.left y, rfl⟩
+
+/-- Factoring a lift through an intermediate group-scheme map: if `s ≫ F(a) = r` as maps of group
+schemes and `r ≫ F(i) ≫ v = k` on underlying schemes, where `F` is base change along `f`, then
+`s ≫ F(a ≫ i) ≫ v = k`. -/
+private lemma comp_map_comp_eq_of_mapGrp_fac {X Y : Scheme} (f : X ⟶ Y) {T : Grp (Over X)}
+    {A : Grp (Over Y)} {U E : Over Y} [GrpObj U] {D : Over X}
+    (s : T ⟶ (Over.pullback f).mapGrp.obj A) (a : A ⟶ Grp.mk U)
+    (r : T ⟶ (Over.pullback f).mapGrp.obj (Grp.mk U))
+    (hr : s ≫ (Over.pullback f).mapGrp.map a = r)
+    (i : U ⟶ E) (v : (Over.pullback f).obj E ⟶ D) (k : T.X ⟶ D)
+    (hk : r.hom.hom ≫ (Over.pullback f).map i ≫ v = k) :
+    s.hom.hom ≫ (Over.pullback f).map (a.hom.hom ≫ i) ≫ v = k := by
+  subst hr hk
+  exact comp_map_comp_assoc (Over.pullback f) s.hom.hom a.hom.hom i v
+
+/-- Converse of `comp_map_comp_eq_of_mapGrp_fac` when `F(i) ≫ v` is a monomorphism: a map of
+group schemes `φ` with `s ≫ F(φ ≫ i) ≫ v = k = r ≫ F(i) ≫ v` satisfies `s ≫ F(φ) = r`. -/
+private lemma mapGrp_fac_of_comp_map_comp_eq {X Y : Scheme} (f : X ⟶ Y) {T : Grp (Over X)}
+    {A : Grp (Over Y)} {U E : Over Y} [GrpObj U] {D : Over X}
+    (s : T ⟶ (Over.pullback f).mapGrp.obj A) (φ : A ⟶ Grp.mk U)
+    (r : T ⟶ (Over.pullback f).mapGrp.obj (Grp.mk U))
+    (i : U ⟶ E) (v : (Over.pullback f).obj E ⟶ D) [Mono ((Over.pullback f).map i ≫ v)]
+    (k : T.X ⟶ D) (hk : r.hom.hom ≫ (Over.pullback f).map i ≫ v = k)
+    (l : A.X ⟶ E) (hl : φ.hom.hom ≫ i = l)
+    (h : s.hom.hom ≫ (Over.pullback f).map l ≫ v = k) :
+    s ≫ (Over.pullback f).mapGrp.map φ = r := by
+  subst hl hk
+  apply Grp.hom_ext
+  refine (cancel_mono ((Over.pullback f).map i ≫ v)).mp ?_
+  exact (comp_map_comp_assoc (Over.pullback f) s.hom.hom φ.hom.hom i v).symm.trans h
+
+/-- Step version of `comp_map_comp_eq_of_mapGrp_fac`: if `s ≫ F(a') ≫ t = a` as maps of group
+schemes and `t ≫ i = F(i') ≫ v` on underlying schemes, then `s ≫ F(a' ≫ i') ≫ v = a ≫ i`. -/
+private lemma comp_map_comp_eq_of_mapGrp_step_fac {X Y : Scheme} (f : X ⟶ Y) {T : Grp (Over X)}
+    {A : Grp (Over Y)} {U E : Over Y} [GrpObj U] {W D : Over X} [GrpObj W]
+    (s : T ⟶ (Over.pullback f).mapGrp.obj A) (a' : A ⟶ Grp.mk U)
+    (t : (Over.pullback f).mapGrp.obj (Grp.mk U) ⟶ Grp.mk W) (a : T ⟶ Grp.mk W)
+    (ha : s ≫ (Over.pullback f).mapGrp.map a' ≫ t = a)
+    (i' : U ⟶ E) (v : (Over.pullback f).obj E ⟶ D) (i : W ⟶ D)
+    (hi : t.hom.hom ≫ i = (Over.pullback f).map i' ≫ v) :
+    s.hom.hom ≫ (Over.pullback f).map (a'.hom.hom ≫ i') ≫ v = a.hom.hom ≫ i := by
+  subst ha
+  exact comp_map_comp_eq_of_comp_eq (Over.pullback f) s.hom.hom a'.hom.hom i' v t.hom.hom i hi
+
+/-- Converse of `comp_map_comp_eq_of_mapGrp_step_fac` when `i` is a monomorphism: a map of group
+schemes `φ` with `s ≫ F(φ ≫ i') ≫ v = a ≫ i` satisfies `s ≫ F(φ) ≫ t = a`. -/
+private lemma mapGrp_step_fac_of_comp_map_comp_eq {X Y : Scheme} (f : X ⟶ Y) {T : Grp (Over X)}
+    {A : Grp (Over Y)} {U E : Over Y} [GrpObj U] {W D : Over X} [GrpObj W]
+    (s : T ⟶ (Over.pullback f).mapGrp.obj A) (φ : A ⟶ Grp.mk U)
+    (t : (Over.pullback f).mapGrp.obj (Grp.mk U) ⟶ Grp.mk W) (a : T ⟶ Grp.mk W)
+    (i' : U ⟶ E) (v : (Over.pullback f).obj E ⟶ D) (i : W ⟶ D) [Mono i]
+    (hi : t.hom.hom ≫ i = (Over.pullback f).map i' ≫ v)
+    (l : A.X ⟶ E) (hl : φ.hom.hom ≫ i' = l) (k : T.X ⟶ D) (hk : k = a.hom.hom ≫ i)
+    (h : s.hom.hom ≫ (Over.pullback f).map l ≫ v = k) :
+    s ≫ (Over.pullback f).mapGrp.map φ ≫ t = a := by
+  subst hl hk
+  apply Grp.hom_ext
+  refine (cancel_mono i).mp ?_
+  exact (comp_map_comp_eq_of_comp_eq (Over.pullback f) s.hom.hom φ.hom.hom i' v t.hom.hom i
+    hi).symm.trans h
+
+/-- If the base change of `l` along `f` becomes `k` after the identifications `s` and `v`, and
+points over the image of `k` project into `S`, then the image of `l` lies in `S`. Here base change
+along `f` is assumed surjective on points, as for a thickening. -/
+private lemma range_left_subset_of_comp_map_comp_eq {X Y : Scheme} (f : X ⟶ Y)
+    {T : Grp (Over X)} {A : Grp (Over Y)} {E : Over Y} {D : Over X}
+    (s : (Over.pullback f).mapGrp.obj A ≅ T) (l : A.X ⟶ E) (v : (Over.pullback f).obj E ⟶ D)
+    (k : T.X ⟶ D) (h : s.inv.hom.hom ≫ (Over.pullback f).map l ≫ v = k)
+    (hq : Function.Surjective (pullback.fst A.X.hom f)) (S : Set E.left)
+    (hS : ∀ z : ((Over.pullback f).obj E).left,
+      v.left z ∈ Set.range k.left → pullback.fst E.hom f z ∈ S) :
+    Set.range l.left ⊆ S := by
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨y, rfl⟩ := hq x
+  let t := s.hom.hom.hom.left y
+  have hy : s.inv.hom.hom.left t = y := congrArg (fun φ ↦ φ.hom.hom.left y) s.hom_inv_id
+  have hfst : ((Over.pullback f).map l).left ≫ pullback.fst E.hom f =
+      pullback.fst A.X.hom f ≫ l.left := pullback.lift_fst _ _ _
+  have hz : v.left (((Over.pullback f).map l).left y) = k.left t := by
+    have ht := congrArg (fun m ↦ m.left t) h
+    rw [Over.comp_left, Scheme.Hom.comp_apply, hy] at ht
+    exact ht
+  rw [← Scheme.Hom.comp_apply, ← hfst, Scheme.Hom.comp_apply]
+  exact hS _ ⟨t, hz.symm⟩
+
+/-- If `F(i') ≫ v` and `i` have the same image, with `v` an isomorphism and `i'` an open
+immersion, then a point `z` with `v z` in the image of `i` projects into the image of `i'`. -/
+private lemma fst_mem_range_of_mem_range {X Y : Scheme.{0}} (f : X ⟶ Y) {U E : Over Y}
+    {W D : Over X} (i' : U ⟶ E) [IsOpenImmersion i'.left] (v : (Over.pullback f).obj E ≅ D)
+    (i : W ⟶ D)
+    (hrange : Set.range ((Over.pullback f).map i' ≫ v.hom).left = Set.range i.left)
+    (z : ((Over.pullback f).obj E).left) (hz : v.hom.left z ∈ Set.range i.left) :
+    pullback.fst E.hom f z ∈ Set.range i'.left := by
+  rw [← hrange] at hz
+  have h2 := (mem_range_comp_iso_iff _ ((Over.forget _).mapIso v) _).mp hz
+  have h3 : ((Over.forget _).mapIso v).inv (v.hom.left z) = z := by
+    change (v.hom.left ≫ v.inv.left) z = z
+    rw [show v.hom.left ≫ v.inv.left = 𝟙 _ from congrArg Over.Hom.left v.hom_inv_id]
+    rfl
+  rw [h3] at h2
+  exact (range_overPullback_map_of_isOpenImmersion f i' z).mp h2
 
 end BaseChangeIsos
 
@@ -159,6 +283,33 @@ lemma torusOpenLiftIso_step_compat (n : ℕ) :
       (torusOpenLiftIso 𝒜 ϖ hϖ j n ≪≫ (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).symm)).2
   rw [← Category.assoc, h]; simp
 
+/-- The level-`0` lift `f₀ : T_{R_0} ⟶ 𝒜_0` agrees with `j` on the special fiber, under
+`R_0 ≃+* ResidueField V`.
+
+`FormalTorusLiftData` states its compatibility fields through this predicate and
+`TorusLiftStepCompat`, so that the lift enters as a plain argument. With the equation written
+inline in the structure, checking the field projections would force the kernel to unfold the whole
+composite of scheme morphisms around the lift. -/
+structure TorusLiftZeroCompat
+    (f₀ : (TauCeti.SplitTorus.groupScheme (TruncRing ϖ 0) (Fin g)).X ⟶ truncFiber 𝒜 ϖ 0) :
+    Prop where
+  /-- Base change of `f₀` to the residue field is `j`. -/
+  comp_eq : (splitTorusTruncZeroIso ϖ hϖ g).inv.hom.hom ≫
+    (Over.pullback (specTruncToResidue ϖ hϖ 0)).map f₀ ≫
+    (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom = j
+
+/-- The lift `f' : T_{R_{n+1}} ⟶ 𝒜_{n+1}` restricts to `f : T_{R_n} ⟶ 𝒜_n` along the closed
+immersion `Spec R_n ⟶ Spec R_{n+1}`. -/
+structure TorusLiftStepCompat (n : ℕ)
+    (f' : (TauCeti.SplitTorus.groupScheme (TruncRing ϖ (n + 1)) (Fin g)).X ⟶
+      truncFiber 𝒜 ϖ (n + 1))
+    (f : (TauCeti.SplitTorus.groupScheme (TruncRing ϖ n) (Fin g)).X ⟶ truncFiber 𝒜 ϖ n) :
+    Prop where
+  /-- Base change of `f'` to `R_n` is `f`. -/
+  comp_eq : (splitTorusTruncStepIso ϖ n g).inv.hom.hom ≫
+    (Over.pullback (specTruncFactor ϖ n)).map f' ≫
+    (truncFiberStepIso 𝒜 ϖ n).hom = f
+
 /-- Bundled tower of unique compatible split-torus lifts `T_{R_n} ⟶ 𝒜_n` together with
 their compatible coordinate-ring isomorphisms `Γ(U_n.left, ⊤) ≃ₐ[R_n] R_n[Multiplicative (Fin g →₀ ℤ)]`. -/
 structure FormalTorusLiftData where
@@ -170,15 +321,9 @@ structure FormalTorusLiftData where
   /-- Each `liftHom n` is a homomorphism of group schemes. -/
   isMonHom_liftHom (n : ℕ) : IsMonHom (liftHom n)
   /-- At level `0`, `liftHom 0` agrees with `j` under `R_0 ≃+* ResidueField V`. -/
-  liftHom_zero :
-    (splitTorusTruncZeroIso ϖ hϖ g).inv.hom.hom ≫
-      (Over.pullback (specTruncToResidue ϖ hϖ 0)).map (liftHom 0) ≫
-      (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom = j
+  liftHom_zero : TorusLiftZeroCompat 𝒜 ϖ hϖ j (liftHom 0)
   /-- Transition compatibility relating `liftHom (n + 1)` and `liftHom n`. -/
-  liftHom_compat (n : ℕ) :
-    (splitTorusTruncStepIso ϖ n g).inv.hom.hom ≫
-      (Over.pullback (specTruncFactor ϖ n)).map (liftHom (n + 1)) ≫
-      (truncFiberStepIso 𝒜 ϖ n).hom = liftHom n
+  liftHom_compat (n : ℕ) : TorusLiftStepCompat 𝒜 ϖ n (liftHom (n + 1)) (liftHom n)
   /-- Coordinate-ring `R_n`-algebra isomorphism on the open subgroup lift `U_n`. -/
   coordRingEquiv (n : ℕ) :
     Γ((torusOpenLift 𝒜 ϖ hϖ j n).left, ⊤) ≃ₐ[TruncRing ϖ n]
@@ -189,70 +334,178 @@ structure FormalTorusLiftData where
       MonoidAlgebra.mapRingHom (Multiplicative (Fin g →₀ ℤ)) (truncFactor ϖ n)
         (coordRingEquiv (n + 1) b)
 
+/-- The composite `T_{R_n} ≅ U_n ↪ 𝒜_n` is an isomorphism onto an open subscheme. -/
+lemma isOpenImmersion_torusOpenLiftIso_comp_incl_left (n : ℕ) :
+    IsOpenImmersion ((torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.hom ≫
+      torusOpenLiftIncl 𝒜 ϖ hϖ j n).left := by
+  have : IsIso (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.hom.left :=
+    inferInstanceAs (IsIso ((Over.forget _).map
+      ((Grp.forget _).map (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom)))
+  rw [Over.comp_left]
+  infer_instance
+
+/-- The composite `T_{R_n} ≅ U_n ↪ 𝒜_n` is a homomorphism of group schemes. -/
+lemma isMonHom_torusOpenLiftIso_comp_incl (n : ℕ) :
+    IsMonHom ((torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.hom ≫ torusOpenLiftIncl 𝒜 ϖ hϖ j n) := by
+  have : IsMonHom (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.hom :=
+    (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.isMonHom_hom
+  infer_instance
+
+/-- At level `0`, the composite `T_{R_0} ≅ U_0 ↪ 𝒜_0` reduces to `j` on the special fiber. -/
+lemma torusLiftZeroCompat_torusOpenLiftIso_comp_incl :
+    TorusLiftZeroCompat 𝒜 ϖ hϖ j
+      ((torusOpenLiftIso 𝒜 ϖ hϖ j 0).hom.hom.hom ≫ torusOpenLiftIncl 𝒜 ϖ hϖ j 0) :=
+  ⟨comp_map_comp_eq_of_mapGrp_fac (specTruncToResidue ϖ hϖ 0)
+    (splitTorusTruncZeroIso ϖ hϖ g).inv (torusOpenLiftIso 𝒜 ϖ hϖ j 0).hom
+    (torusOpenLiftResidueIso 𝒜 ϖ hϖ j 0).hom (torusOpenLiftIso_zero_compat 𝒜 ϖ hϖ j)
+    (torusOpenLiftIncl 𝒜 ϖ hϖ j 0) (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom j
+    (torusOpenLiftResidueIso_hom_comp 𝒜 ϖ hϖ j 0)⟩
+
+/-- The composite `T_{R_{n+1}} ≅ U_{n+1} ↪ 𝒜_{n+1}` restricts to `T_{R_n} ≅ U_n ↪ 𝒜_n`. -/
+lemma torusLiftStepCompat_torusOpenLiftIso_comp_incl (n : ℕ) :
+    TorusLiftStepCompat 𝒜 ϖ n
+      ((torusOpenLiftIso 𝒜 ϖ hϖ j (n + 1)).hom.hom.hom ≫ torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1))
+      ((torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.hom ≫ torusOpenLiftIncl 𝒜 ϖ hϖ j n) :=
+  ⟨comp_map_comp_eq_of_mapGrp_step_fac (specTruncFactor ϖ n)
+    (splitTorusTruncStepIso ϖ n g).inv (torusOpenLiftIso 𝒜 ϖ hϖ j (n + 1)).hom
+    (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).hom (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom
+    (torusOpenLiftIso_step_compat 𝒜 ϖ hϖ j n)
+    (torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1)) (truncFiberStepIso 𝒜 ϖ n).hom
+    (torusOpenLiftIncl 𝒜 ϖ hϖ j n) (torusOpenLiftStepIso_hom_comp_incl 𝒜 ϖ hϖ j n)⟩
+
+/-- The coordinate-ring isomorphisms induced by `torusOpenLiftIso` commute with the transition
+maps `R_{n+1} →+* R_n`. -/
+lemma overGrpAlgEquivOfIso_torusOpenLiftIso_compat (n : ℕ)
+    (b : Γ((torusOpenLift 𝒜 ϖ hϖ j (n + 1)).left, ⊤)) :
+    overGrpAlgEquivOfIso (torusOpenLiftIso 𝒜 ϖ hϖ j n)
+        ((torusOpenLiftStepMap 𝒜 ϖ hϖ j n).appTop b) =
+      MonoidAlgebra.mapRingHom (Multiplicative (Fin g →₀ ℤ)) (truncFactor ϖ n)
+        (overGrpAlgEquivOfIso (torusOpenLiftIso 𝒜 ϖ hϖ j (n + 1)) b) :=
+  letI : Algebra (TruncRing ϖ (n + 1)) (TruncRing ϖ n) := (truncFactor ϖ n).toAlgebra
+  overGrpAlgEquivOfIso_compat (R := TruncRing ϖ (n + 1)) (S := TruncRing ϖ n)
+    (torusOpenLiftIso 𝒜 ϖ hϖ j (n + 1)) (torusOpenLiftIso 𝒜 ϖ hϖ j n)
+    (torusOpenLiftStepIso 𝒜 ϖ hϖ j n) (torusOpenLiftIso_step_compat 𝒜 ϖ hϖ j n) b
+
 /-- The canonical formal torus lift tower constructed by square-zero rigidity. -/
 noncomputable def formalTorusLift : FormalTorusLiftData 𝒜 ϖ hϖ j where
   liftHom n := (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.hom ≫ torusOpenLiftIncl 𝒜 ϖ hϖ j n
-  isOpenImmersion_liftHom n := by
-    rw [Over.comp_left]
-    have : IsIso (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.hom.left :=
-      inferInstanceAs (IsIso ((Over.forget _).map
-        ((Grp.forget _).map (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom)))
-    infer_instance
-  isMonHom_liftHom n := by
-    have : IsMonHom (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.hom :=
-      (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.isMonHom_hom
-    infer_instance
-  liftHom_zero := by
-    let w : ((Over.pullback (specTruncToResidue ϖ hϖ 0)).mapGrp.obj
-        (Grp.mk (torusOpenLift 𝒜 ϖ hϖ j 0))).X ⟶ _ :=
-      (Over.pullback (specTruncToResidue ϖ hϖ 0)).map (torusOpenLiftIncl 𝒜 ϖ hϖ j 0) ≫
-        (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom
-    have h1 := grpMap_comp_over_eq (specTruncToResidue ϖ hϖ 0)
-      (splitTorusTruncZeroIso ϖ hϖ g).inv.hom.hom (torusOpenLiftIso 𝒜 ϖ hϖ j 0).hom
-      (torusOpenLiftIncl 𝒜 ϖ hϖ j 0) (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom (w := w) rfl
-    have h2 : (splitTorusTruncZeroIso ϖ hϖ g).inv.hom.hom ≫
-        ((Over.pullback (specTruncToResidue ϖ hϖ 0)).mapGrp.map
-          (torusOpenLiftIso 𝒜 ϖ hϖ j 0).hom).hom.hom =
-        (torusOpenLiftResidueIso 𝒜 ϖ hϖ j 0).hom.hom.hom :=
-      congrArg (fun f ↦ f.hom.hom) (torusOpenLiftIso_zero_compat 𝒜 ϖ hϖ j)
-    exact h1.trans (by rw [h2]; exact torusOpenLiftResidueIso_hom_comp 𝒜 ϖ hϖ j 0)
-  liftHom_compat n := by
-    have h1 := grpMap_comp_over_eq (specTruncFactor ϖ n) (splitTorusTruncStepIso ϖ n g).inv.hom.hom
-      (torusOpenLiftIso 𝒜 ϖ hϖ j (n + 1)).hom (torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1))
-      (truncFiberStepIso 𝒜 ϖ n).hom (torusOpenLiftStepIso_hom_comp_incl 𝒜 ϖ hϖ j n).symm
-    have h2 := congrArg (fun f ↦ f.hom.hom) (torusOpenLiftIso_step_compat 𝒜 ϖ hϖ j n)
-    rw [Grp.comp_hom_hom, Grp.comp_hom_hom, ← Category.assoc] at h2
-    exact h1.trans (by rw [← Category.assoc, h2])
+  isOpenImmersion_liftHom := isOpenImmersion_torusOpenLiftIso_comp_incl_left 𝒜 ϖ hϖ j
+  isMonHom_liftHom := isMonHom_torusOpenLiftIso_comp_incl 𝒜 ϖ hϖ j
+  liftHom_zero := torusLiftZeroCompat_torusOpenLiftIso_comp_incl 𝒜 ϖ hϖ j
+  liftHom_compat := torusLiftStepCompat_torusOpenLiftIso_comp_incl 𝒜 ϖ hϖ j
   coordRingEquiv n := overGrpAlgEquivOfIso (torusOpenLiftIso 𝒜 ϖ hϖ j n)
-  coordRingEquiv_compat n b :=
-    letI : Algebra (TruncRing ϖ (n + 1)) (TruncRing ϖ n) := (truncFactor ϖ n).toAlgebra
-    overGrpAlgEquivOfIso_compat (R := TruncRing ϖ (n + 1)) (S := TruncRing ϖ n)
-      (torusOpenLiftIso 𝒜 ϖ hϖ j (n + 1)) (torusOpenLiftIso 𝒜 ϖ hϖ j n)
-      (torusOpenLiftStepIso 𝒜 ϖ hϖ j n) (torusOpenLiftIso_step_compat 𝒜 ϖ hϖ j n) b
+  coordRingEquiv_compat := overGrpAlgEquivOfIso_torusOpenLiftIso_compat 𝒜 ϖ hϖ j
 
-private noncomputable def liftGrpThroughOpen {R : Type} [CommRing R]
-    {T U A : Over (Spec (CommRingCat.of R))} [GrpObj T] [GrpObj U] [GrpObj A]
-    (i : U ⟶ A) [IsOpenImmersion i.left] [IsMonHom i]
-    (f : T ⟶ A) [IsMonHom f] (hrange : Set.range f.left ⊆ Set.range i.left) :
-    Grp.mk T ⟶ Grp.mk U := by
-  let fLift : T ⟶ U := Over.homMk (IsOpenImmersion.lift i.left f.left hrange) (by
-    rw [← Over.w i, ← Category.assoc, IsOpenImmersion.lift_fac, Over.w f])
-  have hfac : fLift ≫ i = f := Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ _)
+/-- A group-scheme map `l : T ⟶ A` whose image lies in the open subgroup `i : U ↪ A` factors
+through `U` as a map of group schemes. -/
+private noncomputable def liftGrpThroughOpen {S : Scheme} {T : Grp (Over S)} {U A : Over S}
+    [GrpObj U] [GrpObj A] (i : U ⟶ A) [IsOpenImmersion i.left] [IsMonHom i]
+    (l : T.X ⟶ A) [IsMonHom l] (hrange : Set.range l.left ⊆ Set.range i.left) :
+    T ⟶ Grp.mk U := by
+  let lLift : T.X ⟶ U := Over.homMk (IsOpenImmersion.lift i.left l.left hrange) (by
+    rw [← Over.w i, ← Category.assoc, IsOpenImmersion.lift_fac, Over.w l])
+  have hfac : lLift ≫ i = l := Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ _)
   have : Mono i := (Over.forget _).mono_of_mono_map (show Mono i.left from inferInstance)
-  have hfLift_mon : IsMonHom fLift :=
+  have hlLift_mon : IsMonHom lLift :=
     { one_hom := by
-        rw [← cancel_mono i, Category.assoc, hfac, IsMonHom.one_hom f, IsMonHom.one_hom i]
+        rw [← cancel_mono i, Category.assoc, hfac, IsMonHom.one_hom l, IsMonHom.one_hom i]
       mul_hom := by
-        rw [← cancel_mono i, Category.assoc, hfac, IsMonHom.mul_hom f, ← hfac,
+        rw [← cancel_mono i, Category.assoc, hfac, IsMonHom.mul_hom l, ← hfac,
           ← tensorHom_comp_tensorHom, Category.assoc, ← IsMonHom.mul_hom i, Category.assoc] }
-  exact Grp.homMk fLift
+  exact Grp.homMk lLift
 
-private lemma liftGrpThroughOpen_comp {R : Type} [CommRing R]
-    {T U A : Over (Spec (CommRingCat.of R))} [GrpObj T] [GrpObj U] [GrpObj A]
-    (i : U ⟶ A) [IsOpenImmersion i.left] [IsMonHom i]
-    (f : T ⟶ A) [IsMonHom f] (hrange : Set.range f.left ⊆ Set.range i.left) :
-    (liftGrpThroughOpen i f hrange).hom.hom ≫ i = f :=
+private lemma liftGrpThroughOpen_comp {S : Scheme} {T : Grp (Over S)} {U A : Over S}
+    [GrpObj U] [GrpObj A] (i : U ⟶ A) [IsOpenImmersion i.left] [IsMonHom i]
+    (l : T.X ⟶ A) [IsMonHom l] (hrange : Set.range l.left ⊆ Set.range i.left) :
+    (liftGrpThroughOpen i l hrange).hom.hom ≫ i = l :=
   Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ _)
+
+/-- Square-zero rigidity at level `0`: a map of group schemes `T_{R_0} ⟶ U_0` whose base change
+to the residue field is the special-fiber identification is `torusOpenLiftIso 0`. -/
+lemma eq_torusOpenLiftIso_zero_hom
+    (φ : TauCeti.SplitTorus.groupScheme (TruncRing ϖ 0) (Fin g) ⟶
+      Grp.mk (torusOpenLift 𝒜 ϖ hϖ j 0))
+    (hφ : (splitTorusTruncZeroIso ϖ hϖ g).inv ≫
+      (Over.pullback (specTruncToResidue ϖ hϖ 0)).mapGrp.map φ =
+      (torusOpenLiftResidueIso 𝒜 ϖ hϖ j 0).hom) :
+    φ = (torusOpenLiftIso 𝒜 ϖ hϖ j 0).hom :=
+  letI : Algebra (TruncRing ϖ 0) (IsLocalRing.ResidueField V) := (truncToResidue ϖ hϖ 0).toAlgebra
+  (existsUnique_affineGrpHom_lift_of_sqZero (truncToResidue_surjective ϖ hϖ 0)
+    (truncToResidue_zero_ker_sq_eq_bot ϖ hϖ) g (torusOpenLiftResidueIso 𝒜 ϖ hϖ j 0)).unique
+    hφ (torusOpenLiftIso_zero_compat 𝒜 ϖ hϖ j)
+
+/-- Square-zero rigidity at level `n + 1`: a map of group schemes `T_{R_{n+1}} ⟶ U_{n+1}` whose
+base change to `R_n` is `torusOpenLiftIso n` is `torusOpenLiftIso (n + 1)`. -/
+lemma eq_torusOpenLiftIso_succ_hom (n : ℕ)
+    (φ : TauCeti.SplitTorus.groupScheme (TruncRing ϖ (n + 1)) (Fin g) ⟶
+      Grp.mk (torusOpenLift 𝒜 ϖ hϖ j (n + 1)))
+    (hφ : (splitTorusTruncStepIso ϖ n g).inv ≫
+      (Over.pullback (specTruncFactor ϖ n)).mapGrp.map φ ≫
+      (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).hom = (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom) :
+    φ = (torusOpenLiftIso 𝒜 ϖ hϖ j (n + 1)).hom :=
+  letI : Algebra (TruncRing ϖ (n + 1)) (TruncRing ϖ n) := (truncFactor ϖ n).toAlgebra
+  (existsUnique_affineGrpHom_lift_of_sqZero (truncFactor_surjective ϖ n)
+    (truncFactor_ker_sq_eq_bot ϖ n) g
+    (torusOpenLiftIso 𝒜 ϖ hϖ j n ≪≫ (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).symm)).unique
+    (comp_eq_trans_symm_hom _ _ _ _ hφ)
+    (comp_eq_trans_symm_hom _ _ _ _ (torusOpenLiftIso_step_compat 𝒜 ϖ hϖ j n))
+
+/-- Any compatible family of group-scheme morphisms `T_{R_n} ⟶ 𝒜_n` reducing to `j` on the
+special fiber is the family of composites `T_{R_n} ≅ U_n ↪ 𝒜_n`. By induction on `n`: the image
+of `f n` lies in `U_n`, so `f n` factors through a map of group schemes `T_{R_n} ⟶ U_n`, which
+square-zero rigidity identifies with `torusOpenLiftIso n`. -/
+private theorem eq_torusOpenLiftIso_comp_incl_of_compat
+    (f : ∀ n : ℕ, (TauCeti.SplitTorus.groupScheme (TruncRing ϖ n) (Fin g)).X ⟶ truncFiber 𝒜 ϖ n)
+    (hf_mon : ∀ n, IsMonHom (f n))
+    (hf_zero : (splitTorusTruncZeroIso ϖ hϖ g).inv.hom.hom ≫
+      (Over.pullback (specTruncToResidue ϖ hϖ 0)).map (f 0) ≫
+      (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom = j)
+    (hf_compat : ∀ n, (splitTorusTruncStepIso ϖ n g).inv.hom.hom ≫
+      (Over.pullback (specTruncFactor ϖ n)).map (f (n + 1)) ≫
+      (truncFiberStepIso 𝒜 ϖ n).hom = f n) (n : ℕ) :
+    f n = (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.hom ≫ torusOpenLiftIncl 𝒜 ϖ hϖ j n := by
+  induction n with
+  | zero =>
+    have := hf_mon 0
+    have hrange : Set.range (f 0).left ⊆ Set.range (torusOpenLiftIncl 𝒜 ϖ hϖ j 0).left :=
+      range_left_subset_of_comp_map_comp_eq (specTruncToResidue ϖ hϖ 0)
+        (splitTorusTruncZeroIso ϖ hϖ g) (f 0) (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom j hf_zero
+        (IsUniversalHomeomorphism.isHomeomorph _).surjective _
+        fun z hz ↦ (mem_torusOpenSet_iff 𝒜 ϖ hϖ j 0 z).mpr hz
+    have : IsOpenImmersion ((Over.pullback (specTruncToResidue ϖ hϖ 0)).map
+        (torusOpenLiftIncl 𝒜 ϖ hϖ j 0)).left := isOpenImmersion_overPullback_map _ _
+    have : Mono ((Over.pullback (specTruncToResidue ϖ hϖ 0)).map (torusOpenLiftIncl 𝒜 ϖ hϖ j 0) ≫
+        (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom) :=
+      (Over.forget _).mono_of_mono_map (by rw [Functor.map_comp]; infer_instance)
+    have hfac := liftGrpThroughOpen_comp (torusOpenLiftIncl 𝒜 ϖ hϖ j 0) (f 0) hrange
+    have hφ := eq_torusOpenLiftIso_zero_hom 𝒜 ϖ hϖ j _
+      (mapGrp_fac_of_comp_map_comp_eq (specTruncToResidue ϖ hϖ 0)
+        (splitTorusTruncZeroIso ϖ hϖ g).inv _ (torusOpenLiftResidueIso 𝒜 ϖ hϖ j 0).hom
+        (torusOpenLiftIncl 𝒜 ϖ hϖ j 0) (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom j
+        (torusOpenLiftResidueIso_hom_comp 𝒜 ϖ hϖ j 0) (f 0) hfac hf_zero)
+    exact (hφ ▸ hfac).symm
+  | succ n ih =>
+    have := hf_mon (n + 1)
+    have hrange : Set.range (f (n + 1)).left ⊆
+        Set.range (torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1)).left :=
+      range_left_subset_of_comp_map_comp_eq (specTruncFactor ϖ n)
+        (splitTorusTruncStepIso ϖ n g) (f (n + 1)) (truncFiberStepIso 𝒜 ϖ n).hom (f n)
+        (hf_compat n) (IsUniversalHomeomorphism.isHomeomorph _).surjective _
+        fun z hz ↦ fst_mem_range_of_mem_range (specTruncFactor ϖ n)
+          (torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1)) (truncFiberStepIso 𝒜 ϖ n)
+          (torusOpenLiftIncl 𝒜 ϖ hϖ j n) (torusOpenLiftStepIso_range 𝒜 ϖ hϖ j n) z
+          (mem_range_left_of_eq_comp ih hz)
+    have : Mono (torusOpenLiftIncl 𝒜 ϖ hϖ j n) :=
+      (Over.forget _).mono_of_mono_map
+        (show Mono (torusOpenLiftIncl 𝒜 ϖ hϖ j n).left from inferInstance)
+    have hfac := liftGrpThroughOpen_comp (torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1)) (f (n + 1)) hrange
+    have hφ := eq_torusOpenLiftIso_succ_hom 𝒜 ϖ hϖ j n _
+      (mapGrp_step_fac_of_comp_map_comp_eq (specTruncFactor ϖ n)
+        (splitTorusTruncStepIso ϖ n g).inv _ (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).hom
+        (torusOpenLiftIso 𝒜 ϖ hϖ j n).hom (torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1))
+        (truncFiberStepIso 𝒜 ϖ n).hom (torusOpenLiftIncl 𝒜 ϖ hϖ j n)
+        (torusOpenLiftStepIso_hom_comp_incl 𝒜 ϖ hϖ j n) (f (n + 1)) hfac (f n) ih (hf_compat n))
+    exact (hφ ▸ hfac).symm
 
 /-- Any compatible family of group-scheme morphisms `T_{R_n} ⟶ 𝒜_n` reducing to `j` on the
 special fiber coincides with `(formalTorusLift 𝒜 ϖ hϖ j).liftHom`. -/
@@ -265,118 +518,8 @@ theorem formalTorusLift_liftHom_eq_of_compat
     (hf_compat : ∀ n, (splitTorusTruncStepIso ϖ n g).inv.hom.hom ≫
       (Over.pullback (specTruncFactor ϖ n)).map (f (n + 1)) ≫
       (truncFiberStepIso 𝒜 ϖ n).hom = f n) :
-    f = (formalTorusLift 𝒜 ϖ hϖ j).liftHom := by
-  funext n; induction n with
-  | zero =>
-    have _ := hf_mon 0
-    have hrange : Set.range (f 0).left ⊆ Set.range (torusOpenLiftIncl 𝒜 ϖ hϖ j 0).left := by
-      rintro _ ⟨x, rfl⟩
-      let q₀ := Limits.pullback.fst (TauCeti.SplitTorus.groupScheme (TruncRing ϖ 0) (Fin g)).X.hom
-        (specTruncToResidue ϖ hϖ 0)
-      obtain ⟨y, rfl⟩ := (IsUniversalHomeomorphism.isHomeomorph q₀).surjective x
-      have hfst : ((Over.pullback (specTruncToResidue ϖ hϖ 0)).map (f 0)).left ≫
-          Limits.pullback.fst (truncFiber 𝒜 ϖ 0).hom (specTruncToResidue ϖ hϖ 0) =
-          q₀ ≫ (f 0).left := pullback.lift_fst _ _ _
-      rw [← Scheme.Hom.comp_apply, ← hfst, Scheme.Hom.comp_apply, mem_torusOpenSet_iff]
-      let t := (splitTorusTruncZeroIso ϖ hϖ g).hom.hom.hom.left y
-      have hy : (splitTorusTruncZeroIso ϖ hϖ g).inv.hom.hom.left t = y :=
-        congrArg (fun φ ↦ φ.hom.hom.left y) (splitTorusTruncZeroIso ϖ hϖ g).hom_inv_id
-      have hz := congrArg (fun m ↦ m.left t) hf_zero
-      rw [Over.comp_left, Scheme.Hom.comp_apply, hy] at hz
-      change (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom.left
-          (((Over.pullback (specTruncToResidue ϖ hϖ 0)).map (f 0)).left y) = j.left t at hz
-      rw [hz]; exact Set.mem_range_self t
-    set fLift := liftGrpThroughOpen (torusOpenLiftIncl 𝒜 ϖ hϖ j 0) (f 0) hrange
-    have hfLift_fac : fLift.hom.hom ≫ torusOpenLiftIncl 𝒜 ϖ hϖ j 0 = f 0 :=
-      liftGrpThroughOpen_comp _ _ hrange
-    have hcompat0 : (splitTorusTruncZeroIso ϖ hϖ g).inv ≫
-        (Over.pullback (specTruncToResidue ϖ hϖ 0)).mapGrp.map fLift =
-        (torusOpenLiftResidueIso 𝒜 ϖ hϖ j 0).hom := by
-      apply Grp.hom_ext
-      have : IsOpenImmersion ((Over.pullback (specTruncToResidue ϖ hϖ 0)).map
-          (torusOpenLiftIncl 𝒜 ϖ hϖ j 0)).left := isOpenImmersion_overPullback_map _ _
-      have : Mono ((Over.pullback (specTruncToResidue ϖ hϖ 0)).map
-          (torusOpenLiftIncl 𝒜 ϖ hϖ j 0) ≫ (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom) :=
-        (Over.forget _).mono_of_mono_map (by rw [Functor.map_comp]; infer_instance)
-      let w : ((Over.pullback (specTruncToResidue ϖ hϖ 0)).mapGrp.obj
-          (Grp.mk (torusOpenLift 𝒜 ϖ hϖ j 0))).X ⟶ _ :=
-        (Over.pullback (specTruncToResidue ϖ hϖ 0)).map (torusOpenLiftIncl 𝒜 ϖ hϖ j 0) ≫
-          (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom
-      have : Mono w := ‹_›
-      refine (cancel_mono w).mp ?_
-      have h1 := grpMap_comp_over_eq (specTruncToResidue ϖ hϖ 0)
-        (splitTorusTruncZeroIso ϖ hϖ g).inv.hom.hom fLift (torusOpenLiftIncl 𝒜 ϖ hϖ j 0)
-        (truncFiberToResidueIso 𝒜 ϖ hϖ 0).hom (w := w) rfl
-      have hR : (torusOpenLiftResidueIso 𝒜 ϖ hϖ j 0).hom.hom.hom ≫ w = j :=
-        torusOpenLiftResidueIso_hom_comp 𝒜 ϖ hϖ j 0
-      rw [hR, Grp.comp_hom_hom, ← h1, hfLift_fac, hf_zero]
-    let _ : Algebra (TruncRing ϖ 0) (IsLocalRing.ResidueField V) := (truncToResidue ϖ hϖ 0).toAlgebra
-    have hfLift_eq : fLift = (torusOpenLiftIso 𝒜 ϖ hϖ j 0).hom :=
-      (existsUnique_affineGrpHom_lift_of_sqZero (truncToResidue_surjective ϖ hϖ 0)
-        (truncToResidue_zero_ker_sq_eq_bot ϖ hϖ) g (torusOpenLiftResidueIso 𝒜 ϖ hϖ j 0)).unique
-        hcompat0 (torusOpenLiftIso_zero_compat 𝒜 ϖ hϖ j)
-    rw [← hfLift_fac, hfLift_eq]; rfl
-  | succ n ih =>
-    have _ := hf_mon (n + 1)
-    have hrange : Set.range (f (n + 1)).left ⊆ Set.range (torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1)).left := by
-      rintro _ ⟨x, rfl⟩
-      let qn := Limits.pullback.fst (TauCeti.SplitTorus.groupScheme (TruncRing ϖ (n + 1)) (Fin g)).X.hom
-        (specTruncFactor ϖ n)
-      obtain ⟨y, rfl⟩ := (IsUniversalHomeomorphism.isHomeomorph qn).surjective x
-      let t := (splitTorusTruncStepIso ϖ n g).hom.hom.hom.left y
-      have hy : (splitTorusTruncStepIso ϖ n g).inv.hom.hom.left t = y :=
-        congrArg (fun φ ↦ φ.hom.hom.left y) (splitTorusTruncStepIso ϖ n g).hom_inv_id
-      have hfn_mem : (f n).left t ∈ Set.range (torusOpenLiftIncl 𝒜 ϖ hϖ j n).left := by
-        rw [ih]; exact Set.mem_range_self ((torusOpenLiftIso 𝒜 ϖ hϖ j n).hom.hom.hom.left t)
-      rw [← torusOpenLiftStepIso_range 𝒜 ϖ hϖ j n] at hfn_mem
-      have hmap_mem := (mem_range_comp_iso_iff _ ((Over.forget _).mapIso
-        (truncFiberStepIso 𝒜 ϖ n)) ((f n).left t)).mp hfn_mem
-      rw [range_overPullback_map_of_isOpenImmersion] at hmap_mem
-      have hz := congrArg (fun m ↦ m.left t) (hf_compat n)
-      rw [Over.comp_left, Scheme.Hom.comp_apply, hy] at hz
-      change (truncFiberStepIso 𝒜 ϖ n).hom.left
-          (((Over.pullback (specTruncFactor ϖ n)).map (f (n + 1))).left y) = (f n).left t at hz
-      have hinv : (truncFiberStepIso 𝒜 ϖ n).inv.left ((f n).left t) =
-          ((Over.pullback (specTruncFactor ϖ n)).map (f (n + 1))).left y := by
-        rw [← hz, ← Scheme.Hom.comp_apply,
-          show (truncFiberStepIso 𝒜 ϖ n).hom.left ≫ (truncFiberStepIso 𝒜 ϖ n).inv.left = 𝟙 _ from
-            congrArg Over.Hom.left (truncFiberStepIso 𝒜 ϖ n).hom_inv_id]; rfl
-      have hfst : ((Over.pullback (specTruncFactor ϖ n)).map (f (n + 1))).left ≫
-          Limits.pullback.fst (truncFiber 𝒜 ϖ (n + 1)).hom (specTruncFactor ϖ n) =
-          qn ≫ (f (n + 1)).left := pullback.lift_fst _ _ _
-      rw [Functor.mapIso_inv, Over.forget_map, hinv, ← Scheme.Hom.comp_apply, hfst,
-        Scheme.Hom.comp_apply] at hmap_mem; exact hmap_mem
-    set fLift := liftGrpThroughOpen (torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1)) (f (n + 1)) hrange
-    have hfLift_fac : fLift.hom.hom ≫ torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1) = f (n + 1) :=
-      liftGrpThroughOpen_comp _ _ hrange
-    have hcompatS : (splitTorusTruncStepIso ϖ n g).inv ≫
-        (Over.pullback (specTruncFactor ϖ n)).mapGrp.map fLift =
-        (torusOpenLiftIso 𝒜 ϖ hϖ j n ≪≫ (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).symm).hom := by
-      rw [← cancel_mono (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).hom]
-      simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-      apply Grp.hom_ext
-      have : Mono (torusOpenLiftIncl 𝒜 ϖ hϖ j n) :=
-        (Over.forget _).mono_of_mono_map (show Mono (torusOpenLiftIncl 𝒜 ϖ hϖ j n).left from inferInstance)
-      refine (cancel_mono (torusOpenLiftIncl 𝒜 ϖ hϖ j n)).mp ?_
-      have h1 := grpMap_comp_over_eq (specTruncFactor ϖ n) (splitTorusTruncStepIso ϖ n g).inv.hom.hom
-        fLift (torusOpenLiftIncl 𝒜 ϖ hϖ j (n + 1)) (truncFiberStepIso 𝒜 ϖ n).hom
-        (torusOpenLiftStepIso_hom_comp_incl 𝒜 ϖ hϖ j n).symm
-      rw [Grp.comp_hom_hom, Grp.comp_hom_hom, ← Category.assoc,
-        Category.assoc _ (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).hom.hom.hom,
-        ← h1, hfLift_fac, hf_compat n, ih]; rfl
-    let _ : Algebra (TruncRing ϖ (n + 1)) (TruncRing ϖ n) := (truncFactor ϖ n).toAlgebra
-    have hstep0 : (splitTorusTruncStepIso ϖ n g).inv ≫
-        (Over.pullback (specTruncFactor ϖ n)).mapGrp.map (torusOpenLiftIso 𝒜 ϖ hϖ j (n + 1)).hom =
-        (torusOpenLiftIso 𝒜 ϖ hϖ j n ≪≫ (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).symm).hom := by
-      rw [← cancel_mono (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).hom]
-      simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id, Category.comp_id,
-        torusOpenLiftIso_step_compat]
-    have hfLift_eq : fLift = (torusOpenLiftIso 𝒜 ϖ hϖ j (n + 1)).hom :=
-      (existsUnique_affineGrpHom_lift_of_sqZero (truncFactor_surjective ϖ n)
-        (truncFactor_ker_sq_eq_bot ϖ n) g
-        (torusOpenLiftIso 𝒜 ϖ hϖ j n ≪≫ (torusOpenLiftStepIso 𝒜 ϖ hϖ j n).symm)).unique
-        hcompatS hstep0
-    rw [← hfLift_fac, hfLift_eq]; rfl
+    f = (formalTorusLift 𝒜 ϖ hϖ j).liftHom :=
+  funext (eq_torusOpenLiftIso_comp_incl_of_compat 𝒜 ϖ hϖ j f hf_mon hf_zero hf_compat)
 
 /-- Main theorem: there is a unique compatible family of group-scheme morphisms
 `T_{R_n} ⟶ 𝒜_n` over `Spec (V ⧸ (ϖ^{n+1}))` reducing to `j : T_k ⟶ 𝒜_k` on the special fiber. -/
@@ -388,7 +531,8 @@ theorem existsUnique_formalTorusLift :
       (∀ n, (splitTorusTruncStepIso ϖ n g).inv.hom.hom ≫
         (Over.pullback (specTruncFactor ϖ n)).map (f (n + 1)) ≫ (truncFiberStepIso 𝒜 ϖ n).hom = f n) :=
   ⟨(formalTorusLift 𝒜 ϖ hϖ j).liftHom, ⟨(formalTorusLift 𝒜 ϖ hϖ j).isMonHom_liftHom,
-      (formalTorusLift 𝒜 ϖ hϖ j).liftHom_zero, (formalTorusLift 𝒜 ϖ hϖ j).liftHom_compat⟩,
+      (formalTorusLift 𝒜 ϖ hϖ j).liftHom_zero.comp_eq,
+      fun n ↦ ((formalTorusLift 𝒜 ϖ hϖ j).liftHom_compat n).comp_eq⟩,
     fun f ⟨h1, h2, h3⟩ ↦ formalTorusLift_liftHom_eq_of_compat 𝒜 ϖ hϖ j f h1 h2 h3⟩
 
 end FormalTorusLift

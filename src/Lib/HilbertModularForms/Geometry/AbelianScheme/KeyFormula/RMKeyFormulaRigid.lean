@@ -1,6 +1,5 @@
 module
 
-public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.GlobalBasis
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.GlobalBasisAnyChar
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.RMKeyFormulaProj
 public import Lib.HilbertModularForms.Geometry.Engine.OpenImmersionAmple

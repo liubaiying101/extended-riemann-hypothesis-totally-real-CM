@@ -4,8 +4,7 @@ public import Lib.HilbertModularForms.Silliman.ConstTerm.EtaleCover.IdealTorsion
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Product
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
-import Lib.HilbertModularForms.Geometry.Crystalline.AbelianOmegaPullbackAux1
-import Lib.HilbertModularForms.Geometry.Crystalline.AbelianOmegaPullbackAux2
+import Lib.HilbertModularForms.Geometry.Engine.RelativeDifferentialsHelpers
 import Mathlib.Tactic.Lemma
 
 /-!

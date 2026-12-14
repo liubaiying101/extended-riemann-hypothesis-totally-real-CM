@@ -1,6 +1,6 @@
 module
 
-public import Lib.HilbertModularForms.Geometry.Engine.BaseChange.GlobalCyclotomicSetup
+public import Lib.HilbertModularForms.Geometry.Engine.BaseChange.CyclotomicEmbedding
 public import Lib.HilbertModularForms.Geometry.Engine.MinCompactData
 public import Lib.HilbertModularForms.Geometry.Engine.RMTateLevelQSeries
 public import Lib.HilbertModularForms.Silliman.Rationality.AugThetaForms

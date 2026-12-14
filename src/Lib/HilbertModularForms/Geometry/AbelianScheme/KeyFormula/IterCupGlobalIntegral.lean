@@ -7,7 +7,6 @@ public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.TopDirec
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.LocallyConstantRank
 import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.CechCupChangeBase
-import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.IterCupGlobalAux
 import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.TopDirectImageAux
 import Mathlib.Tactic.HaveI
 import Mathlib.Tactic.Lemma

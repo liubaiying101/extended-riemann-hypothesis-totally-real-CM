@@ -1,6 +1,8 @@
 module
 
 public import Lib.HilbertModularForms.Geometry.AbelianScheme.KeyFormula.PolChernExposed
+public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
+public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
