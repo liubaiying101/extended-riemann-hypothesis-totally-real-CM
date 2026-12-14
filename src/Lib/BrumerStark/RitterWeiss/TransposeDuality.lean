@@ -76,8 +76,9 @@ theorem nonempty_transpose_baseChange {P₀ P₁ : Type} [AddCommGroup P₀]
 /-- **DK Lemma A.8 (integral form)**: the contragredient transpose of `Vθ → Bθ` over `ℤ[G]` is
 isomorphic to the finite-unit Selmer presentation `SelmerPresentationModule F H Sram rd.top.S' D.T`. -/
 theorem nonempty_integralTranspose_selmerPres (D : DKSData ℓ F H)
+    {C : PlaceChoice F H}
     (Sram : Finset (HeightOneSpectrum (𝓞 F))) (hSram : IsRamifiedPrimeSet F H Sram)
-    (rd : RichDiagram F H Sram D.T) :
+    (rd : RichDiagram F H Sram D.T C) :
     Nonempty (PresentationTranspose (groupRingInvolution ℤ (H ≃ₐ[F] H)) (vToBLin F H rd)
       ≃ₗ[MonoidAlgebra ℤ (H ≃ₐ[F] H)] SelmerPresentationModule F H Sram rd.top.S' D.T) := by
   have hS_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ Sram →
@@ -185,8 +186,9 @@ theorem nonempty_integralTranspose_selmerPres (D : DKSData ℓ F H)
 /-- **DK `(P3)` / Lemma A.8**: the transpose of `minusQuadraticPresentation` over `R = ℤ_ℓ[G]⁻` is
 `R`-linearly isomorphic to `R ⊗ Sel_Σ^T(H)`. -/
 theorem nonempty_transposeEquiv (D : DKSData ℓ F H)
+    {C : PlaceChoice F H}
     (Sram : Finset (HeightOneSpectrum (𝓞 F))) (hSram : IsRamifiedPrimeSet F H Sram)
-    (rd : RichDiagram F H Sram D.T) :
+    (rd : RichDiagram F H Sram D.T C) :
     Nonempty (PresentationTranspose
         (minusGroupRingInvolution ℤ_[ℓ] (H ≃ₐ[F] H) (cmConjAut F H) (cmConjAut_mul_self F H))
         (Matrix.toLin' (minusQuadraticPresentation ℓ F H D Sram hSram rd).rel)

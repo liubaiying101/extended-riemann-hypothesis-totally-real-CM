@@ -116,31 +116,30 @@ lemma brD_hact_zero (sh : MatrixShape) (v : Fin sh.s) (k : ℕ) :
   rw [coactB_rPolyTensorTmul_one (bIn (a, U, g)) Finset.univ _ _ hcoIn, map_sum,
     Fintype.sum_prod_type]
   have hstep : ∀ (p : Fin 2) (h : Fin (k + 1) → Fin 2),
-      mapCoactB (toIntLinearMapOfRPoly F)
+      mapCoactB (rPolyRestrict F)
         (bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh)
           (RationalGL2.tensorB ℤ (barBRStepB 0) (brDMBase sh v (k + 1))))
-          (rPolyTensorTmul 1 (bIn (p, U, h))).val
+          (rPolyTensorTmul 1 (bIn (p, U, h)))
           (cVmatDual a p * ∏ j : Fin (k + 1), cVmat (g j) (h j))) =
       ∑ i : Fin (k + 1), ((-1 : ℤ) ^ i.1) •
         bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (brDMBase sh v k))
           (rPolyTensorTmul (fBRMatEntry sh v (Set.powersetCard.ofFinEmbEquiv.symm U i) p (h i))
-            (b0 (eraseCard U i, h ∘ i.succAbove))).val
+            (b0 (eraseCard U i, h ∘ i.succAbove)))
           (cVmatDual a p * ∏ j : Fin (k + 1), cVmat (g j) (h j)) := fun p h ↦ by
-    rw [mapCoactB_toIntLinearMapOfRPoly_bTmul, hF_val p U h, rPolyTensor_sum_val, bTmul_sum_left]
+    rw [mapCoactB_rPolyRestrict_bTmul, hF_val p U h, bTmul_sum_left]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [show ((((-1 : ℤ) ^ i.1) • rPolyTensorTmul _ _).val) =
-      ((-1 : ℤ) ^ i.1) • (rPolyTensorTmul _ _).val from rfl, bTmul_zsmul_left]
+    rw [bTmul_zsmul_left]
   simp_rw [hstep]
   have hLHS : ∑ p : Fin 2, ∑ h : Fin (k + 1) → Fin 2, ∑ i : Fin (k + 1), ((-1 : ℤ) ^ i.1) •
       bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (brDMBase sh v k))
         (rPolyTensorTmul (fBRMatEntry sh v (Set.powersetCard.ofFinEmbEquiv.symm U i) p (h i))
-          (b0 (eraseCard U i, h ∘ i.succAbove))).val
+          (b0 (eraseCard U i, h ∘ i.succAbove)))
         (cVmatDual a p * ∏ j : Fin (k + 1), cVmat (g j) (h j)) =
       ∑ i : Fin (k + 1), ((-1 : ℤ) ^ i.1) •
         ∑ p : Fin 2, ∑ h : Fin (k + 1) → Fin 2,
           bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (brDMBase sh v k))
             (rPolyTensorTmul (fBRMatEntry sh v (Set.powersetCard.ofFinEmbEquiv.symm U i) p (h i))
-              (b0 (eraseCard U i, h ∘ i.succAbove))).val
+              (b0 (eraseCard U i, h ∘ i.succAbove)))
             (cVmatDual a p * ∏ j : Fin (k + 1), cVmat (g j) (h j)) := by
     rw [Finset.sum_comm]
     conv_lhs => arg 2; ext h; rw [Finset.sum_comm]
@@ -148,10 +147,9 @@ lemma brD_hact_zero (sh : MatrixShape) (v : Fin sh.s) (k : ℕ) :
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.sum_comm, Finset.smul_sum]
     refine Finset.sum_congr rfl fun p _ ↦ (Finset.smul_sum).symm
-  rw [hLHS, hF_val a U g, rPolyTensor_sum_val, map_sum]
+  rw [hLHS, hF_val a U g, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [show ((((-1 : ℤ) ^ i.1) • rPolyTensorTmul _ _).val) =
-    ((-1 : ℤ) ^ i.1) • (rPolyTensorTmul _ _).val from rfl, map_zsmul]
+  rw [map_zsmul]
   congr 1
   have hR := coactB_rPolyTensorTmul_sum (sh := sh) (M := brDMBase sh v k)
     (fBRMatEntry sh v (Set.powersetCard.ofFinEmbEquiv.symm U i) a (g i))
@@ -168,7 +166,7 @@ lemma brD_hact_zero (sh : MatrixShape) (v : Fin sh.s) (k : ℕ) :
     (fun qh : Fin 2 × (Fin k → Fin 2) ↦
       bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (brDMBase sh v k))
         (rPolyTensorTmul (fBRMatEntry sh v (Set.powersetCard.ofFinEmbEquiv.symm U i) p qh.1)
-          (b0 (eraseCard U i, qh.2))).val
+          (b0 (eraseCard U i, qh.2)))
         (cAd (a, g i) (p, qh.1) * ∏ j : Fin k, cVmat ((g ∘ i.succAbove) j) (qh.2 j)))
     fun h ↦ ?_).trans (Fintype.sum_prod_type _)
   have h0 : ((Fin.insertNthEquiv (fun _ ↦ Fin 2) i).symm h).1 = h i := rfl
@@ -289,10 +287,10 @@ lemma brD_hact_one (sh : MatrixShape) (v : Fin sh.s) (k : ℕ) :
     rw [← hbIn U h]
   rw [coactB_rPolyTensorTmul_one (bIn (U, g)) Finset.univ _ _ hcoIn, map_sum]
   have hstep : ∀ h : Fin (k + 2) → Fin 2,
-      mapCoactB (toIntLinearMapOfRPoly F)
+      mapCoactB (rPolyRestrict F)
         (bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh)
           (RationalGL2.tensorB ℤ (barBRStepB 1) (brDMBase sh v (k + 2))))
-          (rPolyTensorTmul 1 (bIn (U, h))).val
+          (rPolyTensorTmul 1 (bIn (U, h)))
           ((RationalGL2.weightChar ℤ (-1) 1 : RationalGL2.OB ℤ) * ∏ j : Fin (k + 2), cVmat (g j) (h j))) =
       ∑ p : { p : Fin (k + 2) × Fin (k + 2) // p.1 < p.2 },
         ((-1 : ℤ) ^ (p.1.1.val + p.1.2.val)) •
@@ -300,18 +298,16 @@ lemma brD_hact_one (sh : MatrixShape) (v : Fin sh.s) (k : ℕ) :
             (rPolyTensorTmul
               (fBRDet2Entry sh v (Set.powersetCard.ofFinEmbEquiv.symm U p.1.1)
                 (Set.powersetCard.ofFinEmbEquiv.symm U p.1.2) (h p.1.1) (h p.1.2))
-              (b0 (eraseCard2 U p.1.1 p.1.2 p.2, h ∘ erase2Emb p.1.1 p.1.2 p.2))).val
+              (b0 (eraseCard2 U p.1.1 p.1.2 p.2, h ∘ erase2Emb p.1.1 p.1.2 p.2)))
             ((RationalGL2.weightChar ℤ (-1) 1 : RationalGL2.OB ℤ) *
               ∏ j : Fin (k + 2), cVmat (g j) (h j)) := fun h ↦ by
-    rw [mapCoactB_toIntLinearMapOfRPoly_bTmul, hF_val U h, rPolyTensor_sum_val, bTmul_sum_left]
+    rw [mapCoactB_rPolyRestrict_bTmul, hF_val U h, bTmul_sum_left]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [show ((((-1 : ℤ) ^ (p.1.1.val + p.1.2.val)) • rPolyTensorTmul _ _).val) =
-      ((-1 : ℤ) ^ (p.1.1.val + p.1.2.val)) • (rPolyTensorTmul _ _).val from rfl, bTmul_zsmul_left]
+    rw [bTmul_zsmul_left]
   simp_rw [hstep]
-  rw [Finset.sum_comm, hF_val U g, rPolyTensor_sum_val, map_sum]
+  rw [Finset.sum_comm, hF_val U g, map_sum]
   refine Finset.sum_congr rfl fun ⟨⟨a, b⟩, hab⟩ _ ↦ ?_
-  rw [← Finset.smul_sum, show ((((-1 : ℤ) ^ (a.val + b.val)) • rPolyTensorTmul _ _).val) =
-    ((-1 : ℤ) ^ (a.val + b.val)) • (rPolyTensorTmul _ _).val from rfl, map_zsmul]
+  rw [← Finset.smul_sum, map_zsmul]
   congr 1
   have hR := coactB_rPolyTensorTmul_sum (sh := sh) (M := brDMBase sh v k)
     (fBRDet2Entry sh v (Set.powersetCard.ofFinEmbEquiv.symm U a)
@@ -332,7 +328,7 @@ lemma brD_hact_one (sh : MatrixShape) (v : Fin sh.s) (k : ℕ) :
         (rPolyTensorTmul
           (fBRDet2Entry sh v (Set.powersetCard.ofFinEmbEquiv.symm U a)
             (Set.powersetCard.ofFinEmbEquiv.symm U b) qh.1.1 qh.1.2)
-          (b0 (eraseCard2 U a b hab, qh.2))).val
+          (b0 (eraseCard2 U a b hab, qh.2)))
         ((RationalGL2.weightChar ℤ (-1) 1 : RationalGL2.OB ℤ) *
           cVmat (g a) qh.1.1 * cVmat (g b) qh.1.2 *
           ∏ j : Fin k, cVmat ((g ∘ erase2Emb a b hab) j) (qh.2 j)))

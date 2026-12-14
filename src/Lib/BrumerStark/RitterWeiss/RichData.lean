@@ -32,10 +32,11 @@ variable (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H]
   [Algebra F H] [IsGalois F H]
 
 /-- Enriched Ritter–Weiss diagram data bundling `RichTopData`, `RichBottomData`, `RitterWeissData`,
-the intermediate module `Wθ`, and the exact snake-lemma and kernel compatibilities. -/
-structure RichDiagram (S T : Finset (HeightOneSpectrum (𝓞 F))) where
-  top : RichTopData F H S T
-  bot : RichBottomData F H S top.S' top.hSS' top.wInf top.wFin
+the intermediate module `Wθ`, and the exact snake-lemma and kernel compatibilities for a prescribed
+`PlaceChoice`. -/
+structure RichDiagram (S T : Finset (HeightOneSpectrum (𝓞 F))) (C : PlaceChoice F H) where
+  top : RichTopData F H S T C
+  bot : RichBottomData F H S top.S' top.hSS' top.wInf C.wFin
   rw : RitterWeissData F H S T
   Wθ : Rep ℤ (GalG F H)
   vToWθ : rw.Vθ ⟶ Wθ
@@ -45,55 +46,71 @@ structure RichDiagram (S T : Finset (HeightOneSpectrum (𝓞 F))) where
   wθToBθ_comp_bθToX : wθToBθ ≫ (rw.bToNabla ≫ rw.nablaToX) = 0
   shortExact_wθ_bθ_X :
     (ShortComplex.mk wθToBθ (rw.bToNabla ≫ rw.nablaToX) wθToBθ_comp_bθToX).ShortExact
-  vθIso : rw.Vθ ≅ kernel (richθ F H S T top.S' top.wInf top.wFin top.ψInf top.ψFin)
-  wθIso : Wθ ≅ kernel (smoothθW F H S top.S' top.wInf top.wFin)
+  vθIso : rw.Vθ ≅ kernel (richθ F H S T top.S' top.wInf C.wFin top.ψInf C.ψ)
+  wθIso : Wθ ≅ kernel (smoothθW F H S top.S' top.wInf C.wFin)
   bθIso : rw.Bθ ≅ kernel bot.θB
   uToV_comm :
     rw.uToV ≫ vθIso.hom ≫
-        kernel.ι (richθ F H S T top.S' top.wInf top.wFin top.ψInf top.ψFin) =
+        kernel.ι (richθ F H S T top.S' top.wInf C.wFin top.ψInf C.ψ) =
       smoothSUnitsToSmoothIdelesAux F H S T ≫
-        richJToV F H S T top.S' top.hSS' top.hS'T top.wInf top.wFin
+        richJToV F H S T top.S' top.hSS' top.hS'T top.wInf C.wFin
   vToW_comm :
-    vθIso.inv ≫ vToWθ ≫ wθIso.hom ≫ kernel.ι (smoothθW F H S top.S' top.wInf top.wFin) =
-      kernel.ι (richθ F H S T top.S' top.wInf top.wFin top.ψInf top.ψFin) ≫
-        richVToW F H S T top.S' top.wInf top.wFin
+    vθIso.inv ≫ vToWθ ≫ wθIso.hom ≫ kernel.ι (smoothθW F H S top.S' top.wInf C.wFin) =
+      kernel.ι (richθ F H S T top.S' top.wInf C.wFin top.ψInf C.ψ) ≫
+        richVToW F H S T top.S' top.wInf C.wFin
   wToB_comm :
     wθIso.inv ≫ wθToBθ ≫ bθIso.hom ≫ kernel.ι bot.θB =
-      kernel.ι (smoothθW F H S top.S' top.wInf top.wFin) ≫ bot.γ
+      kernel.ι (smoothθW F H S top.S' top.wInf C.wFin) ≫ bot.γ
   bToX_comm :
     bθIso.inv ≫ rw.bToNabla ≫ rw.nablaToX ≫ bot.ker_θY_iso.inv ≫
         kernel.ι (TauCeti.permutationAugmentation ℤ (GalG F H) (PlacesAbove F H Finset.univ S)) =
       kernel.ι bot.θB ≫ bot.bToY
-  snake_comm : ∀ (w : Wθ.V) (v0 : (smoothV F H T top.S' top.wInf top.wFin).V)
+  snake_comm : ∀ (w : Wθ.V) (v0 : (smoothV F H T top.S' top.wInf C.wFin).V)
       (c : (ideleClassRep F H).V),
-    (richVToW F H S T top.S' top.wInf top.wFin).hom v0 =
-      (kernel.ι (smoothθW F H S top.S' top.wInf top.wFin)).hom (wθIso.hom.hom w) →
+    (richVToW F H S T top.S' top.wInf C.wFin).hom v0 =
+      (kernel.ι (smoothθW F H S top.S' top.wInf C.wFin)).hom (wθIso.hom.hom w) →
     (Rep.splittingModuleIncl (ideleClassRep F H) (globalFundamentalClass F H)).hom c =
-      (richθ F H S T top.S' top.wInf top.wFin top.ψInf top.ψFin).hom v0 →
+      (richθ F H S T top.S' top.wInf C.wFin top.ψInf C.ψ).hom v0 →
     rw.clToNabla.hom (Additive.ofMul (ideleClassToRayClassSHom F H S T c.toMul)) =
       rw.bToNabla.hom (wθToBθ.hom w)
 
 /-- Free `ℤ[G]`-basis of `rd.rw.Bθ.ρ.asModule` transported along `rd.bθIso`. -/
-def RichDiagram.basisBθ {S T : Finset (HeightOneSpectrum (𝓞 F))}
-    (rd : RichDiagram F H S T) :
+def RichDiagram.basisBθ {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) :
     Module.Basis (Fin rd.bot.rankB) (MonoidAlgebra ℤ (GalG F H)) rd.rw.Bθ.ρ.asModule :=
   rd.bot.basisKerθB.map
     (Rep.equivalenceModuleMonoidAlgebra.functor.mapIso rd.bθIso.symm).toLinearEquiv
 
+/-- The global module `V = V₀ ⊞ J_rest` of `rd`. -/
+abbrev RichDiagram.V {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) : Rep ℤ (GalG F H) :=
+  smoothV F H T rd.top.S' rd.top.wInf C.wFin
+
+/-- The local-to-global map `θ : V ⟶ 𝔒` of `rd`. -/
+abbrev RichDiagram.θ {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) : rd.V ⟶ globalSplittingModule F H :=
+  richθ F H S T rd.top.S' rd.top.wInf C.wFin rd.top.ψInf C.ψ
+
+/-- The projection `V ⟶ W` of `rd`. -/
+abbrev RichDiagram.vToW {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) : rd.V ⟶ smoothW F H S rd.top.S' rd.top.wInf C.wFin :=
+  richVToW F H S T rd.top.S' rd.top.wInf C.wFin
+
 /-- Existence of an enriched Ritter–Weiss diagram for any disjoint finite sets `S, T` with `S`
-containing all finite primes ramified in `H / F`. -/
+containing all finite primes ramified in `H / F` and any prescribed `PlaceChoice`. -/
 theorem exists_richDiagram (S T : Finset (HeightOneSpectrum (𝓞 F)))
     (hdisj : Disjoint S T)
-    (hS_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S → Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal) :
-    Nonempty (RichDiagram F H S T) := by
+    (hS_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S → Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal)
+    (C : PlaceChoice F H) :
+    Nonempty (RichDiagram F H S T C) := by
   classical
-  obtain ⟨top⟩ := exists_richTopData F H S T hdisj hS_ram
-  obtain ⟨bot⟩ := exists_richBottomData F H S top.S' top.hSS' hS_ram top.hcov top.wInf top.wFin
-  let θ := richθ F H S T top.S' top.wInf top.wFin top.ψInf top.ψFin
-  let θW := smoothθW F H S top.S' top.wInf top.wFin
+  obtain ⟨top⟩ := exists_richTopData F H S T hdisj hS_ram C
+  obtain ⟨bot⟩ := exists_richBottomData F H S top.S' top.hSS' hS_ram top.hcov top.wInf C.wFin
+  let θ := richθ F H S T top.S' top.wInf C.wFin top.ψInf C.ψ
+  let θW := smoothθW F H S top.S' top.wInf C.wFin
   let θY := TauCeti.permutationAugmentation ℤ (GalG F H) (PlacesAbove F H Finset.univ S)
-  let jToV := richJToV F H S T top.S' top.hSS' top.hS'T top.wInf top.wFin
-  let vToW := richVToW F H S T top.S' top.wInf top.wFin
+  let jToV := richJToV F H S T top.S' top.hSS' top.hS'T top.wInf C.wFin
+  let vToW := richVToW F H S T top.S' top.wInf C.wFin
   obtain ⟨hzU, hMonoU, hExU⟩ := smoothSUnitsToSmoothIdelesAux_exact F H S T
   obtain ⟨hzCl, hEpiCl, hExCl⟩ := ideleClassToRayClassS_exact F H S T
   have hcommJ : jToV ≫ θ = smoothIdelesToIdeleClassAux F H S T ≫
@@ -132,7 +149,7 @@ theorem exists_richDiagram (S T : Finset (HeightOneSpectrum (𝓞 F)))
       (by rw [← rep_sq_apply bot.comm_γ w, hw, map_zero]; exact rep_comp_zero (kernel.condition bot.θB) b))
     exact ⟨k, (Rep.mono_iff_injective (kernel.ι bot.θB)).1 inferInstance
       (by rw [rep_sq_apply (kernel.lift_ι bot.θB (kernel.ι θW ≫ bot.γ) _) k, hk, hw])⟩
-  have hEpi_θW : Epi θW := epi_smoothθW F H S top.S' top.hcov top.wInf top.wFin
+  have hEpi_θW : Epi θW := epi_smoothθW F H S top.S' top.hcov top.wInf C.wFin
   have hEpi_bθ : Epi bθToYθ := (Rep.epi_iff_surjective _).2 fun y ↦ by
     obtain ⟨b, hb⟩ := (Rep.epi_iff_surjective bot.bToY).1 bot.rowWBY_shortExact.epi_g ((kernel.ι θY).hom y)
     have hAugEx := ShortComplex.exact_of_f_is_kernel

@@ -2,7 +2,7 @@
 # Temporary allowlist for P2 rewrite/delete Lib.* modules failing E0 Sweep 2.
 # Policy: shrink-only (PR 1B enforces failure on stale entries; target = 0 in P3).
 # Excluded by policy: 0 New.* modules, 0 keep/split Lib.* modules.
-# Total: 31 modules (15 MEMCAP, 16 TIMEOUT).
+# Total: 27 modules (12 MEMCAP, 15 TIMEOUT).
 #
 # Format: <module>  # <cluster> | <action> | <E0 status> (<elapsed>s, rss=<MB>MB, anon=<MB>MB)
 
@@ -18,16 +18,8 @@ Lib.AlgebraicGeometry.Neron.Existence.SpreadOut  # AlgGeom | rewrite | TIMEOUT (
 Lib.AlgebraicGeometry.Neron.Existence.SpreadOutModel  # AlgGeom | rewrite | TIMEOUT (600.6s, rss=4924.7MB, anon=2723.5MB)
 Lib.AlgebraicGeometry.Neron.Existence.SpreadOutNeighbourhood  # AlgGeom | rewrite | TIMEOUT (600.5s, rss=6365.8MB, anon=4165.9MB)
 
-# --- Lib/BrumerStark/DyadicRibet (3: rewrite, P2 Lever 5) ---
-Lib.BrumerStark.DyadicRibet.ComplexAcyclicityHelper5  # DyadicRibet | rewrite | MEMCAP (477.8s, rss=16448.6MB, anon=12657.9MB)
-Lib.BrumerStark.DyadicRibet.ComplexAcyclicityHelper6  # DyadicRibet | rewrite | MEMCAP (481.6s, rss=16452.3MB, anon=12659.7MB)
-Lib.BrumerStark.DyadicRibet.FormalMatricesHelper7  # DyadicRibet | rewrite | MEMCAP (560.9s, rss=16385.7MB, anon=12602.7MB)
-
 # --- Lib/NumberTheory/SemistableReduction (1: rewrite, P2/P3 Lever 2.4) ---
 Lib.NumberTheory.SemistableReduction.RMDichotomy  # SemistableReduction | rewrite | MEMCAP (144.6s, rss=16435.7MB, anon=13320.4MB)
-
-# --- Lib/General/Groups/RationalGL2 (1: rewrite, P2 Lever 5) ---
-Lib.General.Groups.RationalGL2.RPolyDef  # RationalGL2 | rewrite | TIMEOUT (600.7s, rss=14405.4MB, anon=12298.2MB)
 
 # --- Lib/HilbertModularForms/Geometry/Engine/Compactification (2: rewrite, P2 Lever 2.2) ---
 Lib.HilbertModularForms.Geometry.Engine.Compactification.NeronMappingDescent  # Compactification | rewrite | MEMCAP (265.2s, rss=16392.6MB, anon=13308.9MB)
@@ -50,3 +42,4 @@ Lib.HilbertModularForms.Silliman.ConstTerm.SiegelOrbitChart.CanonCuspChartComp  
 Lib.HilbertModularForms.Silliman.ConstTerm.TateEval.CuspStalkTriv  # ConstTerm | rewrite | TIMEOUT (601.1s, rss=11177.0MB, anon=6498.4MB)
 Lib.HilbertModularForms.Silliman.ConstTerm.TateEval.CuspStalkTrivSmul  # ConstTerm | rewrite | TIMEOUT (600.9s, rss=11800.7MB, anon=7128.4MB)
 Lib.HilbertModularForms.Silliman.ConstTerm.TateEval.TrivEquivariance  # ConstTerm | rewrite | TIMEOUT (600.8s, rss=12893.2MB, anon=8208.6MB)
+

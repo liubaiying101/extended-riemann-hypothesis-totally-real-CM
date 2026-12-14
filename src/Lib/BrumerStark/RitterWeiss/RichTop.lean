@@ -28,9 +28,10 @@ namespace Lib.BrumerStark.RitterWeiss
 variable (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H]
   [Algebra F H] [IsGalois F H]
 
-/-- Enriched top comparison diagram data for `(H/F, S, T)` exposing `S'`, `wInf`, `wFin`, `ψInf`,
-`ψFin`, and the exactness/commutativity of `richJToV`, `richVToW`, and `richθ`. -/
-structure RichTopData (S T : Finset (HeightOneSpectrum (𝓞 F))) where
+/-- Enriched top comparison diagram data for `(H/F, S, T)` relative to a prescribed finite place
+choice `C`, exposing `S'`, `wInf`, `ψInf`, and the exactness/commutativity of `richJToV`,
+`richVToW`, and `richθ`. -/
+structure RichTopData (S T : Finset (HeightOneSpectrum (𝓞 F))) (C : PlaceChoice F H) where
   S' : Finset (HeightOneSpectrum (𝓞 F))
   hSS' : S ⊆ S'
   hS'T : Disjoint S' T
@@ -38,36 +39,11 @@ structure RichTopData (S T : Finset (HeightOneSpectrum (𝓞 F))) where
   hcov : ∀ σ : GalG F H, ∃ v ∈ S', ∃ w : HeightOneSpectrum (𝓞 H),
     w.asIdeal.LiesOver v.asIdeal ∧ σ ∈ MulAction.stabilizer (GalG F H) w.asIdeal
   wInf : ∀ v : InfinitePlace F, InfPlaceOver F H v
-  wFin : ∀ v : HeightOneSpectrum (𝓞 F),
-    { w : HeightOneSpectrum (𝓞 H) // w.asIdeal.LiesOver v.asIdeal }
   ψInf : ∀ v : InfinitePlace F,
     letI := infPlaceOver_liesOver F H (wInf v)
     Rep.res (InfinitePlace.decompositionHom v (wInf v).1)
       (infiniteLocalSplittingModule (F := F) (H := H) v (wInf v).1) ⟶
     Rep.res (MulAction.stabilizer (GalG F H) (wInf v).1).subtype (globalSplittingModule F H)
-  ψFin : ∀ v : HeightOneSpectrum (𝓞 F),
-    letI := (wFin v).2
-    Rep.res (HeightOneSpectrum.decompositionHom v (wFin v).1)
-      (localSplittingModule (F := F) (H := H) v (wFin v).1) ⟶
-    Rep.res (MulAction.stabilizer (GalG F H) (wFin v).1.asIdeal).subtype
-      (globalSplittingModule F H)
-  ψFin_incl : ∀ v : HeightOneSpectrum (𝓞 F), letI := (wFin v).2
-    (Rep.resFunctor (HeightOneSpectrum.decompositionHom v (wFin v).1)).map
-      (Rep.splittingModuleIncl (localUnitsRep (F := F) (H := H) v (wFin v).1)
-        (localFundamentalClass (F := F) (H := H) v (wFin v).1)) ≫ ψFin v =
-    localUnitsToIdeleClass (F := F) (H := H) v (wFin v).1 ≫
-      (Rep.resFunctor (MulAction.stabilizer (GalG F H) (wFin v).1.asIdeal).subtype).map
-        (Rep.splittingModuleIncl (ideleClassRep F H) (globalFundamentalClass F H))
-  ψFin_proj : ∀ v : HeightOneSpectrum (𝓞 F), letI := (wFin v).2
-    ψFin v ≫ (Rep.resFunctor (MulAction.stabilizer (GalG F H) (wFin v).1.asIdeal).subtype).map
-      (Rep.splittingModuleProj (ideleClassRep F H) (globalFundamentalClass F H)) =
-    (Rep.resFunctor (HeightOneSpectrum.decompositionHom v (wFin v).1)).map
-      (Rep.splittingModuleProj (localUnitsRep (F := F) (H := H) v (wFin v).1)
-        (localFundamentalClass (F := F) (H := H) v (wFin v).1)) ≫
-      resAugIdealMapOfBijective (HeightOneSpectrum.decompositionHom v (wFin v).1)
-        ⟨HeightOneSpectrum.decompositionHom_injective v (wFin v).1,
-          HeightOneSpectrum.decompositionHom_surjective v (wFin v).1⟩
-        (MulAction.stabilizer (GalG F H) (wFin v).1.asIdeal).subtype
   ψInf_incl : ∀ v : InfinitePlace F, letI := infPlaceOver_liesOver F H (wInf v)
     (Rep.resFunctor (InfinitePlace.decompositionHom v (wInf v).1)).map
       (Rep.splittingModuleIncl (infiniteLocalUnitsRep (F := F) (H := H) v (wInf v).1)
@@ -85,50 +61,61 @@ structure RichTopData (S T : Finset (HeightOneSpectrum (𝓞 F))) where
         ⟨InfinitePlace.decompositionHom_injective v (wInf v).1,
           InfinitePlace.decompositionHom_surjective v (wInf v).1⟩
         (MulAction.stabilizer (GalG F H) (wInf v).1).subtype
-  jToV_comp_vToW : richJToV F H S T S' hSS' hS'T wInf wFin ≫ richVToW F H S T S' wInf wFin = 0
-  rowJVW_shortExact : (ShortComplex.mk (richJToV F H S T S' hSS' hS'T wInf wFin)
-      (richVToW F H S T S' wInf wFin) jToV_comp_vToW).ShortExact
-  j'ToV_comp_vToW' : richJToV F H S' T S' Finset.Subset.rfl hS'T wInf wFin ≫
-    richVToW F H S' T S' wInf wFin = 0
-  rowJVW'_shortExact : (ShortComplex.mk (richJToV F H S' T S' Finset.Subset.rfl hS'T wInf wFin)
-      (richVToW F H S' T S' wInf wFin) j'ToV_comp_vToW').ShortExact
+  jToV_comp_vToW : richJToV F H S T S' hSS' hS'T wInf C.wFin ≫ richVToW F H S T S' wInf C.wFin = 0
+  rowJVW_shortExact : (ShortComplex.mk (richJToV F H S T S' hSS' hS'T wInf C.wFin)
+      (richVToW F H S T S' wInf C.wFin) jToV_comp_vToW).ShortExact
+  j'ToV_comp_vToW' : richJToV F H S' T S' Finset.Subset.rfl hS'T wInf C.wFin ≫
+    richVToW F H S' T S' wInf C.wFin = 0
+  rowJVW'_shortExact : (ShortComplex.mk (richJToV F H S' T S' Finset.Subset.rfl hS'T wInf C.wFin)
+      (richVToW F H S' T S' wInf C.wFin) j'ToV_comp_vToW').ShortExact
   comm_J : ∀ (S₀ : Finset (HeightOneSpectrum (𝓞 F))) (hS₀S' : S₀ ⊆ S'),
-    richJToV F H S₀ T S' hS₀S' hS'T wInf wFin ≫ richθ F H S T S' wInf wFin ψInf ψFin =
+    richJToV F H S₀ T S' hS₀S' hS'T wInf C.wFin ≫ richθ F H S T S' wInf C.wFin ψInf C.ψ =
       smoothIdelesToIdeleClassAux F H S₀ T ≫
         Rep.splittingModuleIncl (ideleClassRep F H) (globalFundamentalClass F H)
-  comm_W : richVToW F H S T S' wInf wFin ≫ smoothθW F H S S' wInf wFin =
-    richθ F H S T S' wInf wFin ψInf ψFin ≫
+  comm_W : richVToW F H S T S' wInf C.wFin ≫ smoothθW F H S S' wInf C.wFin =
+    richθ F H S T S' wInf C.wFin ψInf C.ψ ≫
       Rep.splittingModuleProj (ideleClassRep F H) (globalFundamentalClass F H)
-  comm_W' : richVToW F H S' T S' wInf wFin ≫ smoothθW F H S' S' wInf wFin =
-    richθ F H S T S' wInf wFin ψInf ψFin ≫
+  comm_W' : richVToW F H S' T S' wInf C.wFin ≫ smoothθW F H S' S' wInf C.wFin =
+    richθ F H S T S' wInf C.wFin ψInf C.ψ ≫
       Rep.splittingModuleProj (ideleClassRep F H) (globalFundamentalClass F H)
-  epi_θ : Epi (richθ F H S T S' wInf wFin ψInf ψFin)
+  epi_θ : Epi (richθ F H S T S' wInf C.wFin ψInf C.ψ)
   ct_V : ∀ (U : Subgroup (GalG F H)) [Fintype U] (n : ℤ),
-    IsZero (tateCohomology (Rep.res U.subtype (smoothV F H T S' wInf wFin)) n)
+    IsZero (tateCohomology (Rep.res U.subtype (smoothV F H T S' wInf C.wFin)) n)
+
+/-- Chosen finite primes `wFin` of a `RichTopData` (projection from the `PlaceChoice`). -/
+abbrev RichTopData.wFin {S T : Finset (HeightOneSpectrum (𝓞 F))}
+    {C : PlaceChoice F H} (_ : RichTopData F H S T C) := C.wFin
+
+/-- Chosen finite local-to-global splitting maps `ψFin` of a `RichTopData`. -/
+abbrev RichTopData.ψFin {S T : Finset (HeightOneSpectrum (𝓞 F))}
+    {C : PlaceChoice F H} (_ : RichTopData F H S T C) := C.ψ
+
+/-- Inclusion compatibility for `ψFin` of a `RichTopData`. -/
+abbrev RichTopData.ψFin_incl {S T : Finset (HeightOneSpectrum (𝓞 F))}
+    {C : PlaceChoice F H} (_ : RichTopData F H S T C) := C.ψ_incl
+
+/-- Projection compatibility for `ψFin` of a `RichTopData`. -/
+abbrev RichTopData.ψFin_proj {S T : Finset (HeightOneSpectrum (𝓞 F))}
+    {C : PlaceChoice F H} (_ : RichTopData F H S T C) := C.ψ_proj
 
 /-- Existence of an enriched top comparison diagram for any disjoint finite `S, T` with `S`
-containing all finite primes ramified in `H / F`. -/
+containing all finite primes ramified in `H / F` and any prescribed `PlaceChoice`. -/
 theorem exists_richTopData (S T : Finset (HeightOneSpectrum (𝓞 F))) (hdisj : Disjoint S T)
-    (hS_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S → Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal) :
-    Nonempty (RichTopData F H S T) := by
+    (hS_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S → Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal)
+    (C : PlaceChoice F H) :
+    Nonempty (RichTopData F H S T C) := by
   classical
   obtain ⟨S', hSS', hS'T, hray, hcov⟩ := exists_auxiliaryPrimeSet_data F H S T hdisj
   have hexInf (v : InfinitePlace F) : ∃ w : InfinitePlace H, w.comap (algebraMap F H) = v :=
     NumberField.InfinitePlace.comap_surjective v
   let wInf (v : InfinitePlace F) : InfPlaceOver F H v := ⟨(hexInf v).choose, (hexInf v).choose_spec⟩
-  have hexFin (v : HeightOneSpectrum (𝓞 F)) :
-      ∃ w : HeightOneSpectrum (𝓞 H), w.asIdeal.LiesOver v.asIdeal := by
-    obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 F) (𝓞 H) v
-    exact ⟨w, ⟨congrArg HeightOneSpectrum.asIdeal hw.symm⟩⟩
-  let wFin (v : HeightOneSpectrum (𝓞 F)) :
-      { w : HeightOneSpectrum (𝓞 H) // w.asIdeal.LiesOver v.asIdeal } :=
-    ⟨(hexFin v).choose, (hexFin v).choose_spec⟩
   choose ψInf hψInf_incl hψInf_proj using fun v ↦
     letI := infPlaceOver_liesOver F H (wInf v)
     exists_infiniteLocalToGlobalSplittingMap (F := F) (H := H) v (wInf v).1
-  choose ψFin hψFin_incl hψFin_proj using fun v ↦
-    letI := (wFin v).2
-    exists_localToGlobalSplittingMap (F := F) (H := H) v (wFin v).1
+  let wFin := C.wFin
+  let ψFin := C.ψ
+  have hψFin_incl := C.ψ_incl
+  have hψFin_proj := C.ψ_proj
   obtain ⟨hjvw, hSE⟩ := richJVW_shortExact F H S T S' hSS' hS'T wInf wFin
   obtain ⟨hjvw', hSE'⟩ := richJVW_shortExact F H S' T S' Finset.Subset.rfl hS'T wInf wFin
   let ψLoc : ∀ i : InfinitePlace F ⊕ S', smoothVLoc F H S' wInf wFin i ⟶
@@ -272,11 +259,7 @@ theorem exists_richTopData (S T : Finset (HeightOneSpectrum (𝓞 F))) (hdisj : 
     hray := hray
     hcov := hcov
     wInf := wInf
-    wFin := wFin
     ψInf := ψInf
-    ψFin := ψFin
-    ψFin_incl := hψFin_incl
-    ψFin_proj := hψFin_proj
     ψInf_incl := hψInf_incl
     ψInf_proj := hψInf_proj
     jToV_comp_vToW := hjvw

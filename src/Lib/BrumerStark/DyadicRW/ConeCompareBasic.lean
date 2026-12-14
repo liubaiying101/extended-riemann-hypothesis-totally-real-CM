@@ -18,7 +18,7 @@ import Mathlib.Tactic.TypeStar
 
 noncomputable section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Lib.BrumerStark.RitterWeiss
 
 namespace Lib.BrumerStark.DyadicRW
 

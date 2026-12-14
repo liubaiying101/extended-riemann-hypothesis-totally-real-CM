@@ -1,7 +1,7 @@
 module
 
 public import Lib.BrumerStark.DyadicRW.ConeCompareBasic
-public import Lib.BrumerStark.DyadicRW.DyRichData1
+public import Lib.BrumerStark.RitterWeiss.RichData
 
 /-!
 # Comparison Map `DyadicCone → ∇` (Top Part)
@@ -45,7 +45,7 @@ def coneSToBFun (S S' : Finset (HeightOneSpectrum (𝓞 F))) (b : S → MonoidAl
 /-- The `ℤ[G]`-linear inclusion `ℤ[G]^S → B = ∏_{S_∞ ⊔ S'} ℤ[G]`. -/
 def coneSToB (S S' : Finset (HeightOneSpectrum (𝓞 F))) :
     (S → MonoidAlgebra ℤ (GalG F H)) →ₗ[MonoidAlgebra ℤ (GalG F H)] (smoothB F H S').ρ.asModule :=
-  dyr_piLeftRegularAsModuleEquiv.symm.toLinearMap ∘ₗ
+  piLeftRegularAsModuleEquiv.symm.toLinearMap ∘ₗ
     { toFun := coneSToBFun F H S S'
       map_add' := fun b₁ b₂ ↦ funext fun i ↦ by
         rcases i with _ | v
@@ -104,17 +104,6 @@ section Lift
 
 variable {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : DyadicPlaceChoice F H}
   (rd : RichDiagram F H S T C)
-
-/-- The global module `V = V₀ ⊞ J_rest` of `rd`. -/
-abbrev RichDiagram.V : Rep ℤ (GalG F H) := smoothV F H T rd.top.S' rd.top.wInf C.wFin
-
-/-- The local-to-global map `θ : V ⟶ 𝔒` of `rd`. -/
-abbrev RichDiagram.θ : rd.V ⟶ globalSplittingModule F H :=
-  richθ F H S T rd.top.S' rd.top.wInf C.wFin rd.top.ψInf C.ψ
-
-/-- The projection `V ⟶ W` of `rd`. -/
-abbrev RichDiagram.vToW : rd.V ⟶ smoothW F H S rd.top.S' rd.top.wInf C.wFin :=
-  richVToW F H S T rd.top.S' rd.top.wInf C.wFin
 
 /-- `(x, b) ↦ (θ x, b)`. -/
 def liftAmbient : rd.V.ρ.asModule × (S → MonoidAlgebra ℤ (GalG F H)) →ₗ[MonoidAlgebra ℤ (GalG F H)]

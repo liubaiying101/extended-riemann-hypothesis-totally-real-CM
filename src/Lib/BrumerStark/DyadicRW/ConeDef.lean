@@ -34,141 +34,22 @@ attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
 
 namespace Lib.BrumerStark.DyadicRW
 
-section RepLinear
-
-variable {G : Type} [Group G]
-
-/-- View a morphism of integral representations as a `ℤ[G]`-linear map on `asModule`. -/
-def repHomAsLinear {A B : Rep ℤ G} (f : A ⟶ B) :
-    A.ρ.asModule →ₗ[MonoidAlgebra ℤ G] B.ρ.asModule where
-  toFun x := B.ρ.asModuleEquiv.symm (f.hom (A.ρ.asModuleEquiv x))
-  map_add' x y := by
-    apply B.ρ.asModuleEquiv.injective
-    rw [LinearEquiv.apply_symm_apply, B.ρ.asModuleEquiv.map_add,
-      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, A.ρ.asModuleEquiv.map_add]
-    exact f.hom.toLinearMap.map_add _ _
-  map_smul' r x := by
-    simp only [RingHom.id_apply]
-    apply B.ρ.asModuleEquiv.injective
-    rw [LinearEquiv.apply_symm_apply, Representation.asModuleEquiv_map_smul,
-      Representation.asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
-    induction r using MonoidAlgebra.induction_linear with
-    | zero =>
-      rw [map_zero, map_zero, LinearMap.zero_apply, LinearMap.zero_apply]
-      exact f.hom.toLinearMap.map_zero
-    | add a b ha hb =>
-      rw [map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, ← ha, ← hb]
-      exact f.hom.toLinearMap.map_add _ _
-    | single g c =>
-      rw [Representation.asAlgebraHom_single, Representation.asAlgebraHom_single]
-      exact (f.hom.toLinearMap.map_smul c (A.ρ g (A.ρ.asModuleEquiv x))).trans
-        (congrArg _ (Rep.hom_comm_apply f g _))
-
-@[simp]
-theorem repHomAsLinear_apply {A B : Rep ℤ G} (f : A ⟶ B) (x : A.ρ.asModule) :
-    B.ρ.asModuleEquiv (repHomAsLinear f x) = f.hom (A.ρ.asModuleEquiv x) :=
-  B.ρ.asModuleEquiv.apply_symm_apply _
-
-/-- Canonical `ℤ[G]`-linear equivalence `(Rep.leftRegular ℤ G).ρ.asModule ≃ₗ[ℤ[G]] ℤ[G]`. -/
-def leftRegularAsModuleEquiv (G : Type) [Group G] :
-    (Rep.leftRegular ℤ G).ρ.asModule ≃ₗ[MonoidAlgebra ℤ G] MonoidAlgebra ℤ G where
-  toFun x := (Rep.leftRegular ℤ G).ρ.asModuleEquiv x
-  invFun y := (Rep.leftRegular ℤ G).ρ.asModuleEquiv.symm y
-  left_inv x := (Rep.leftRegular ℤ G).ρ.asModuleEquiv.symm_apply_apply x
-  right_inv y := (Rep.leftRegular ℤ G).ρ.asModuleEquiv.apply_symm_apply y
-  map_add' _ _ := map_add _ _ _
-  map_smul' r x := by
-    simp only [RingHom.id_apply, smul_eq_mul, Representation.asModuleEquiv_map_smul]
-    generalize (Rep.leftRegular ℤ G).ρ.asModuleEquiv x = y
-    induction r using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add a b ha hb => rw [map_add, add_mul, LinearMap.add_apply, ha, hb]
-    | single g c =>
-      rw [Representation.asAlgebraHom_single, LinearMap.smul_apply]
-      have hs : MonoidAlgebra.single g c = c • MonoidAlgebra.single g (1 : ℤ) := by ext; simp
-      rw [hs, smul_mul_assoc]
-      congr 1
-      induction y using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add a b ha hb => simp [map_add, mul_add, ha, hb]
-      | single h d =>
-        change Representation.leftRegular ℤ G g (MonoidAlgebra.single h d) = _
-        simp [Representation.leftRegular_apply_eq_single_mul, MonoidAlgebra.single_mul_single]
-
-@[simp]
-theorem leftRegularAsModuleEquiv_apply (G : Type) [Group G]
-    (x : (Rep.leftRegular ℤ G).ρ.asModule) :
-    leftRegularAsModuleEquiv G x = (Rep.leftRegular ℤ G).ρ.asModuleEquiv x :=
-  rfl
-
-end RepLinear
-
 section ConeConstruction
 
 variable (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H]
   [Algebra F H] [IsGalois F H]
 
 /-- Choice of one prime `w_v ∣ v` of `H` and local-to-global splitting map `ψ_v : V_{w_v} ⟶ 𝔒`
-for every finite place `v` of `F`. -/
-structure DyadicPlaceChoice where
-  wFin : ∀ v : HeightOneSpectrum (𝓞 F),
-    { w : HeightOneSpectrum (𝓞 H) // w.asIdeal.LiesOver v.asIdeal }
-  ψ : ∀ v : HeightOneSpectrum (𝓞 F),
-    letI := (wFin v).2
-    Rep.res (HeightOneSpectrum.decompositionHom v (wFin v).1)
-      (localSplittingModule (F := F) (H := H) v (wFin v).1) ⟶
-      Rep.res (MulAction.stabilizer (GalG F H) (wFin v).1.asIdeal).subtype
-        (globalSplittingModule F H)
-  ψ_incl : ∀ v : HeightOneSpectrum (𝓞 F),
-    letI := (wFin v).2
-    (Rep.resFunctor (HeightOneSpectrum.decompositionHom v (wFin v).1)).map
-        (Rep.splittingModuleIncl (localUnitsRep (F := F) (H := H) v (wFin v).1)
-          (localFundamentalClass (F := F) (H := H) v (wFin v).1)) ≫ ψ v =
-      localUnitsToIdeleClass (F := F) (H := H) v (wFin v).1 ≫
-        (Rep.resFunctor (MulAction.stabilizer (GalG F H) (wFin v).1.asIdeal).subtype).map
-          (Rep.splittingModuleIncl (ideleClassRep F H) (globalFundamentalClass F H))
-  ψ_proj : ∀ v : HeightOneSpectrum (𝓞 F),
-    letI := (wFin v).2
-    ψ v ≫ (Rep.resFunctor (MulAction.stabilizer (GalG F H) (wFin v).1.asIdeal).subtype).map
-        (Rep.splittingModuleProj (ideleClassRep F H) (globalFundamentalClass F H)) =
-      (Rep.resFunctor (HeightOneSpectrum.decompositionHom v (wFin v).1)).map
-        (Rep.splittingModuleProj (localUnitsRep (F := F) (H := H) v (wFin v).1)
-          (localFundamentalClass (F := F) (H := H) v (wFin v).1)) ≫
-      resAugIdealMapOfBijective (HeightOneSpectrum.decompositionHom v (wFin v).1)
-        ⟨HeightOneSpectrum.decompositionHom_injective v (wFin v).1,
-          HeightOneSpectrum.decompositionHom_surjective v (wFin v).1⟩
-        (MulAction.stabilizer (GalG F H) (wFin v).1.asIdeal).subtype
+for every finite place `v` of `F` (alias for `RitterWeiss.PlaceChoice`). -/
+abbrev DyadicPlaceChoice := Lib.BrumerStark.RitterWeiss.PlaceChoice
 
 /-- Every finite Galois extension `H / F` of number fields admits a `DyadicPlaceChoice`. -/
-theorem exists_dyadicPlaceChoice : Nonempty (DyadicPlaceChoice F H) := by
-  have hexFin (v : HeightOneSpectrum (𝓞 F)) :
-      ∃ w : HeightOneSpectrum (𝓞 H), w.asIdeal.LiesOver v.asIdeal := by
-    obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 F) (𝓞 H) v
-    exact ⟨w, ⟨congrArg HeightOneSpectrum.asIdeal hw.symm⟩⟩
-  let wFin (v : HeightOneSpectrum (𝓞 F)) :
-      { w : HeightOneSpectrum (𝓞 H) // w.asIdeal.LiesOver v.asIdeal } :=
-    ⟨(hexFin v).choose, (hexFin v).choose_spec⟩
-  have hψ (v : HeightOneSpectrum (𝓞 F)) :=
-    letI := (wFin v).2
-    exists_localToGlobalSplittingMap (F := F) (H := H) v (wFin v).1
-  exact ⟨{
-    wFin := wFin
-    ψ := fun v ↦ (hψ v).choose
-    ψ_incl := fun v ↦ (hψ v).choose_spec.1
-    ψ_proj := fun v ↦ (hψ v).choose_spec.2
-  }⟩
+abbrev exists_dyadicPlaceChoice : Nonempty (DyadicPlaceChoice F H) :=
+  Lib.BrumerStark.RitterWeiss.exists_placeChoice F H
 
 /-- Canonical choice of `DyadicPlaceChoice F H`. -/
-def canonicalPlaceChoice : DyadicPlaceChoice F H :=
-  Classical.choice (exists_dyadicPlaceChoice F H)
-
-/-- The composite `𝔒 —proj→ ΔG —ι→ ℤ[G]` as a `ℤ[G]`-linear map. -/
-def splittingToGroupRing :
-    (globalSplittingModule F H).ρ.asModule →ₗ[MonoidAlgebra ℤ (GalG F H)]
-      MonoidAlgebra ℤ (GalG F H) :=
-  (leftRegularAsModuleEquiv (GalG F H)).toLinearMap ∘ₗ
-    repHomAsLinear (Rep.splittingModuleProj (ideleClassRep F H) (globalFundamentalClass F H) ≫
-      Rep.augmentationι ℤ (GalG F H))
+abbrev canonicalPlaceChoice : DyadicPlaceChoice F H :=
+  Lib.BrumerStark.RitterWeiss.canonicalPlaceChoice F H
 
 /-- The ambient degree-1 module `𝔒 × (S → ℤ[G])` of the dyadic Ritter–Weiss cone. -/
 abbrev coneAmbient (S : Finset (HeightOneSpectrum (𝓞 F))) : Type :=

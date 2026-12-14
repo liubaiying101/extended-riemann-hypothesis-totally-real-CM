@@ -5,7 +5,7 @@ public import Lib.BrumerStark.DyadicRW.Coinvariants
 public import Lib.BrumerStark.DyadicRW.ConeMinus
 public import Lib.BrumerStark.DyadicRW.DyadicPresentation
 public import Lib.BrumerStark.DyadicRW.ConeExactInj
-import Lib.BrumerStark.DyadicRW.ConeExact
+public import Lib.BrumerStark.DyadicRW.ConeExact
 
 /-!
 # Assembly of `RitterWeissDatum₂` and `ritterWeiss₂ : RitterWeissProp₂`

@@ -3,7 +3,7 @@ module
 public import Lib.BrumerStark.DyadicRW.ConeCompare
 import Lib.BrumerStark.DyadicRW.ConeCompareCompat
 import Lib.BrumerStark.DyadicRW.ConeExact
-import Lib.BrumerStark.DyadicRW.DyRichData2
+import Lib.BrumerStark.RitterWeiss.RichData
 import Mathlib.Tactic.TypeStar
 
 /-!

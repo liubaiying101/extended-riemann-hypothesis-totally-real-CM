@@ -88,7 +88,7 @@ lemma rPolyTensorTmul_add_left {sh : MatrixShape} {A B : RationalGL2.BMod ℤ}
       rPolyTensorTmul (M := RationalGL2.tensorB ℤ A B) p (v ⊗ₜ[ℤ] b) := by
   have h1 : ((u + v) ⊗ₜ[ℤ] b : ↥(RationalGL2.tensorB ℤ A B)) = (u ⊗ₜ[ℤ] b) + (v ⊗ₜ[ℤ] b) :=
     TensorProduct.add_tmul u v b
-  rw [h1]; apply rPolyTensor_ext; exact TensorProduct.tmul_add _ _ _
+  rw [h1]; exact rPolyTensorTmul_add _ _ _
 
 lemma isBEquivRPoly_charEquiv {sh : MatrixShape} {A B : RationalGL2.BMod ℤ} (a b : ℤ)
     {f : RPolyTensor sh A →ₗ[RPoly sh] RPolyTensor sh B} (hf : IsBEquivRPoly sh A B f) :
@@ -131,7 +131,7 @@ lemma isBEquivRPoly_charEquiv {sh : MatrixShape} {A B : RationalGL2.BMod ℤ} (a
               (M := RationalGL2.tensorB ℤ A (RationalGL2.charModule ℤ a b)) p (u + v) =
             rPolyTensorTmul (M := RationalGL2.tensorB ℤ A (RationalGL2.charModule ℤ a b)) p u +
             rPolyTensorTmul (M := RationalGL2.tensorB ℤ A (RationalGL2.charModule ℤ a b)) p v := by
-          apply rPolyTensor_ext; exact TensorProduct.tmul_add _ u v
+          exact rPolyTensorTmul_add _ _ _
         rw [htm, map_add, map_add, hu, hv]
     | hadd u v hu hv =>
       rw [map_add, map_add, hu, hv]
@@ -166,8 +166,6 @@ lemma isBEquivRPoly_pi {sh : MatrixShape} {ι κ : Type} [Fintype ι] [Decidable
           (rPolyTensorMap sh (piBProj ℤ A i) x)) (fun p m ↦ ?_)
         (fun u v hu hv ↦ by
           simp_rw [map_add, Finset.sum_add_distrib]; rw [← hu, ← hv]) x
-      apply rPolyTensor_ext
-      rw [rPolyTensor_sum_val]
       change ((p : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] m =
         ∑ i : ι, ((p : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] (piBSingle ℤ A i (piBProj ℤ A i m))
       rw [← TensorProduct.tmul_sum, piBMod_sum_single_proj]
@@ -179,8 +177,6 @@ lemma isBEquivRPoly_pi {sh : MatrixShape} {ι κ : Type} [Fintype ι] [Decidable
           (rPolyTensorMap sh (piBProj ℤ B j) y)) (fun p m ↦ ?_)
         (fun u v hu hv ↦ by
           simp_rw [map_add, Finset.sum_add_distrib]; rw [← hu, ← hv]) y
-      apply rPolyTensor_ext
-      rw [rPolyTensor_sum_val]
       change ((p : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] m =
         ∑ j : κ, ((p : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] (piBSingle ℤ B j (piBProj ℤ B j m))
       rw [← TensorProduct.tmul_sum, piBMod_sum_single_proj]
@@ -264,10 +260,8 @@ lemma barBREquiv_proj (sh : MatrixShape) (M : ℕ → ModuleCat.{0} (RPoly sh))
       ∑ u, rPolyTensorMap sh (piBSingle ℤ (fun u : Fin n → Fin 2 ↦ barBRSummandB MBase n u) u)
         (rPolyTensorTmul p (piBProj ℤ (fun u : Fin n → Fin 2 ↦ barBRSummandB MBase n u) u m)) := by
     conv_lhs => rw [hm_eq]
-    apply rPolyTensor_ext; rw [rPolyTensor_sum_val]
-    change ((p : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] (∑ u, _) =
-      ∑ u, ((p : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] _
-    exact TensorProduct.tmul_sum _ _ _
+    rw [rPolyTensorTmul_sum]
+    exact Finset.sum_congr rfl fun u _ ↦ (rPolyTensorMap_tmul _ p _).symm
   rw [htm, map_sum, map_sum, map_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   by_cases hut : u = t
@@ -287,7 +281,7 @@ lemma barBREquiv_proj (sh : MatrixShape) (M : ℕ → ModuleCat.{0} (RPoly sh))
     congr 1
     rw [rPolyTensorMap_tmul, rPolyTensorMap_tmul, piBProj_apply, piBSingle_apply,
       Pi.single_eq_of_ne (Ne.symm hut)]
-    exact congrArg RPolyTensor.mk (TensorProduct.tmul_zero _ _)
+    exact rPolyTensorTmul_zero _
 
 end GenericBarBRChain
 

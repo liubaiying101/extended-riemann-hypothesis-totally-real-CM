@@ -117,10 +117,9 @@ lemma brC_hact_one (sh : MatrixShape) (v : Fin sh.s) (k : ℕ) :
       (charModuleBasisR ℤ (-1) 1 PUnit.unit) (charModuleBasisR ℤ (-1) 1 PUnit.unit)
       _ (b2 U) (b2 U) _ hch1 (coactB_piBModCharBasis _ _ U)
   rw [coactB_rPolyTensorTmul_one_single (bIn U) (bIn U) _ hcoIn,
-    mapCoactB_toIntLinearMapOfRPoly_bTmul, hF_val U, rPolyTensor_sum_val, bTmul_sum_left, map_sum]
+    mapCoactB_rPolyRestrict_bTmul, hF_val U, bTmul_sum_left, map_sum]
   refine Finset.sum_congr rfl fun ⟨⟨a, b⟩, hab⟩ _ ↦ ?_
-  rw [show ((((-1 : ℤ) ^ (a.val + b.val)) • rPolyTensorTmul _ _).val) =
-    ((-1 : ℤ) ^ (a.val + b.val)) • (rPolyTensorTmul _ _).val from rfl, bTmul_zsmul_left, map_zsmul]
+  rw [bTmul_zsmul_left, map_zsmul]
   congr 1
   have hR := coactB_rPolyTensorTmul_single (sh := sh) (M := brCMBase sh v k)
     (fBRDet2Entry sh v (Set.powersetCard.ofFinEmbEquiv.symm U a)
@@ -192,7 +191,7 @@ def brRPolyBChainMap (sh : MatrixShape) (v : Fin sh.s) :
         rw [hmap, brDMEquiv, rPolyTensorBasisEquiv_symm_basis]
       refine isBEquivRPoly_of_basis bC m fun U ↦ ?_
       rw [coactB_rPolyTensorTmul_one_single (bC U) (bC U) _ (coactB_piBModCharBasis _ _ U),
-        mapCoactB_toIntLinearMapOfRPoly_bTmul, hm_val U]
+        mapCoactB_rPolyRestrict_bTmul, hm_val U]
       rw [coactB_rPolyTensorTmul_one (bD (U, fun _ ↦ 1)) Finset.univ _ _
         (coactB_piBModProdBasis _ _ _ (coactB_tensorPowBBasis bVmat cVmat coactB_Vmat k) _)]
       rw [Finset.sum_eq_single (fun _ : Fin k ↦ (1 : Fin 2))]

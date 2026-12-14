@@ -186,26 +186,26 @@ lemma range_replaceDeg0_d1 {sh : MatrixShape} (P : RPolyBChain sh)
         ((P.C.d (q + 1) q).hom.comp (P.equiv (q + 1)).toLinearMap)) (P.diffEquiv q)) 0
   constructor
   · rintro ⟨x, rfl⟩
-    refine ⟨P.equiv 1 ⟨x⟩, ?_⟩
+    refine ⟨P.equiv 1 x, ?_⟩
     let x1 : ↥(RationalGL2.tensorB ℤ (RPolyBMod sh) (P.base 0)) := (toBChainComplex P).d 1 0 x
     have hR1 : (RationalGL2.toBLinearMap ℤ
         ((replaceDeg0 sh (toBChainComplex P) (bIsoRPolyOfTriv sh e0)).d 1 0 ≫ eqToHom rfl)) x =
         ((bIsoRPolyOfTriv sh e0).hom x1 : RPoly sh) := by
       rw [hd_hom]; rfl
-    have hd2 : x1 = ((P.equiv 0).symm ((P.C.d 1 0).hom (P.equiv 1 ⟨x⟩))).val :=
+    have hd2 : x1 = ((P.equiv 0).symm ((P.C.d 1 0).hom (P.equiv 1 x))) :=
       congrFun (congrArg (fun g : _ ⟶ _ ↦ (g : _ → _)) hdP_hom) x
     rw [hR1, bIsoRPolyOfTriv_hom_apply, hd2]
     rfl
   · rintro ⟨z, rfl⟩
-    refine ⟨((P.equiv 1).symm z).val, ?_⟩
+    refine ⟨((P.equiv 1).symm z), ?_⟩
     let x1 : ↥(RationalGL2.tensorB ℤ (RPolyBMod sh) (P.base 0)) :=
-      (toBChainComplex P).d 1 0 ((P.equiv 1).symm z).val
+      (toBChainComplex P).d 1 0 ((P.equiv 1).symm z)
     have hL1 : (RationalGL2.toBLinearMap ℤ
         ((replaceDeg0 sh (toBChainComplex P) (bIsoRPolyOfTriv sh e0)).d 1 0 ≫ eqToHom rfl))
-        ((P.equiv 1).symm z).val = ((bIsoRPolyOfTriv sh e0).hom x1 : RPoly sh) := by
+        ((P.equiv 1).symm z) = ((bIsoRPolyOfTriv sh e0).hom x1 : RPoly sh) := by
       rw [hd_hom]; rfl
-    have hd2 : x1 = ((P.equiv 0).symm ((P.C.d 1 0).hom (P.equiv 1 ((P.equiv 1).symm z)))).val :=
-      congrFun (congrArg (fun g : _ ⟶ _ ↦ (g : _ → _)) hdP_hom) ((P.equiv 1).symm z).val
+    have hd2 : x1 = ((P.equiv 0).symm ((P.C.d 1 0).hom (P.equiv 1 ((P.equiv 1).symm z)))) :=
+      congrFun (congrArg (fun g : _ ⟶ _ ↦ (g : _ → _)) hdP_hom) ((P.equiv 1).symm z)
     rw [hL1, bIsoRPolyOfTriv_hom_apply, hd2, LinearEquiv.apply_symm_apply]
     rfl
 
@@ -236,17 +236,8 @@ lemma exists_borelLift_of_rPolyBChain {sh : MatrixShape} (PC PD : RPolyBChain sh
     (deg0Compat_bHom φCD ePC0 ePD0 hdeg0)
   let toIntEquiv (q : ℕ) :
       ↥(RationalGL2.tensorB ℤ (RPolyBMod sh) (PC.base q)) ≃ₗ[ℤ] ↥((complexC sh).X q) :=
-    let eR : RPolyTensor sh (PC.base q) ≃ₗ[RPoly sh] ↥((complexC sh).X q) :=
-      hPC ▸ PC.equiv q
-    { toFun := fun x ↦ eR ⟨x⟩
-      invFun := fun y ↦ (eR.symm y).val
-      left_inv := fun x ↦ congrArg RPolyTensor.val (eR.symm_apply_apply ⟨x⟩)
-      right_inv := fun y ↦ eR.apply_symm_apply y
-      map_add' := fun x y ↦ eR.map_add ⟨x⟩ ⟨y⟩
-      map_smul' := fun n x ↦ by
-        dsimp only [RingHom.id_apply]
-        rw [intModule_smul_eq_zsmul _ n x, intModule_smul_eq_zsmul _ n (eR ⟨x⟩)]
-        exact eR.toAddMonoidHom.map_zsmul n ⟨x⟩ }
+    (hPC ▸ PC.equiv q :
+      RPolyTensor sh (PC.base q) ≃ₗ[RPoly sh] ↥((complexC sh).X q)).restrictScalars ℤ
   let isoC0InvEquiv :
       ↥(RPolyBMod sh) ≃ₗ[ℤ] ↥(RationalGL2.tensorB ℤ (RPolyBMod sh) (PC.base 0)) :=
     { toFun := fun x ↦ isoC0.inv x
@@ -266,14 +257,14 @@ lemma exists_borelLift_of_rPolyBChain {sh : MatrixShape} (PC PD : RPolyBChain sh
     intro q x
     have hd : (((toBChainComplex PC).d (q + 1) q) x :
         ↥(RationalGL2.tensorB ℤ (RPolyBMod sh) (PC.base q))) =
-        ((PC.equiv q).symm ((PC.C.d (q + 1) q).hom (PC.equiv (q + 1) ⟨x⟩))).val := by
+        ((PC.equiv q).symm ((PC.C.d (q + 1) q).hom (PC.equiv (q + 1) x))) := by
       dsimp only [toBChainComplex]
       rw [ChainComplex.of_d]
       rfl
     rw [hd]
     have hstep : ∀ (C' : ChainComplex (ModuleCat.{0} (RPoly sh)) ℕ) (hEq : PC.C = C'),
-        (hEq ▸ PC.equiv q) ((PC.equiv q).symm ((PC.C.d (q + 1) q).hom (PC.equiv (q + 1) ⟨x⟩))) =
-          (C'.d (q + 1) q).hom ((hEq ▸ PC.equiv (q + 1)) ⟨x⟩) := by
+        (hEq ▸ PC.equiv q) ((PC.equiv q).symm ((PC.C.d (q + 1) q).hom (PC.equiv (q + 1) x))) =
+          (C'.d (q + 1) q).hom ((hEq ▸ PC.equiv (q + 1)) x) := by
       intro C' hEq; subst hEq; rw [LinearEquiv.apply_symm_apply]
     exact hstep (complexC sh) hPC
   obtain ⟨eCOld, eDOld, _, hJ', hJ⟩ := complexCD_deg0_range sh

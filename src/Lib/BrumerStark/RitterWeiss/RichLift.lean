@@ -12,7 +12,7 @@ import Mathlib.Tactic.TypeStar
 For a totally real field `F`, CM abelian Galois extension `H / F`, and `RichDiagram F H S T`,
 constructs explicit lifts `xLift v ∈ ∇` of the degree-zero place differences `w - c·w ∈ X_{H,S}`
 and expresses their decomposition-group coboundaries `g · xLift v - xLift v ∈ Cl_S^T(H)` in terms
-of the local-to-global splitting maps `rd.top.ψFin v` and a fixed archimedean element `uInf`.
+of the local-to-global splitting maps `C.ψ v` and a fixed archimedean element `uInf`.
 -/
 
 @[expose] public section
@@ -32,31 +32,31 @@ variable (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
   [Algebra F H] [IsAbelianGalois F H]
 
 /-- Explicit place-difference lift data for `(P2)` on a `RichDiagram F H S T`. -/
-structure RichLiftData {S T : Finset (HeightOneSpectrum (𝓞 F))}
-    (rd : RichDiagram F H S T) where
+structure RichLiftData {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) where
   vInf : InfinitePlace F
   uInf :
     letI := infPlaceOver_liesOver F H (rd.top.wInf vInf)
     (infiniteLocalSplittingModule (F := F) (H := H) vInf (rd.top.wInf vInf).1).V
   xLift : S → rd.rw.nabla.V
   nablaToX_xLift : ∀ v : S,
-    IsPlaceDiff F H Finset.univ S (cmConjAut F H) (wFinAbove F H S rd.top.wFin v)
+    IsPlaceDiff F H Finset.univ S (cmConjAut F H) (wFinAbove F H S C.wFin v)
       ((TauCeti.augmentationSubrepresentation ℤ (H ≃ₐ[F] H)
         (PlacesAbove F H Finset.univ S)).toRepresentation.asModuleEquiv.symm
         (rd.rw.nablaToX.hom (xLift v)))
   xLift_coboundary : ∀ (v : S),
-    letI := (rd.top.wFin v.1).2
+    letI := (C.wFin v.1).2
     letI := infPlaceOver_liesOver F H (rd.top.wInf vInf)
-    ∀ (g : MulAction.stabilizer (GalG F H) (rd.top.wFin v.1).1.asIdeal)
-      (u_g : (localSplittingModule (F := F) (H := H) v.1 (rd.top.wFin v.1).1).V),
-      (Rep.splittingModuleProj (localUnitsRep (F := F) (H := H) v.1 (rd.top.wFin v.1).1)
-        (localFundamentalClass (F := F) (H := H) v.1 (rd.top.wFin v.1).1)).hom u_g =
+    ∀ (g : MulAction.stabilizer (GalG F H) (C.wFin v.1).1.asIdeal)
+      (u_g : (localSplittingModule (F := F) (H := H) v.1 (C.wFin v.1).1).V),
+      (Rep.splittingModuleProj (localUnitsRep (F := F) (H := H) v.1 (C.wFin v.1).1)
+        (localFundamentalClass (F := F) (H := H) v.1 (C.wFin v.1).1)).hom u_g =
         TauCeti.AugmentationIdeal.singleSub ℤ _ 1
-          (HeightOneSpectrum.decompositionHom v.1 (rd.top.wFin v.1).1 g) →
+          (HeightOneSpectrum.decompositionHom v.1 (C.wFin v.1).1 g) →
       ∃ c_g : (ideleClassRep F H).V,
         (Rep.splittingModuleIncl (ideleClassRep F H) (globalFundamentalClass F H)).hom c_g =
-          ((rd.top.ψFin v.1).hom u_g -
-            (globalSplittingModule F H).ρ (cmConjAut F H) ((rd.top.ψFin v.1).hom u_g)) +
+          ((C.ψ v.1).hom u_g -
+            (globalSplittingModule F H).ρ (cmConjAut F H) ((C.ψ v.1).hom u_g)) +
           ((globalSplittingModule F H).ρ g.1 ((rd.top.ψInf vInf).hom uInf) -
             (rd.top.ψInf vInf).hom uInf) ∧
         rd.rw.clToNabla.hom
@@ -175,8 +175,8 @@ private lemma rep_iso_inv_hom {G : Type*} [Group G] {A B : Rep ℤ G} (e : A ≅
 
 /-- Every `RichDiagram` for a CM abelian extension `H / F` of a totally real field admits explicit
 place-difference lifts `RichLiftData` (DK Appendix A.5). -/
-theorem exists_richLiftData {S T : Finset (HeightOneSpectrum (𝓞 F))}
-    (rd : RichDiagram F H S T) :
+theorem exists_richLiftData {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) :
     Nonempty (RichLiftData F H rd) := by
   classical
   let vInf : InfinitePlace F := Classical.arbitrary (InfinitePlace F)
@@ -228,7 +228,7 @@ theorem exists_richLiftData {S T : Finset (HeightOneSpectrum (𝓞 F))}
       · subst hi; simp only [b1Inf, piSingleRep_eq_same, ec]
       · simp only [b1Inf, piSingleRep_eq_of_ne BFam hi, sub_zero]
     have hbToY_fin : rd.bot.bToY.hom b1Fin =
-        MonoidAlgebra.single (.inr (wFinAbove F H S rd.top.wFin v)) (1 : ℤ) :=
+        MonoidAlgebra.single (.inr (wFinAbove F H S C.wFin v)) (1 : ℤ) :=
       rd.bot.bToY_inr_single v b1Fin (piSingleRep_eq_same BFam (iFin v) e1)
         (fun i hi ↦ piSingleRep_eq_of_ne BFam hi e1)
     have hbToY_inf : rd.bot.bToY.hom b1Inf =
@@ -236,17 +236,17 @@ theorem exists_richLiftData {S T : Finset (HeightOneSpectrum (𝓞 F))}
       rd.bot.bToY_inl_single vInf b1Inf (piSingleRep_eq_same BFam iInf e1)
         (fun i hi ↦ piSingleRep_eq_of_ne BFam hi e1)
     have hbToY : rd.bot.bToY.hom (b_v v) =
-        MonoidAlgebra.single (Sum.inr (wFinAbove F H S rd.top.wFin v) :
+        MonoidAlgebra.single (Sum.inr (wFinAbove F H S C.wFin v) :
             PlacesAbove F H Finset.univ S) (1 : ℤ) -
-          MonoidAlgebra.single (c • (Sum.inr (wFinAbove F H S rd.top.wFin v) :
+          MonoidAlgebra.single (c • (Sum.inr (wFinAbove F H S C.wFin v) :
             PlacesAbove F H Finset.univ S)) (1 : ℤ) := by
       change rd.bot.bToY.hom (bFin v + bInf) = _
       rw [map_add, hbFin_eq, hbInf_eq, map_sub, map_sub,
         Rep.hom_comm_apply rd.bot.bToY c b1Fin, Rep.hom_comm_apply rd.bot.bToY c b1Inf,
         hbToY_fin, hbToY_inf]
-      change (MonoidAlgebra.single (.inr (wFinAbove F H S rd.top.wFin v)) (1 : ℤ) -
+      change (MonoidAlgebra.single (.inr (wFinAbove F H S C.wFin v)) (1 : ℤ) -
           Representation.ofMulAction ℤ (GalG F H) (PlacesAbove F H Finset.univ S) c
-            (MonoidAlgebra.single (.inr (wFinAbove F H S rd.top.wFin v)) (1 : ℤ))) +
+            (MonoidAlgebra.single (.inr (wFinAbove F H S C.wFin v)) (1 : ℤ))) +
           (Representation.ofMulAction ℤ (GalG F H) (PlacesAbove F H Finset.univ S) c
             (MonoidAlgebra.single (.inl ⟨wInf, Finset.mem_univ _⟩) (1 : ℤ)) -
           MonoidAlgebra.single (.inl ⟨wInf, Finset.mem_univ _⟩) (1 : ℤ)) = _
@@ -263,18 +263,18 @@ theorem exists_richLiftData {S T : Finset (HeightOneSpectrum (𝓞 F))}
     change (kernel.ι (TauCeti.permutationAugmentation ℤ (GalG F H) (PlacesAbove F H Finset.univ S))).hom
         xY = rd.bot.bToY.hom ((kernel.ι rd.bot.θB).hom (bKer v)) at hcomm
     exact hcomm.trans (by rw [hbKer_spec v]; exact hbToY)
-  · have := (rd.top.wFin v.1).2
+  · have := (C.wFin v.1).2
     let WFam := fun i : InfinitePlace F ⊕ rd.top.S' ↦
-      Rep.coind (placeDecomp F H rd.top.S' rd.top.wInf rd.top.wFin i).subtype
-        (smoothWLoc F H S rd.top.S' rd.top.wInf rd.top.wFin i)
-    let W : Rep ℤ (GalG F H) := smoothW F H S rd.top.S' rd.top.wInf rd.top.wFin
+      Rep.coind (placeDecomp F H rd.top.S' rd.top.wInf C.wFin i).subtype
+        (smoothWLoc F H S rd.top.S' rd.top.wInf C.wFin i)
+    let W : Rep ℤ (GalG F H) := smoothW F H S rd.top.S' rd.top.wInf C.wFin
     let wFin_g : W.V := piSingleRep WFam (iFin v) (coindSingle F H _
-      ((eqToHom (show Rep.res (HeightOneSpectrum.decompositionHom v.1 (rd.top.wFin v.1).1)
+      ((eqToHom (show Rep.res (HeightOneSpectrum.decompositionHom v.1 (C.wFin v.1).1)
           (Rep.augmentationIdeal ℤ _) =
-          smoothWLoc F H S rd.top.S' rd.top.wInf rd.top.wFin (iFin v) by
+          smoothWLoc F H S rd.top.S' rd.top.wInf C.wFin (iFin v) by
           simp [iFin, smoothWLoc, v.2])).hom
         (TauCeti.AugmentationIdeal.singleSub ℤ _ 1
-          (HeightOneSpectrum.decompositionHom v.1 (rd.top.wFin v.1).1 g))))
+          (HeightOneSpectrum.decompositionHom v.1 (C.wFin v.1).1 g))))
     let wInf_c : W.V := piSingleRep WFam iInf (coindSingle F H _
       (TauCeti.AugmentationIdeal.singleSub ℤ _ 1
         (InfinitePlace.decompositionHom vInf wInf cInf)))
@@ -311,17 +311,17 @@ theorem exists_richLiftData {S T : Finset (HeightOneSpectrum (𝓞 F))}
       change B.ρ g.1 (bFin v) - bFin v + (B.ρ g.1 bInf - bInf) =
         B.ρ g.1 (bFin v + bInf) - (bFin v + bInf)
       rw [map_add]; abel
-    have hθW_w0 : (smoothθW F H S rd.top.S' rd.top.wInf rd.top.wFin).hom w₀ = 0 := by
+    have hθW_w0 : (smoothθW F H S rd.top.S' rd.top.wInf C.wFin).hom w₀ = 0 := by
       apply TauCeti.AugmentationIdeal.augmentationι_injective ℤ (GalG F H)
       have hcomm := ConcreteCategory.congr_hom rd.bot.comm_γ w₀
       change rd.bot.θB.hom (rd.bot.γ.hom w₀) =
         (Rep.augmentationι ℤ (GalG F H)).hom
-          ((smoothθW F H S rd.top.S' rd.top.wInf rd.top.wFin).hom w₀) at hcomm
+          ((smoothθW F H S rd.top.S' rd.top.wInf C.wFin).hom w₀) at hcomm
       rw [← hcomm, hγ_w0, map_sub, Rep.hom_comm_apply rd.bot.θB g.1 (b_v v),
         hθB_b v, map_zero, sub_self, map_zero]
-    obtain ⟨wKer0, hwKer0⟩ := rep_ker_mem (smoothθW F H S rd.top.S' rd.top.wInf rd.top.wFin) hθW_w0
+    obtain ⟨wKer0, hwKer0⟩ := rep_ker_mem (smoothθW F H S rd.top.S' rd.top.wInf C.wFin) hθW_w0
     let wKer : rd.Wθ.V := rd.wθIso.inv.hom wKer0
-    have hwKer_ι : (kernel.ι (smoothθW F H S rd.top.S' rd.top.wInf rd.top.wFin)).hom
+    have hwKer_ι : (kernel.ι (smoothθW F H S rd.top.S' rd.top.wInf C.wFin)).hom
         (rd.wθIso.hom.hom wKer) = w₀ := by
       rw [rep_iso_hom_inv rd.wθIso, hwKer0]
     have hbKer_w : rd.bθIso.hom.hom (rd.wθToBθ.hom wKer) =
@@ -330,7 +330,7 @@ theorem exists_richLiftData {S T : Finset (HeightOneSpectrum (𝓞 F))}
       have hcomm := ConcreteCategory.congr_hom rd.wToB_comm (rd.wθIso.hom.hom wKer)
       change (kernel.ι rd.bot.θB).hom (rd.bθIso.hom.hom (rd.wθToBθ.hom
           (rd.wθIso.inv.hom (rd.wθIso.hom.hom wKer)))) =
-        rd.bot.γ.hom ((kernel.ι (smoothθW F H S rd.top.S' rd.top.wInf rd.top.wFin)).hom
+        rd.bot.γ.hom ((kernel.ι (smoothθW F H S rd.top.S' rd.top.wInf C.wFin)).hom
           (rd.wθIso.hom.hom wKer)) at hcomm
       rw [rep_iso_inv_hom rd.wθIso, hwKer_ι, hγ_w0] at hcomm
       rw [hcomm, map_sub, Rep.hom_comm_apply (kernel.ι rd.bot.θB) g.1 (bKer v), hbKer_spec v]
@@ -342,51 +342,51 @@ theorem exists_richLiftData {S T : Finset (HeightOneSpectrum (𝓞 F))}
         rwa [rep_iso_inv_hom rd.bθIso, map_sub, Rep.hom_comm_apply rd.bθIso.inv g.1 (bKer v)] at h1
       dsimp only [xLift]
       rw [hwB, map_sub, Rep.hom_comm_apply rd.rw.bToNabla g.1 (rd.bθIso.inv.hom (bKer v))]
-    let V0 := smoothV0 F H rd.top.S' rd.top.wInf rd.top.wFin
-    let V := smoothV F H T rd.top.S' rd.top.wInf rd.top.wFin
+    let V0 := smoothV0 F H rd.top.S' rd.top.wInf C.wFin
+    let V := smoothV F H T rd.top.S' rd.top.wInf C.wFin
     let vFin_g : V.V := (biprod.inl : V0 ⟶ V).hom (piSingleRep _ (iFin v) (coindSingle F H _ u_g))
     let vInf_c : V.V := (biprod.inl : V0 ⟶ V).hom (piSingleRep _ iInf (coindSingle F H _ uInf))
     let v₀ : V.V := repCocycleDiff V c g.1 vFin_g vInf_c
-    have hvToW_comp : (biprod.inl : V0 ⟶ V) ≫ richVToW F H S T rd.top.S' rd.top.wInf rd.top.wFin =
-        richV0ToW F H S rd.top.S' rd.top.wInf rd.top.wFin := by
+    have hvToW_comp : (biprod.inl : V0 ⟶ V) ≫ richVToW F H S T rd.top.S' rd.top.wInf C.wFin =
+        richV0ToW F H S rd.top.S' rd.top.wInf C.wFin := by
       dsimp only [richVToW]; rw [biprod.inl_fst_assoc]
-    have hvToW_fin : (richVToW F H S T rd.top.S' rd.top.wInf rd.top.wFin).hom vFin_g = wFin_g := by
+    have hvToW_fin : (richVToW F H S T rd.top.S' rd.top.wInf C.wFin).hom vFin_g = wFin_g := by
       dsimp only [vFin_g]
       rw [← rep_hom_comp_apply, hvToW_comp, richV0ToW, piMap_hom_single, coindFunctor_map_coindSingle]
       simp only [smoothVLocToWLoc, iFin, v.2, ↓reduceDIte]
       exact congrArg (piSingleRep WFam (iFin v) ∘ coindSingle F H _) (congrArg _ hu_g)
-    have hvToW_inf : (richVToW F H S T rd.top.S' rd.top.wInf rd.top.wFin).hom vInf_c = wInf_c := by
+    have hvToW_inf : (richVToW F H S T rd.top.S' rd.top.wInf C.wFin).hom vInf_c = wInf_c := by
       dsimp only [vInf_c]
       rw [← rep_hom_comp_apply, hvToW_comp, richV0ToW, piMap_hom_single, coindFunctor_map_coindSingle]
       change piSingleRep _ iInf (coindSingle F H _ (projInf.hom uInf)) = wInf_c
       rw [huInf]
-    have hvToW_v0 : (richVToW F H S T rd.top.S' rd.top.wInf rd.top.wFin).hom v₀ =
-        (kernel.ι (smoothθW F H S rd.top.S' rd.top.wInf rd.top.wFin)).hom
+    have hvToW_v0 : (richVToW F H S T rd.top.S' rd.top.wInf C.wFin).hom v₀ =
+        (kernel.ι (smoothθW F H S rd.top.S' rd.top.wInf C.wFin)).hom
           (rd.wθIso.hom.hom wKer) := by
       rw [hwKer_ι, repCocycleDiff_map, hvToW_fin, hvToW_inf]; rfl
-    have hθ_fin : (richθ F H S T rd.top.S' rd.top.wInf rd.top.wFin rd.top.ψInf rd.top.ψFin).hom
-        vFin_g = (rd.top.ψFin v.1).hom u_g := by
+    have hθ_fin : (richθ F H S T rd.top.S' rd.top.wInf C.wFin rd.top.ψInf C.ψ).hom
+        vFin_g = (C.ψ v.1).hom u_g := by
       dsimp only [vFin_g]
       rw [← rep_hom_comp_apply, richθ, biprod.inl_desc, sumPi_hom_single]
-      exact coindCounit_coindSingle F H (rd.top.ψFin v.1) u_g
-    have hθ_inf : (richθ F H S T rd.top.S' rd.top.wInf rd.top.wFin rd.top.ψInf rd.top.ψFin).hom
+      exact coindCounit_coindSingle F H (C.ψ v.1) u_g
+    have hθ_inf : (richθ F H S T rd.top.S' rd.top.wInf C.wFin rd.top.ψInf C.ψ).hom
         vInf_c = (rd.top.ψInf vInf).hom uInf := by
       dsimp only [vInf_c]
       rw [← rep_hom_comp_apply, richθ, biprod.inl_desc, sumPi_hom_single]
       exact coindCounit_coindSingle F H (rd.top.ψInf vInf) uInf
-    have hθ_v0 : (richθ F H S T rd.top.S' rd.top.wInf rd.top.wFin rd.top.ψInf rd.top.ψFin).hom v₀ =
-        ((rd.top.ψFin v.1).hom u_g -
-          (globalSplittingModule F H).ρ c ((rd.top.ψFin v.1).hom u_g)) +
+    have hθ_v0 : (richθ F H S T rd.top.S' rd.top.wInf C.wFin rd.top.ψInf C.ψ).hom v₀ =
+        ((C.ψ v.1).hom u_g -
+          (globalSplittingModule F H).ρ c ((C.ψ v.1).hom u_g)) +
         ((globalSplittingModule F H).ρ g.1 ((rd.top.ψInf vInf).hom uInf) -
           (rd.top.ψInf vInf).hom uInf) := by
       rw [repCocycleDiff_map, hθ_fin, hθ_inf]
     have hproj0 : (Rep.splittingModuleProj (ideleClassRep F H) (globalFundamentalClass F H)).hom
-        ((richθ F H S T rd.top.S' rd.top.wInf rd.top.wFin rd.top.ψInf rd.top.ψFin).hom v₀) = 0 := by
+        ((richθ F H S T rd.top.S' rd.top.wInf C.wFin rd.top.ψInf C.ψ).hom v₀) = 0 := by
       have hcomm := ConcreteCategory.congr_hom rd.top.comm_W v₀
-      change (smoothθW F H S rd.top.S' rd.top.wInf rd.top.wFin).hom
-          ((richVToW F H S T rd.top.S' rd.top.wInf rd.top.wFin).hom v₀) =
+      change (smoothθW F H S rd.top.S' rd.top.wInf C.wFin).hom
+          ((richVToW F H S T rd.top.S' rd.top.wInf C.wFin).hom v₀) =
         (Rep.splittingModuleProj (ideleClassRep F H) (globalFundamentalClass F H)).hom
-          ((richθ F H S T rd.top.S' rd.top.wInf rd.top.wFin rd.top.ψInf rd.top.ψFin).hom v₀) at hcomm
+          ((richθ F H S T rd.top.S' rd.top.wInf C.wFin rd.top.ψInf C.ψ).hom v₀) at hcomm
       rw [← hcomm, hvToW_v0, hwKer_ι, hθW_w0]
     have hSpl := splittingModule_shortExact (ideleClassRep F H) (globalFundamentalClass F H)
     obtain ⟨c_g, hc_g⟩ := ((Rep.exact_iff_function_exact _).1 hSpl.exact _).1 hproj0

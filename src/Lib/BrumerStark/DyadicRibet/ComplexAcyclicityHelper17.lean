@@ -164,16 +164,13 @@ end DoubleKoszul
 
 section BRDSetupAndD1
 
-lemma toIntLinearMapOfRPoly_apply {sh : MatrixShape} {M N : RationalGL2.BMod ℤ}
-    (f : RPolyTensor sh M →ₗ[RPoly sh] RPolyTensor sh N) (x : RPolyTensor sh M) :
-    toIntLinearMapOfRPoly f x.val = (f x).val := rfl
-
-lemma mapCoactB_toIntLinearMapOfRPoly_bTmul {sh : MatrixShape} {M N : RationalGL2.BMod ℤ}
+lemma mapCoactB_rPolyRestrict_bTmul {sh : MatrixShape} {M N : RationalGL2.BMod ℤ}
     (f : RPolyTensor sh M →ₗ[RPoly sh] RPolyTensor sh N)
     (x : RPolyTensor sh M) (c : RationalGL2.OB ℤ) :
-    mapCoactB (toIntLinearMapOfRPoly f)
-      (bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) M) x.val c) =
-      bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) N) (f x).val c := rfl
+    mapCoactB (rPolyRestrict f)
+      (bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) M) x c) =
+      bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) N) (f x) c :=
+  mapCoactB_bTmul (rPolyRestrict f) x c
 
 abbrev fBRMat (sh : MatrixShape) (v : Fin sh.s) (σ : Fin (sh.m v)) :
     Matrix (Fin 2) (Fin 2) (RPoly sh) :=
@@ -304,22 +301,22 @@ lemma brD_hd1 (sh : MatrixShape) (v : Fin sh.s) :
     rw [← hbIn U h]
   rw [coactB_rPolyTensorTmul_one (bIn (U, g)) Finset.univ _ _ hcoIn, map_sum]
   have hLHS : ∑ h : Fin 2 → Fin 2,
-      mapCoactB (toIntLinearMapOfRPoly F)
+      mapCoactB (rPolyRestrict F)
         (bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh)
           (RationalGL2.tensorB ℤ (brDMBase sh v 2) (RationalGL2.charModule ℤ (-1) 1)))
-          (rPolyTensorTmul 1 (bIn (U, h))).val
+          (rPolyTensorTmul 1 (bIn (U, h)))
           ((∏ i : Fin 2, cVmat (g i) (h i)) * (RationalGL2.weightChar ℤ (-1) 1 : RationalGL2.OB ℤ))) =
       ∑ q₀ : Fin 2, ∑ q₁ : Fin 2,
         bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (RationalGL2.trivialB ℤ))
           (rPolyTensorTmul
             (fBRDet2Entry sh v (Set.powersetCard.ofFinEmbEquiv.symm U 0)
               (Set.powersetCard.ofFinEmbEquiv.symm U 1) q₀ q₁)
-            (trivialBBasis PUnit.unit)).val
+            (trivialBBasis PUnit.unit))
           ((RationalGL2.weightChar ℤ (-1) 1 : RationalGL2.OB ℤ) *
             cVmat (g 0) q₀ * cVmat (g 1) q₁) := by
     rw [← Fintype.sum_prod_type']
     refine Fintype.sum_equiv (finTwoArrowEquiv (Fin 2)) _ _ fun h ↦ ?_
-    rw [mapCoactB_toIntLinearMapOfRPoly_bTmul, hF_val U h, Fin.prod_univ_two]
+    rw [mapCoactB_rPolyRestrict_bTmul, hF_val U h, Fin.prod_univ_two]
     simp only [finTwoArrowEquiv, piFinTwoEquiv, Equiv.coe_fn_mk]
     congr 1; ring
   rw [hLHS, hF_val U g]

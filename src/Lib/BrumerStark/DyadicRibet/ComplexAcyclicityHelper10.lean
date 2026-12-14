@@ -65,7 +65,8 @@ def tensorRPolyBChain {sh : MatrixShape} (P Q : RPolyBChain sh) : RPolyBChain sh
         have heq_apply : ∀ (k : ℕ) (z : RPolyTensor sh (base k)) (p : Fin (k + 1)),
             equiv k z p = cEquiv k p (rPolyTensorPiEquiv sh _ z p) := fun _ _ _ ↦ rfl
         have hproj_apply : ∀ (k : ℕ) (z : RPolyTensor sh (base k)) (p : Fin (k + 1)),
-            rPolyTensorPiEquiv sh _ z p = rPolyTensorMap sh (piBProj ℤ _ p) z := fun _ _ _ ↦ rfl
+            rPolyTensorPiEquiv sh _ z p = rPolyTensorMap sh (piBProj ℤ _ p) z :=
+          fun _ z p ↦ rPolyTensorPiEquiv_apply sh _ z p
         refine LinearMap.ext fun x ↦ ?_
         apply (equiv n).injective
         rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
@@ -132,7 +133,7 @@ def tensorRPolyBChain {sh : MatrixShape} (P Q : RPolyBChain sh) : RPolyBChain sh
                 (Q.equiv (n + 1 - (j.1 + 1))).toLinearMap := by
             rw [LinearMap.comp_id]
             exact rPolyTensorMap_eqToHom_equiv Q _
-          rw [hleft, hright, TensorProduct.map_comp, LinearMap.comp_apply]
+          rw [hleft, hright, TensorProduct.map_comp, LinearMap.comp_apply, heq_apply, hproj_apply]
           rfl
         · rw [heq_apply]
           dsimp only [termR]
@@ -184,7 +185,8 @@ def tensorRPolyBChain {sh : MatrixShape} (P Q : RPolyBChain sh) : RPolyBChain sh
               rw [← LinearMap.comp_assoc, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
                 LinearEquiv.refl_toLinearMap, LinearMap.id_comp, LinearMap.comp_assoc,
                 rPolyTensorMap_eqToHom_equiv Q _, ← LinearMap.comp_assoc]
-            rw [hleft, hright, TensorProduct.map_comp, LinearMap.comp_apply]
+            rw [hleft, hright, TensorProduct.map_comp, LinearMap.comp_apply, heq_apply,
+              hproj_apply]
             rfl
           exact hpow
       refine isBEquivRPoly_congr hsum.symm (isBEquivRPoly_sum Finset.univ _ fun j _ ↦ ?_)
@@ -196,6 +198,15 @@ def tensorRPolyBChain {sh : MatrixShape} (P Q : RPolyBChain sh) : RPolyBChain sh
       · exact isBEquivRPoly_zsmul _ (isBEquivRPoly_comp (isBEquivRPoly_of_map _)
           (isBEquivRPoly_comp (isBEquivRPoly_tensor_right (Q.diffEquiv (n - j.1)))
             (isBEquivRPoly_comp (isBEquivRPoly_of_map _) (isBEquivRPoly_of_map _)))) }
+
+/-- The `p`-th component of the degree-`n` identification of `tensorRPolyBChain P Q`. -/
+lemma tensorRPolyBChain_equiv_apply {sh : MatrixShape} (P Q : RPolyBChain sh) (n : ℕ)
+    (x : RPolyTensor sh ((tensorRPolyBChain P Q).base n)) (p : Fin (n + 1)) :
+    (tensorRPolyBChain P Q).equiv n x p =
+      TensorProduct.map (P.equiv p.1).toLinearMap (Q.equiv (n - p.1)).toLinearMap
+        (rPolyTensorTensorEquiv sh _ _ (rPolyTensorMap sh (piBProj ℤ _ p) x)) :=
+  congrArg (fun y ↦ TensorProduct.map (P.equiv p.1).toLinearMap (Q.equiv (n - p.1)).toLinearMap
+    (rPolyTensorTensorEquiv sh _ _ y)) (rPolyTensorPiEquiv_apply sh _ x p)
 
 def tensorRPolyBChainMap {sh : MatrixShape} {P₁ P₂ Q₁ Q₂ : RPolyBChain sh}
     (f : RPolyBChainMap P₁ P₂) (g : RPolyBChainMap Q₁ Q₂) :
@@ -269,8 +280,7 @@ def tensorRPolyBChainMap {sh : MatrixShape} {P₁ P₂ Q₁ Q₂ : RPolyBChain s
             (g.f.f (n - j.1)).hom.comp (Q₁.equiv (n - j.1)).toLinearMap := by
         rw [← LinearMap.comp_assoc, LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
           LinearEquiv.refl_toLinearMap, LinearMap.id_comp]
-      rw [hL, hR, TensorProduct.map_comp, LinearMap.comp_apply]
-      rfl
+      rw [hL, hR, TensorProduct.map_comp, LinearMap.comp_apply, tensorRPolyBChain_equiv_apply]
     refine isBEquivRPoly_congr hsum.symm (isBEquivRPoly_sum Finset.univ _ fun p _ ↦ ?_)
     refine isBEquivRPoly_comp (isBEquivRPoly_of_map _) (isBEquivRPoly_comp ?_ (isBEquivRPoly_of_map _))
     let emid := rPolyTensorTensorEquiv sh (P₂.base p.1) (Q₁.base (n - p.1))

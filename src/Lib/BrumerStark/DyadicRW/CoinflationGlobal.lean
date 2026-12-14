@@ -3,7 +3,7 @@ module
 public import Lib.BrumerStark.DyadicRW.ConeDef
 public import Lib.BrumerStark.Interface.RitterWeissDatum
 public import Lib.BrumerStark.RitterWeiss.LocalGlobalLayer
-import Lib.BrumerStark.DyadicRW.CoinflationAux
+import Lib.BrumerStark.RitterWeiss.CoinflationAux
 import Lib.ClassField.ClassFormationDuality.FiniteDescent
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
@@ -98,8 +98,8 @@ theorem coinf_layerClass_ext (γ₀ : K ≃ₐ[F] K)
       (Additive.ofMul (ideleClassEquiv (ιK.equivFieldRange.symm : ιK.fieldRange ≃+* K)
         ((ideleClassLevelEquiv hK).symm (ideleClassLevelEquiv hK c')).toMul))).toMul)
   rw [AddEquiv.symm_apply_apply, AddEquiv.symm_apply_apply]
-  erw [coinf_ideleClassRep_ρ_apply]
-  exact congrArg Additive.ofMul ((coinf_ideleClassEquiv_ideleClassExtension _ _ hcompat c'.toMul).trans
+  erw [tateCoinf_ideleClassRep_ρ_apply]
+  exact congrArg Additive.ofMul ((tateCoinf_ideleClassEquiv_ideleClassExtension _ _ hcompat c'.toMul).trans
     (congrArg (ideleClassExtension K H) (DFunLike.congr_fun (ideleClassEquiv_trans
       (ιK.equivFieldRange.symm : ιK.fieldRange ≃+* K) (γ₀⁻¹).toRingEquiv) c'.toMul).symm))
 
@@ -182,7 +182,7 @@ theorem coinf_exists_globalCoinflationMap :
       have h := LinearMap.congr_fun (globalLayerClassEquiv_ρ F H (eH.symm g)) x
       rwa [MulEquiv.apply_symm_apply] at h⟩
   have hfundH : groupCohomology.map eH.symm.toMonoidHom eclsH 2 (cf.fundamentalClass new) =
-      globalFundamentalClass F H := coinf_globalFund_eq F H
+      globalFundamentalClass F H := tateCoinf_globalFund_eq F H
   let eclsK : Rep.res eK.symm.toMonoidHom (old.rep (globalFormation F)) ⟶ ideleClassRep F K :=
     Rep.ofHom ⟨(globalLayerClassEquiv F K).toLinearMap, fun g ↦ LinearMap.ext fun x ↦ by
       have h := LinearMap.congr_fun (globalLayerClassEquiv_ρ F K (eK.symm g)) x
@@ -204,8 +204,8 @@ theorem coinf_exists_globalCoinflationMap :
       rw [← groupCohomology.map_comp]
       exact groupCohomology.map_congr (by ext; rfl) (by ext x; rfl) 2
     rw [hsplit, ModuleCat.comp_apply]
-    erw [coinf_globalFund_eq F K]
-    exact coinf_H2_map_rho_central (ideleClassRep F K) γ₀⁻¹ (fun g ↦ hcomm _ _) _
+    erw [tateCoinf_globalFund_eq F K]
+    exact tateCoinf_H2_map_rho_central (ideleClassRep F K) γ₀⁻¹ (fun g ↦ hcomm _ _) _
   have hbijH : Function.Bijective eclsH.hom := (globalLayerClassEquiv F H).bijective
   have hbijK : Function.Bijective eclsK'.hom := by
     have hρ : Function.Bijective ((ideleClassRep F K).ρ γ₀⁻¹) :=
@@ -214,9 +214,9 @@ theorem coinf_exists_globalCoinflationMap :
         rwa [hρρ, hρρ, mul_inv_cancel, map_one] at h',
         fun y ↦ ⟨(ideleClassRep F K).ρ γ₀ y, by rw [hρρ, inv_mul_cancel, map_one]; rfl⟩⟩
     exact hρ.comp (globalLayerClassEquiv F K).bijective
-  obtain ⟨ψH, hψH_bij, hψH_inc, hψH_proj⟩ := coinfSplittingEquivOfIso eH.symm eclsH hbijH
+  obtain ⟨ψH, hψH_bij, hψH_inc, hψH_proj⟩ := tateCoinfSplittingEquivOfIso eH.symm eclsH hbijH
     (cf.fundamentalClass new) (globalFundamentalClass F H) hfundH
-  obtain ⟨ψK, hψK_bij, hψK_inc, hψK_proj⟩ := coinfSplittingEquivOfIso eK.symm eclsK' hbijK
+  obtain ⟨ψK, hψK_bij, hψK_inc, hψK_proj⟩ := tateCoinfSplittingEquivOfIso eK.symm eclsK' hbijK
     (cf.fundamentalClass old) (globalFundamentalClass F K) hfundK
   obtain ⟨e_coinv, -, he₂, he₃, he₄⟩ := exists_coinflation_splittingEquiv_strong cf T
   let ψHe := AddEquiv.ofBijective ψH.hom hψH_bij
@@ -297,7 +297,7 @@ theorem coinf_exists_globalCoinflationMap :
     change (Rep.augmentationι ℤ _).hom ((Rep.splittingModuleProj _ _).hom (ψK.hom _)) =
       groupRingRestrict F H K ((Rep.augmentationι ℤ _).hom
         ((Rep.splittingModuleProj _ _).hom (asH y)))
-    rw [hy, hψK_proj, hψH_proj, coinf_augIdealMap_apply, coinf_augIdealMap_apply]
+    rw [hy, hψK_proj, hψH_proj, tateCoinf_augIdealMap_apply, tateCoinf_augIdealMap_apply]
     erw [he₄]
     have hmdl (z : MonoidAlgebra ℤ new.Gal) :
         MonoidAlgebra.mapDomainLinearMap ℤ ℤ T.galHom z = MonoidAlgebra.mapDomain T.galHom z := rfl

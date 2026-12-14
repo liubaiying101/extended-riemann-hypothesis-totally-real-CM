@@ -142,7 +142,7 @@ def mkBarBRRPolyBChainMap (sh : MatrixShape)
           | add u v hu hv =>
             have h1 : rPolyTensorTmul (sh := sh) (M := M0) p (u + v) =
                 rPolyTensorTmul (M := M0) p u + rPolyTensorTmul (M := M0) p v := by
-              apply rPolyTensor_ext; exact TensorProduct.tmul_add _ u v
+              exact rPolyTensorTmul_add _ _ _
             rw [h1]; simp only [map_add]; rw [hu, hv]
         | hadd u v hu hv => simp only [map_add]; rw [hu, hv]
       · refine isBEquivRPoly_congr ?_ (isBEquivRPoly_zero sh _ _)

@@ -1,7 +1,5 @@
 module
 
-public import Lib.BrumerStark.DyadicRW.CoinflationAux
-public import Lib.BrumerStark.DyadicRW.ConeExact
 public import Lib.BrumerStark.Interface.RitterWeissDatum
 public import Lib.BrumerStark.RitterWeiss.GlobalDiagram
 public import Lib.BrumerStark.RitterWeiss.LocalGlobalFinite
@@ -36,11 +34,13 @@ import Mathlib.Tactic.Lemma
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
-# Local–global Artin vanishing on smoothed ideles for `CocycleBridge`
+# Local–Global Artin Vanishing on Smoothed Ideles for `CocycleDuality`
 
-`artin_smoothSIdeles_vanishes_aux`: under the local conditions of `RitterWeissDatum₂.cocycleHom`,
-any additive map `φ` on `Gal(L/H)ᵃᵇ` agreeing with `κ` on `Gal(L/H)` kills the Artin image of
-`smoothSIdeles F H S T`.
+* `cocycleOnAbelianization`: descent of `κ|_{Gal(L/H)}` to an additive homomorphism
+  `Additive (Group.Abelianization (L ≃ₐ[H] L)) →+ N`.
+* `artin_smoothSIdeles_vanishes_aux` / `artin_smoothSIdeles_vanishes`: under the local conditions
+  of `RitterWeissDatum₂.cocycleHom`, `cocycleOnAbelianization ∘ globalArtinMap` vanishes on every
+  `(S, T)`-smoothed idele `j ∈ smoothSIdeles F H S T`.
 -/
 
 @[expose] public section
@@ -49,12 +49,12 @@ noncomputable section
 
 open CategoryTheory Limits NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
 open TauCeti TauCeti.ClassFieldTheory TauCeti.GlobalNumberFields
-open Lib.BrumerStark.RitterWeiss Lib.ClassField.ClassFormationDuality
+open Lib.ClassField.ClassFormationDuality
 open scoped NumberField MonoidAlgebra AlgebraMonoidAlgebra AdicCompletionExtension AdeleGaloisAction Pointwise
 
 attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
 
-namespace Lib.BrumerStark.DyadicRW
+namespace Lib.BrumerStark.RitterWeiss
 
 section LocalAux
 open ValuativeRel
@@ -151,14 +151,45 @@ private lemma normResidue_unitFiltration_one (K L : Type) [Field K] [ValuativeRe
 
 end LocalAux
 
-section CocycleBridgeArtin
+section ArtinVanishing
 
 variable (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
   [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
 
+/-- Given a `1`-cocycle `κ : Gal(L/F) → N` with values in a `ℤ[Gal(H/F)]`-module `N`, its
+restriction to `Gal(L/H)` is a group homomorphism and hence factors through
+`Group.Abelianization (L ≃ₐ[H] L)`. -/
+def cocycleOnAbelianization
+    (N : Type) [AddCommGroup N] [Module (MonoidAlgebra ℤ (H ≃ₐ[F] H)) N]
+    (L : Type) [Field L] [NumberField L] [Algebra F L] [Algebra H L] [IsScalarTower F H L]
+    [IsGalois F L] (κ : (L ≃ₐ[F] L) → N)
+    (hκ : ∀ σ τ : L ≃ₐ[F] L, κ (σ * τ) =
+      κ σ + MonoidAlgebra.single (AlgEquiv.restrictNormalHom H σ) (1 : ℤ) • κ τ) :
+    Additive (Group.Abelianization (L ≃ₐ[H] L)) →+ N :=
+  let hres_one (τ : L ≃ₐ[H] L) : AlgEquiv.restrictNormalHom H (AlgEquiv.restrictScalars F τ) = 1 := by
+    ext x
+    change (AlgEquiv.restrictNormalHom H (AlgEquiv.restrictScalars F τ)) x = x
+    have hcomm := AlgEquiv.restrictNormal_commutes (AlgEquiv.restrictScalars F τ) H x
+    have hfix : (AlgEquiv.restrictScalars F τ) (algebraMap H L x) = algebraMap H L x := τ.commutes x
+    exact (algebraMap H L).injective (hcomm.trans hfix)
+  let hκ1 : κ 1 = 0 := by
+    have h := hκ 1 1
+    rw [mul_one, map_one, ← MonoidAlgebra.one_def, one_smul] at h
+    exact left_eq_add.mp h
+  let hom : (L ≃ₐ[H] L) →* Multiplicative N :=
+    { toFun := fun τ ↦ Multiplicative.ofAdd (κ (AlgEquiv.restrictScalars F τ))
+      map_one' := by
+        change Multiplicative.ofAdd (κ 1) = Multiplicative.ofAdd 0
+        rw [hκ1]
+      map_mul' := fun τ₁ τ₂ ↦ by
+        change Multiplicative.ofAdd (κ (AlgEquiv.restrictScalars F τ₁ * AlgEquiv.restrictScalars F τ₂)) =
+          Multiplicative.ofAdd (κ (AlgEquiv.restrictScalars F τ₁) + κ (AlgEquiv.restrictScalars F τ₂))
+        rw [hκ, hres_one τ₁, ← MonoidAlgebra.one_def, one_smul] }
+  (Group.Abelianization.lift hom).toAdditive
+
 /-- **Local–global Artin vanishing on `smoothSIdeles F H S T`**: under the local conditions of
-`RitterWeissDatum₂.cocycleHom`, `cocycleOnAbelianization ∘ globalArtinMap` vanishes on every
-`(S, T)`-smoothed idele `j ∈ smoothSIdeles F H S T`. -/
+`RitterWeissDatum₂.cocycleHom`, any additive map `φ` on `Gal(L/H)ᵃᵇ` agreeing with `κ` on
+`Gal(L/H)` vanishes on the Artin image of every `(S, T)`-smoothed idele `j`. -/
 theorem artin_smoothSIdeles_vanishes_aux
     (S T : Finset (HeightOneSpectrum (𝓞 F)))
     (N : Type) [AddCommGroup N] [Module (MonoidAlgebra ℤ (H ≃ₐ[F] H)) N] [Finite N]
@@ -186,8 +217,7 @@ theorem artin_smoothSIdeles_vanishes_aux
     (j : smoothSIdeles F H S T) :
     letI : IsGalois H L := IsGalois.tower_top_of_isGalois F H L
     let ι : L →ₐ[H] SeparableClosure H := IsSepClosed.lift
-    φ
-      (globalArtinMap H L ι (j.1 : IdeleClassGroup (𝓞 H) H)) = 0 := by
+    φ (globalArtinMap H L ι (j.1 : IdeleClassGroup (𝓞 H) H)) = 0 := by
   let _ := ‹NumberField.IsTotallyReal F›; let _ := hv₀; let : IsGalois H L := IsGalois.tower_top_of_isGalois F H L; let ι : L →ₐ[H] SeparableClosure H := IsSepClosed.lift
   refine CharacterModule.eq_zero_of_character_apply fun χ ↦ ?_; have hfin := apply_globalArtinMap_eq_finsum H L ι (χ.comp (φ)) j.1
   change (χ.comp (φ)) (globalArtinMap H L ι (.ofMul (j.1 : IdeleClassGroup (𝓞 H) H))) = 0
@@ -231,7 +261,38 @@ theorem artin_smoothSIdeles_vanishes_aux
       · exact hkill _ (fun τ hτ ↦ hκ_unr v hvS hvT Q₀.asIdeal τ (by simpa using hram 0 τ hτ)) (hmem 0 (normResidue_unitFiltration_zero (w.adicCompletion H) (Q₀.adicCompletion L) hu0))
   rw [hfin]; simp only [hinf, Finset.sum_const_zero, add_zero]; exact finsum_eq_zero_of_forall_eq_zero fun w ↦ by change χ _ = 0; rw [hloc w, map_zero]
 
+/-- **Local–global Artin vanishing on `smoothSIdeles F H S T`**: under the local conditions of
+`RitterWeissDatum₂.cocycleHom`, `cocycleOnAbelianization ∘ globalArtinMap` vanishes on every
+`(S, T)`-smoothed idele `j ∈ smoothSIdeles F H S T`. -/
+theorem artin_smoothSIdeles_vanishes
+    (S T : Finset (HeightOneSpectrum (𝓞 F)))
+    (N : Type) [AddCommGroup N] [Module (MonoidAlgebra ℤ (H ≃ₐ[F] H)) N] [Finite N]
+    (L : Type) [Field L] [NumberField L] [Algebra F L] [Algebra H L] [IsScalarTower F H L]
+    [IsGalois F L] (κ : (L ≃ₐ[F] L) → N)
+    (v₀ : HeightOneSpectrum (𝓞 F)) (wt : HeightOneSpectrum (𝓞 F) → Ideal (𝓞 L))
+    (x : HeightOneSpectrum (𝓞 F) → N)
+    (hv₀ : v₀ ∈ S)
+    (hwt : ∀ v ∈ S, (wt v).IsPrime ∧ (wt v).LiesOver v.asIdeal)
+    (hκ : ∀ σ τ : L ≃ₐ[F] L, κ (σ * τ) =
+      κ σ + MonoidAlgebra.single (AlgEquiv.restrictNormalHom H σ) (1 : ℤ) • κ τ)
+    (hκ_v₀ : ∀ g : L ≃ₐ[F] L, IsInDecompGroup g (wt v₀) → κ g = 0)
+    (hκ_S : ∀ v ∈ S, v ≠ v₀ → ∀ g : L ≃ₐ[F] L, IsInDecompGroup g (wt v) →
+      κ g = MonoidAlgebra.single (AlgEquiv.restrictNormalHom H g) (1 : ℤ) • x v - x v)
+    (hκ_T : ∀ v ∈ T, ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver v.asIdeal], ∀ τ : L ≃ₐ[H] L,
+      (∀ y : 𝓞 L, RingOfIntegers.mapRingEquiv τ.toRingEquiv y - y ∈ Q ^ 2) →
+      κ (AlgEquiv.restrictScalars F τ) = 0)
+    (hκ_unr : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S → v ∉ T →
+      ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver v.asIdeal], ∀ τ : L ≃ₐ[H] L,
+      (∀ y : 𝓞 L, RingOfIntegers.mapRingEquiv τ.toRingEquiv y - y ∈ Q) →
+      κ (AlgEquiv.restrictScalars F τ) = 0)
+    (j : smoothSIdeles F H S T) :
+    letI : IsGalois H L := IsGalois.tower_top_of_isGalois F H L
+    let ι : L →ₐ[H] SeparableClosure H := IsSepClosed.lift
+    cocycleOnAbelianization F H N L κ hκ
+      (globalArtinMap H L ι (j.1 : IdeleClassGroup (𝓞 H) H)) = 0 :=
+  artin_smoothSIdeles_vanishes_aux F H S T N L κ v₀ wt x hv₀ hwt hκ
+    (cocycleOnAbelianization F H N L κ hκ) (fun _ ↦ rfl) hκ_v₀ hκ_S hκ_T hκ_unr j
 
-end CocycleBridgeArtin
+end ArtinVanishing
 
-end Lib.BrumerStark.DyadicRW
+end Lib.BrumerStark.RitterWeiss

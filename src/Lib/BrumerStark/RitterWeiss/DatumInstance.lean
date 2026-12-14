@@ -27,9 +27,9 @@ namespace Lib.BrumerStark.RitterWeiss
 def ritterWeissDatumOfRichDiagram {ℓ : ℕ} [Fact ℓ.Prime]
     {F H : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     [Field H] [NumberField H] [NumberField.IsCMField H]
-    [Algebra F H] [IsAbelianGalois F H]
+    [Algebra F H] [IsAbelianGalois F H] {C : PlaceChoice F H}
     (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
-    (hSram : IsRamifiedPrimeSet F H Sram) (rd : RichDiagram F H Sram D.T) :
+    (hSram : IsRamifiedPrimeSet F H Sram) (rd : RichDiagram F H Sram D.T C) :
     RitterWeissDatum ℓ F H D Sram where
   Nabla := rd.rw.nabla.ρ.asModule
   finite := by
@@ -61,7 +61,8 @@ theorem ritterWeiss : RitterWeissProp := by
     intro v hv
     by_contra hnot
     exact hv ((hSram v).2 hnot)
-  obtain ⟨rd⟩ := exists_richDiagram F H Sram D.T hdisj hS_ram
+  obtain ⟨C⟩ := exists_placeChoice F H
+  obtain ⟨rd⟩ := exists_richDiagram F H Sram D.T hdisj hS_ram C
   exact ⟨ritterWeissDatumOfRichDiagram D Sram hSram rd⟩
 
 end Lib.BrumerStark.RitterWeiss

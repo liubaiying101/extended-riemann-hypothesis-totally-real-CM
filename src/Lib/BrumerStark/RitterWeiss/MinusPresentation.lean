@@ -35,31 +35,33 @@ variable (ℓ : ℕ) [Fact ℓ.Prime]
   [Algebra F H] [IsAbelianGalois F H]
 
 /-- The `ℤ[G]`-linear presentation arrow `Vθ → Bθ` of a `RichDiagram`. -/
-def vToBLin {S T : Finset (HeightOneSpectrum (𝓞 F))} (rd : RichDiagram F H S T) :
+def vToBLin {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) :
     rd.rw.Vθ.ρ.asModule →ₗ[MonoidAlgebra ℤ (H ≃ₐ[F] H)] rd.rw.Bθ.ρ.asModule :=
   (Rep.equivalenceModuleMonoidAlgebra.functor.map rd.rw.vToB).hom
 
 /-- The `ℤ[G]`-linear surjection `Bθ ↠ ∇` of a `RichDiagram`. -/
-def bToNablaLin {S T : Finset (HeightOneSpectrum (𝓞 F))} (rd : RichDiagram F H S T) :
+def bToNablaLin {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) :
     rd.rw.Bθ.ρ.asModule →ₗ[MonoidAlgebra ℤ (H ≃ₐ[F] H)] rd.rw.nabla.ρ.asModule :=
   (Rep.equivalenceModuleMonoidAlgebra.functor.map rd.rw.bToNabla).hom
 
 omit [NumberField.IsTotallyReal F] [NumberField.IsCMField H] in
 /-- Exactness of `Vθ → Bθ → ∇` as `ℤ[G]`-linear maps. -/
-theorem exact_vToBLin_bToNablaLin {S T : Finset (HeightOneSpectrum (𝓞 F))}
-    (rd : RichDiagram F H S T) :
+theorem exact_vToBLin_bToNablaLin {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) :
     Function.Exact (vToBLin F H rd) (bToNablaLin F H rd) :=
   (Rep.exact_iff_function_exact _).1 rd.rw.exact_vB_bN
 
 omit [NumberField.IsTotallyReal F] [NumberField.IsCMField H] in
 /-- Surjectivity of `Bθ ↠ ∇` as a `ℤ[G]`-linear map. -/
-theorem surjective_bToNablaLin {S T : Finset (HeightOneSpectrum (𝓞 F))}
-    (rd : RichDiagram F H S T) :
+theorem surjective_bToNablaLin {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) :
     Function.Surjective (bToNablaLin F H rd) :=
   (Rep.epi_iff_surjective rd.rw.bToNabla).1 rd.rw.epi_bToNabla
 
 private lemma isTorsionFree_Vθ (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
-    (rd : RichDiagram F H Sram D.T) :
+    {C : PlaceChoice F H} (rd : RichDiagram F H Sram D.T C) :
     Module.IsTorsionFree ℤ rd.rw.Vθ.V := by
   have hBf : Module.Free (MonoidAlgebra ℤ (H ≃ₐ[F] H)) rd.rw.Bθ.ρ.asModule :=
     Module.Free.of_basis rd.basisBθ
@@ -130,7 +132,7 @@ private lemma isTorsionFree_Vθ (D : DKSData ℓ F H) (Sram : Finset (HeightOneS
 /-- Under Condition (1) (`D.hT_cond1`), `Vθ` is projective over `ℤ[G]` (DK Lemma A.4,
 via `Rep.projective_of_isZero_res`). -/
 theorem projective_Vθ (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
-    (rd : RichDiagram F H Sram D.T) :
+    {C : PlaceChoice F H} (rd : RichDiagram F H Sram D.T C) :
     Module.Projective (MonoidAlgebra ℤ (H ≃ₐ[F] H)) rd.rw.Vθ.ρ.asModule := by
   have : Module.Finite ℤ rd.rw.Vθ.V := rd.rw.fg_Vθ
   have : Module.IsTorsionFree ℤ rd.rw.Vθ.V := isTorsionFree_Vθ ℓ F H D Sram rd
@@ -142,7 +144,7 @@ theorem projective_Vθ (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (
 
 /-- `R ⊗ Vθ` is free of rank `rd.bot.rankB` over `R = ℤ_ℓ[G]⁻` (DK Remark A.7). -/
 theorem nonempty_basis_Vθ_minus (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
-    (hSram : IsRamifiedPrimeSet F H Sram) (rd : RichDiagram F H Sram D.T) :
+    {C : PlaceChoice F H} (hSram : IsRamifiedPrimeSet F H Sram) (rd : RichDiagram F H Sram D.T C) :
     Nonempty (Module.Basis (Fin rd.bot.rankB) (ellMinusGroupRing F H ℓ)
       (ellMinusGroupRing F H ℓ ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] rd.rw.Vθ.ρ.asModule)) := by
   have : Finite (MaximalSpectrum (ellMinusGroupRing F H ℓ)) :=
@@ -163,14 +165,14 @@ theorem nonempty_basis_Vθ_minus (D : DKSData ℓ F H) (Sram : Finset (HeightOne
 
 /-- Chosen `R`-basis of `R ⊗ Vθ` of size `rd.bot.rankB`. -/
 def basisVθMinus (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
-    (hSram : IsRamifiedPrimeSet F H Sram) (rd : RichDiagram F H Sram D.T) :
+    {C : PlaceChoice F H} (hSram : IsRamifiedPrimeSet F H Sram) (rd : RichDiagram F H Sram D.T C) :
     Module.Basis (Fin rd.bot.rankB) (ellMinusGroupRing F H ℓ)
       (ellMinusGroupRing F H ℓ ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] rd.rw.Vθ.ρ.asModule) :=
   Classical.choice (nonempty_basis_Vθ_minus ℓ F H D Sram hSram rd)
 
 /-- Base-changed `R`-basis of `R ⊗ Bθ` of size `rd.bot.rankB`. -/
 def basisBθMinus (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
-    (rd : RichDiagram F H Sram D.T) :
+    {C : PlaceChoice F H} (rd : RichDiagram F H Sram D.T C) :
     Module.Basis (Fin rd.bot.rankB) (ellMinusGroupRing F H ℓ)
       (ellMinusGroupRing F H ℓ ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] rd.rw.Bθ.ρ.asModule) :=
   Algebra.TensorProduct.basis (ellMinusGroupRing F H ℓ) rd.basisBθ
@@ -178,7 +180,7 @@ def basisBθMinus (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 
 /-- **DK `(P4)`**: the explicit quadratic presentation of `∇_ℓ⁻ = R ⊗ ∇` over `R = ℤ_ℓ[G]⁻`
 obtained from `R ⊗ Vθ → R ⊗ Bθ → R ⊗ ∇ → 0` in the bases `basisVθMinus` and `basisBθMinus`. -/
 def minusQuadraticPresentation (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
-    (hSram : IsRamifiedPrimeSet F H Sram) (rd : RichDiagram F H Sram D.T) :
+    {C : PlaceChoice F H} (hSram : IsRamifiedPrimeSet F H Sram) (rd : RichDiagram F H Sram D.T C) :
     QuadraticPresentation (ellMinusGroupRing F H ℓ)
       (ellMinusGroupRing F H ℓ ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] rd.rw.nabla.ρ.asModule) :=
   QuadraticPresentation.ofExact rd.bot.rankB_pos

@@ -101,13 +101,10 @@ def koszulCRPolyBChain (sh : MatrixShape) : RPolyBChain sh where
     rw [coactB_rPolyTensorTmul_one_single (b1 U) (b1 U) _ (coactB_piBModCharBasis _ _ U),
       mapCoactB_bTmul]
     change bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (koszulCBase sh q))
-      (f (rPolyTensorTmul 1 (b1 U))).val _ = _
-    rw [hf_val U, rPolyTensor_sum_val, bTmul_sum_left, map_sum]
+      (f (rPolyTensorTmul 1 (b1 U))) _ = _
+    rw [hf_val U, bTmul_sum_left, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [show ((((-1 : ℤ) ^ i.1) • rPolyTensorTmul (LForm sh (U.1.orderEmbOfFin U.2 i))
-        (b0 (eraseCard U i))).val) = ((-1 : ℤ) ^ i.1) •
-        (rPolyTensorTmul (LForm sh (U.1.orderEmbOfFin U.2 i)) (b0 (eraseCard U i))).val from rfl,
-      bTmul_zsmul_left, map_zsmul]
+    rw [bTmul_zsmul_left, map_zsmul]
     congr 1
     rw [coactB_rPolyTensorTmul_single _ _ _ _ _ _ (coactB_rPoly_LForm sh _)
       (coactB_piBModCharBasis _ _ _), weightChar_twist_mul]
@@ -222,38 +219,36 @@ def koszulDRPolyBChain (sh : MatrixShape) : RPolyBChain sh where
         (coactB_piBModProdBasis _ _ _ (coactB_tensorPowBBasis adBasis cAd coactB_resB_ad_cAd (q + 1)) (U, g)),
       map_sum]
     have hLHS : ∑ h : Fin (q + 1) → Fin 2 × Fin 2,
-        mapCoactB (toIntLinearMapOfRPoly f)
+        mapCoactB (rPolyRestrict f)
           (bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (koszulDBase sh (q + 1)))
-            (rPolyTensorTmul (sh := sh) 1 (b1 (U, h))).val (∏ j : Fin (q + 1), cAd (g j) (h j))) =
+            (rPolyTensorTmul (sh := sh) 1 (b1 (U, h))) (∏ j : Fin (q + 1), cAd (g j) (h j))) =
         ∑ i : Fin (q + 1), ((-1 : ℤ) ^ i.1) •
           ∑ h : Fin (q + 1) → Fin 2 × Fin 2,
             bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (koszulDBase sh q))
               (rPolyTensorTmul (relMatEntry sh (Set.powersetCard.ofFinEmbEquiv.symm U i) (h i))
-                (b0 (eraseCard U i, h ∘ i.succAbove))).val
+                (b0 (eraseCard U i, h ∘ i.succAbove)))
               (∏ j : Fin (q + 1), cAd (g j) (h j)) := by
       have hstep : ∀ h : Fin (q + 1) → Fin 2 × Fin 2,
-          mapCoactB (toIntLinearMapOfRPoly f)
+          mapCoactB (rPolyRestrict f)
             (bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (koszulDBase sh (q + 1)))
-              (rPolyTensorTmul (sh := sh) 1 (b1 (U, h))).val (∏ j : Fin (q + 1), cAd (g j) (h j))) =
+              (rPolyTensorTmul (sh := sh) 1 (b1 (U, h))) (∏ j : Fin (q + 1), cAd (g j) (h j))) =
           ∑ i : Fin (q + 1), ((-1 : ℤ) ^ i.1) •
             bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (koszulDBase sh q))
               (rPolyTensorTmul (relMatEntry sh (Set.powersetCard.ofFinEmbEquiv.symm U i) (h i))
-                (b0 (eraseCard U i, h ∘ i.succAbove))).val
+                (b0 (eraseCard U i, h ∘ i.succAbove)))
               (∏ j : Fin (q + 1), cAd (g j) (h j)) := fun h ↦ by
         rw [mapCoactB_bTmul]
         change bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (koszulDBase sh q))
-          (f (rPolyTensorTmul 1 (b1 (U, h)))).val _ = _
-        rw [hf_val U h, rPolyTensor_sum_val, bTmul_sum_left]
+          (f (rPolyTensorTmul 1 (b1 (U, h)))) _ = _
+        rw [hf_val U h, bTmul_sum_left]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [show ((((-1 : ℤ) ^ i.1) • rPolyTensorTmul _ _).val) =
-          ((-1 : ℤ) ^ i.1) • (rPolyTensorTmul _ _).val from rfl, bTmul_zsmul_left]
+        rw [bTmul_zsmul_left]
       simp_rw [hstep]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun i _ ↦ (Finset.smul_sum).symm
-    rw [hLHS, hf_val U g, rPolyTensor_sum_val, map_sum]
+    rw [hLHS, hf_val U g, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [show ((((-1 : ℤ) ^ i.1) • rPolyTensorTmul _ _).val) =
-      ((-1 : ℤ) ^ i.1) • (rPolyTensorTmul _ _).val from rfl, map_zsmul]
+    rw [map_zsmul]
     congr 1
     have hMat : coactB (RPolyBMod sh)
         ((relMatEntry sh (Set.powersetCard.ofFinEmbEquiv.symm U i) (g i) : RPoly sh) :
@@ -280,7 +275,7 @@ def koszulDRPolyBChain (sh : MatrixShape) : RPolyBChain sh where
       (fun p : (Fin 2 × Fin 2) × (Fin q → Fin 2 × Fin 2) ↦
         bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (koszulDBase sh q))
           (rPolyTensorTmul (relMatEntry sh (Set.powersetCard.ofFinEmbEquiv.symm U i) p.1)
-            (b0 (eraseCard U i, p.2))).val
+            (b0 (eraseCard U i, p.2)))
           (cAd (g i) p.1 * ∏ j : Fin q, cAd ((g ∘ i.succAbove) j) (p.2 j)))
       fun h ↦ ?_).trans (Fintype.sum_prod_type _)
     have h0 : ((Fin.insertNthEquiv (fun _ ↦ Fin 2 × Fin 2) i).symm h).1 = h i := rfl
@@ -326,7 +321,7 @@ def koszulRPolyBChainMap (sh : MatrixShape) :
     rw [coactB_rPolyTensorTmul_one_single (bC U) (bC U) _ (coactB_piBModCharBasis _ _ U),
       mapCoactB_bTmul]
     change bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (koszulDBase sh q))
-      (m (rPolyTensorTmul 1 (bC U))).val _ = _
+      (m (rPolyTensorTmul 1 (bC U))) _ = _
     rw [hm_val U, coactB_rPolyTensorTmul_one (bD (U, fun _ ↦ (0, 1))) _ _ _
       (coactB_piBModProdBasis _ _ _ (coactB_tensorPowBBasis adBasis cAd coactB_resB_ad_cAd q) _)]
     rw [Finset.sum_eq_single (fun _ : Fin q ↦ ((0 : Fin 2), (1 : Fin 2)))]

@@ -24,37 +24,29 @@ lemma tensorBAssoc_hom_tmul {A B C : RationalGL2.BMod ℤ} (a : A) (b : B) (c : 
     (tensorBAssoc ℤ A B C).hom ((a ⊗ₜ[ℤ] b) ⊗ₜ[ℤ] c) =
       (a ⊗ₜ[ℤ] (b ⊗ₜ[ℤ] c) : ↥(RationalGL2.tensorB ℤ A (RationalGL2.tensorB ℤ B C))) := rfl
 
-lemma rPolyTensorMap_tmul {sh : MatrixShape} {M N : RationalGL2.BMod ℤ} (f : M ⟶ N)
-    (p : RPoly sh) (m : M) :
-    rPolyTensorMap sh f (rPolyTensorTmul p m) = rPolyTensorTmul p (f m) := rfl
-
 lemma rPolyTensorMap_zero {sh : MatrixShape} {M N : RationalGL2.BMod ℤ} (x : RPolyTensor sh M) :
     rPolyTensorMap sh (0 : M ⟶ N) x = 0 := by
-  refine rPolyTensor_induction (motive := fun x ↦ rPolyTensorMap sh (0 : M ⟶ N) x = 0)
-    (fun p m ↦ by
-      apply rPolyTensor_ext
-      change ((p : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] (0 : N) = 0
-      exact TensorProduct.tmul_zero _ _)
-    (fun u v hu hv ↦ by rw [map_add, hu, hv, add_zero]) x
+  induction x using rPolyTensor_induction with
+  | htmul p m =>
+    rw [rPolyTensorMap_tmul]
+    exact rPolyTensorTmul_zero p
+  | hadd u v hu hv => rw [map_add, hu, hv, add_zero]
 
 lemma rPolyTensorMap_add {sh : MatrixShape} {M N : RationalGL2.BMod ℤ} (f g : M ⟶ N)
     (x : RPolyTensor sh M) :
     rPolyTensorMap sh (f + g) x = rPolyTensorMap sh f x + rPolyTensorMap sh g x := by
-  refine rPolyTensor_induction
-    (motive := fun x ↦ rPolyTensorMap sh (f + g) x = rPolyTensorMap sh f x + rPolyTensorMap sh g x)
-    (fun p m ↦ by
-      apply rPolyTensor_ext
-      change ((p : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] (f m + g m) = _
-      exact TensorProduct.tmul_add _ _ _)
-    (fun u v hu hv ↦ by rw [map_add, map_add, map_add, hu, hv]; abel) x
+  induction x using rPolyTensor_induction with
+  | htmul p m =>
+    rw [rPolyTensorMap_tmul, rPolyTensorMap_tmul, rPolyTensorMap_tmul]
+    exact rPolyTensorTmul_add p (f m) (g m)
+  | hadd u v hu hv => rw [map_add, map_add, map_add, hu, hv]; abel
 
 lemma bHom_comp_apply {A B C : RationalGL2.BMod ℤ} (f : A ⟶ B) (g : B ⟶ C) (a : A) :
     (f ≫ g) a = g (f a) := rfl
 
 lemma bHom_zsmul_apply {A B : RationalGL2.BMod ℤ} (n : ℤ) (f : A ⟶ B) (a : A) :
-    (n • f) a = n • f a := by
-  change (n • (RationalGL2.toBLinearMap ℤ f)) a = _
-  rw [LinearMap.smul_apply, intModule_smul_eq_zsmul]; rfl
+    (n • f) a = n • f a :=
+  map_zsmul (AddMonoidHom.mk' (fun g : A ⟶ B ↦ g a) fun _ _ ↦ rfl) n f
 
 lemma bHom_id_apply {A : RationalGL2.BMod ℤ} (a : A) : (𝟙 A) a = a := rfl
 

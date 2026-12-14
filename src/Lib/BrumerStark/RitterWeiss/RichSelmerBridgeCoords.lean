@@ -137,9 +137,9 @@ lemma sum_coind_eval {G : Type} [Group G] {D : Subgroup G} {M : Rep ℤ D}
   | empty => rfl
   | cons a s ha ih => rw [Finset.sum_cons, Finset.sum_cons]; exact congrArg (_ + ·) ih
 
-lemma bridge_free_W'θ {S T : Finset (HeightOneSpectrum (𝓞 F))}
+lemma bridge_free_W'θ {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
     (hS_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S → Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal)
-    (rd : RichDiagram F H S T) :
+    (rd : RichDiagram F H S T C) :
     Module.Free ℤ (kernel (smoothθW F H rd.top.S' rd.top.S' rd.top.wInf rd.top.wFin)).V := by
   let S' := rd.top.S'
   have hS'_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S' → Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal :=

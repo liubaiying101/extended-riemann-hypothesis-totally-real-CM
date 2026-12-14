@@ -9,7 +9,13 @@ import Mathlib.Tactic.TypeStar
 /-!
 # Descent of Local-to-Global Splitting Maps Along Coinflation
 
-Verbatim port of `DyadicRW.CoinflationDescent` into `Lib.BrumerStark.RitterWeiss`.
+For a tower `F ⊆ M ⊆ L` of finite Galois extensions of number fields and finite places
+`w_L ∣ w_M ∣ v`, given a global coinflation map `Coinf : 𝔒_L → 𝔒_M` (equivariant along
+`Gal(L/F) → Gal(M/F)`, compatible with projections to the augmentation ideals and with
+extension of idele classes via orbit sums) and a local-to-global splitting map
+`ψ_L : V_{w_L} ⟶ Res_{D_{w_L}}(𝔒_L)`, `rwCoinf_descend_localSplittingMap` descends `Coinf ∘ ψ_L`
+along the local coinflation `π : V_{w_L} → V_{w_M}` to a local-to-global splitting map
+`ψ_M : V_{w_M} ⟶ Res_{D_{w_M}}(𝔒_M)` satisfying the `incl` and `proj` compatibilities.
 -/
 
 @[expose] public section

@@ -1,7 +1,6 @@
 module
 
 public import Lib.BrumerStark.DyadicRibet.ComplexAcyclicityHelper1
-public import Lib.BrumerStark.DyadicRibet.ComplexAcyclicityHelper7
 public import Lib.BrumerStark.DyadicRibet.ComplexAcyclicityHelper8
 import Mathlib.Tactic.Lemma
 
@@ -154,22 +153,19 @@ def toBChainMap' {sh : MatrixShape} {P Q : RPolyBChain sh} (M : RPolyBChainMap P
 lemma rPolyTensorMap_id (sh : MatrixShape) (A : RationalGL2.BMod ℤ) :
     rPolyTensorMap sh (𝟙 A) = LinearMap.id := by
   refine LinearMap.ext fun x ↦ ?_
-  apply congrArg RPolyTensor.mk
-  have hid : (TensorProduct.map (LinearMap.id : ↥(RPolyBMod sh) →ₗ[ℤ] _)
-      (RationalGL2.toBLinearMap ℤ (𝟙 A)) :
-      (↥(RPolyBMod sh) ⊗[ℤ] ↥A) →ₗ[ℤ] _) = LinearMap.id :=
-    TensorProduct.ext' fun _ _ ↦ rfl
-  exact LinearMap.congr_fun hid x.val
+  induction x using rPolyTensor_induction with
+  | htmul p a => rw [rPolyTensorMap_tmul, TauCeti.ComoduleCat.id_apply, LinearMap.id_apply]
+  | hadd x y hx hy => rw [map_add, map_add, hx, hy]
 
 lemma rPolyTensorPiEquiv_apply_single_same (sh : MatrixShape)
     {ι : Type} [Fintype ι] [DecidableEq ι] (B : ι → RationalGL2.BMod ℤ) (j : ι)
     (y : RPolyTensor sh (B j)) :
     rPolyTensorPiEquiv sh B (rPolyTensorMap sh (piBSingle ℤ B j) y) j = y := by
-  change rPolyTensorMap sh (piBProj ℤ B j) (rPolyTensorMap sh (piBSingle ℤ B j) y) = y
+  rw [rPolyTensorPiEquiv_apply]
   induction y using rPolyTensor_induction with
   | htmul p b =>
-    change rPolyTensorTmul p (piBProj ℤ B j (piBSingle ℤ B j b)) = rPolyTensorTmul p b
-    rw [piBProj_apply, piBSingle_apply, Pi.single_eq_same]
+    rw [rPolyTensorMap_tmul, rPolyTensorMap_tmul, piBProj_apply, piBSingle_apply,
+      Pi.single_eq_same]
   | hadd u v hu hv =>
     rw [map_add, map_add, hu, hv]
 
@@ -177,12 +173,11 @@ lemma rPolyTensorPiEquiv_apply_single_ne (sh : MatrixShape)
     {ι : Type} [Fintype ι] [DecidableEq ι] (B : ι → RationalGL2.BMod ℤ) {i j : ι}
     (hij : i ≠ j) (y : RPolyTensor sh (B i)) :
     rPolyTensorPiEquiv sh B (rPolyTensorMap sh (piBSingle ℤ B i) y) j = 0 := by
-  change rPolyTensorMap sh (piBProj ℤ B j) (rPolyTensorMap sh (piBSingle ℤ B i) y) = 0
+  rw [rPolyTensorPiEquiv_apply]
   induction y using rPolyTensor_induction with
   | htmul p b =>
-    change rPolyTensorTmul p (piBProj ℤ B j (piBSingle ℤ B i b)) = 0
-    rw [piBProj_apply, piBSingle_apply, Pi.single_eq_of_ne (Ne.symm hij)]
-    exact congrArg RPolyTensor.mk (TensorProduct.tmul_zero _ _)
+    rw [rPolyTensorMap_tmul, rPolyTensorMap_tmul, piBProj_apply, piBSingle_apply,
+      Pi.single_eq_of_ne (Ne.symm hij), rPolyTensorTmul_zero]
   | hadd u v hu hv =>
     rw [map_add, map_add, hu, hv, zero_add]
 
@@ -196,34 +191,17 @@ lemma rPolyTensorMap_tensorMap_equiv (sh : MatrixShape)
   refine LinearMap.ext fun x ↦ ?_
   induction x using rPolyTensor_induction with
   | htmul p ab =>
-    let toTen : (↥A₁ ⊗[ℤ] ↥B₁) →ₗ[ℤ] ↥(RationalGL2.tensorB ℤ A₁ B₁) :=
-      { toFun := id, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
-    have hab : ∀ z : ↥A₁ ⊗[ℤ] ↥B₁,
-        rPolyTensorTensorEquiv sh A₂ B₂
-            (rPolyTensorMap sh (TauCeti.Comodule.Hom.tensorMap f g :
-              RationalGL2.tensorB ℤ A₁ B₁ ⟶ RationalGL2.tensorB ℤ A₂ B₂)
-              (rPolyTensorTmul p (toTen z))) =
-          TensorProduct.map (rPolyTensorMap sh f) (rPolyTensorMap sh g)
-            (rPolyTensorTensorEquiv sh A₁ B₁ (rPolyTensorTmul p (toTen z))) := by
-      intro z
-      induction z using TensorProduct.inductionOn with
-      | tmul a b =>
-        change rPolyTensorTensorEquiv sh A₂ B₂
-            (rPolyTensorTmul p (f a ⊗ₜ[ℤ] g b)) =
-          TensorProduct.map (rPolyTensorMap sh f) (rPolyTensorMap sh g)
-            (rPolyTensorTensorEquiv sh A₁ B₁ (rPolyTensorTmul p (a ⊗ₜ[ℤ] b)))
-        rw [rPolyTensorTensorEquiv_apply_tmul, rPolyTensorTensorEquiv_apply_tmul,
-          TensorProduct.map_tmul]
-        rfl
-      | add u v hu hv =>
-        have h1 : rPolyTensorTmul (sh := sh) p (toTen (u + v)) =
-            rPolyTensorTmul p (toTen u) + rPolyTensorTmul p (toTen v) :=
-          congrArg RPolyTensor.mk (TensorProduct.tmul_add _ _ _)
-        rw [h1, map_add, map_add, map_add, map_add, hu, hv]
-    exact hab ab
+    induction ab using tensorB_induction with
+    | tmul a b =>
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe]
+      refine (congrArg (rPolyTensorTensorEquiv sh A₂ B₂) ((rPolyTensorMap_tmul _ p _).trans
+        (congrArg (rPolyTensorTmul p) (tensorB_tensorMap_tmul f g a b)))).trans ?_
+      rw [rPolyTensorTensorEquiv_apply_tmul, rPolyTensorTensorEquiv_apply_tmul,
+        TensorProduct.map_tmul, rPolyTensorMap_tmul, rPolyTensorMap_tmul]
+    | add u v hu hv =>
+      rw [rPolyTensorTmul_add, map_add, map_add, hu, hv]
   | hadd u v hu hv =>
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hu hv ⊢
-    rw [map_add, map_add, map_add, map_add, hu, hv]
+    rw [map_add, map_add, hu, hv]
 
 def qCastGen (R : Type) [CommRing R] (M : ℕ → ModuleCat.{0} R)
     {a b : ℕ} (h : a = b) : ↥(M a) →ₗ[R] ↥(M b) :=

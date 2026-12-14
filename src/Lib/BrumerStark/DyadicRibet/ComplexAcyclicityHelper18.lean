@@ -147,7 +147,7 @@ lemma brC_hd1 (sh : MatrixShape) (v : Fin sh.s) :
       (charModuleBasisR ℤ (-1) 1 PUnit.unit) _
       (coactB_piBModCharBasis (2 : ℤ) (-2 : ℤ) U) hch1
   rw [coactB_rPolyTensorTmul_one_single (bIn U) (bIn U) _ hcoIn,
-    mapCoactB_toIntLinearMapOfRPoly_bTmul, hF_val U]
+    mapCoactB_rPolyRestrict_bTmul, hF_val U]
   have htriv1 : coactB (RationalGL2.trivialB ℤ) (trivialBBasis PUnit.unit) =
       bTmul (trivialBBasis PUnit.unit) (1 : RationalGL2.OB ℤ) := by
     rw [trivialBBasis_apply]; exact coactB_trivialB_oneR ℤ
@@ -252,28 +252,26 @@ lemma brC_hact_zero (sh : MatrixShape) (v : Fin sh.s) (k : ℕ) :
     rw [← hbIn p U]
   rw [coactB_rPolyTensorTmul_one (bIn (a, U)) Finset.univ _ _ hcoIn, map_sum]
   have hstep : ∀ p : Fin 2,
-      mapCoactB (toIntLinearMapOfRPoly F)
+      mapCoactB (rPolyRestrict F)
         (bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh)
           (RationalGL2.tensorB ℤ (barBRStepB 0) (brCMBase sh v (k + 1))))
-          (rPolyTensorTmul 1 (bIn (p, U))).val
+          (rPolyTensorTmul 1 (bIn (p, U)))
           (cVmatDual a p *
             (RationalGL2.weightChar ℤ ((k + 1 : ℕ) : ℤ) (-((k + 1 : ℕ) : ℤ)) : RationalGL2.OB ℤ))) =
       ∑ i : Fin (k + 1), ((-1 : ℤ) ^ i.1) •
         bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) (brCMBase sh v k))
           (rPolyTensorTmul (fBRMatEntry sh v (Set.powersetCard.ofFinEmbEquiv.symm U i) p 1)
-            (b0 (eraseCard U i))).val
+            (b0 (eraseCard U i)))
           (cVmatDual a p *
             (RationalGL2.weightChar ℤ ((k + 1 : ℕ) : ℤ) (-((k + 1 : ℕ) : ℤ)) : RationalGL2.OB ℤ)) :=
     fun p ↦ by
-      rw [mapCoactB_toIntLinearMapOfRPoly_bTmul, hF_val p U, rPolyTensor_sum_val, bTmul_sum_left]
+      rw [mapCoactB_rPolyRestrict_bTmul, hF_val p U, bTmul_sum_left]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [show ((((-1 : ℤ) ^ i.1) • rPolyTensorTmul _ _).val) =
-        ((-1 : ℤ) ^ i.1) • (rPolyTensorTmul _ _).val from rfl, bTmul_zsmul_left]
+      rw [bTmul_zsmul_left]
   simp_rw [hstep]
-  rw [Finset.sum_comm, hF_val a U, rPolyTensor_sum_val, map_sum]
+  rw [Finset.sum_comm, hF_val a U, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Finset.smul_sum, show ((((-1 : ℤ) ^ i.1) • rPolyTensorTmul _ _).val) =
-    ((-1 : ℤ) ^ i.1) • (rPolyTensorTmul _ _).val from rfl, map_zsmul]
+  rw [← Finset.smul_sum, map_zsmul]
   congr 1
   have hR := coactB_rPolyTensorTmul_sum_single (sh := sh) (M := brCMBase sh v k)
     (fBRMatEntry sh v (Set.powersetCard.ofFinEmbEquiv.symm U i) a 1)

@@ -217,7 +217,7 @@ def mkBarBRRPolyBChain (sh : MatrixShape)
             rw [hsingle (u' + v'), hsingle u', hsingle v',
               show rPolyTensorTmul (M := S0) p (u' + v') =
                 rPolyTensorTmul (M := S0) p u' + rPolyTensorTmul (M := S0) p v' from by
-                apply rPolyTensor_ext; exact TensorProduct.tmul_add _ _ _, map_add]
+                exact rPolyTensorTmul_add _ _ _, map_add]
           rw [show rPolyTensorTmul (sh := sh) p (piBSingle ℤ F0 Fin.elim0 (u + v)) =
               rPolyTensorTmul p (piBSingle ℤ F0 Fin.elim0 (u' + v')) from rfl,
             h1, map_add, map_add, hu, hv]
@@ -383,7 +383,7 @@ def mkBarBRRPolyBChain (sh : MatrixShape)
             | add u v hu hv =>
               have h1 : rPolyTensorTmul (sh := sh) (M := M0) p (u + v) =
                   rPolyTensorTmul (M := M0) p u + rPolyTensorTmul (M := M0) p v := by
-                apply rPolyTensor_ext; exact TensorProduct.tmul_add _ u v
+                exact rPolyTensorTmul_add _ _ _
               rw [h1, map_add, map_add, map_add, map_add, hu, hv]
           · rw [dite_eq_right hw, dite_eq_right hw, LinearMap.zero_apply, map_zero]
         · by_cases hi : Fin.init s = t

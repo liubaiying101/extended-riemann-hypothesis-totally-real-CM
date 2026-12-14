@@ -251,8 +251,8 @@ private lemma exists_lift_isInDecompGroup
 
 /-- **DK `(P2)` (Lemma 6.4 & Appendix A.5)**: proves the `extensionClass` field of
 `RitterWeissDatum` for the Ritter–Weiss module of any `RichDiagram F H Sram D.T`. -/
-theorem ritterWeiss_extensionClass (D : DKSData ℓ F H)
-    (Sram : Finset (HeightOneSpectrum (𝓞 F))) (rd : RichDiagram F H Sram D.T)
+theorem ritterWeiss_extensionClass (D : DKSData ℓ F H) {C : PlaceChoice F H}
+    (Sram : Finset (HeightOneSpectrum (𝓞 F))) (rd : RichDiagram F H Sram D.T C)
     (B₀ Bp B₁ : Type) [AddCommGroup B₀] [Module (ellMinusGroupRing F H ℓ) B₀]
     [AddCommGroup Bp] [Module (ellMinusGroupRing F H ℓ) Bp]
     [AddCommGroup B₁] [Module (ellMinusGroupRing F H ℓ) B₁]
@@ -302,13 +302,13 @@ theorem ritterWeiss_extensionClass (D : DKSData ℓ F H)
     exists_splittingHom_of_cocycle ℓ F H D Sram rd B₀ α L κ hκ_coc hκ_frob
   let incl := (Rep.equivalenceModuleMonoidAlgebra.functor.map rd.rw.clToNabla).hom
   let proj := (Rep.equivalenceModuleMonoidAlgebra.functor.map rd.rw.nablaToX).hom
-  refine exists_extension_hom_of_local_coboundaries ℓ F H D.hℓ_odd Sram D.T rd.top.wFin
+  refine exists_extension_hom_of_local_coboundaries ℓ F H D.hℓ_odd Sram D.T C.wFin
     rd.rw.nabla.ρ.asModule incl proj
     ((Rep.mono_iff_injective rd.rw.clToNabla).1 rd.rw.p1_shortExact.mono_f)
     ((Rep.epi_iff_surjective rd.rw.nablaToX).1 rd.rw.p1_shortExact.epi_g)
     ((Rep.exact_iff_function_exact _).1 rd.rw.p1_shortExact.exact)
     B₀ Bp B₁ ι π hι hπ hιπ α γ fun v ↦ ?_
-  let w := wFinAbove F H Sram rd.top.wFin v
+  let w := wFinAbove F H Sram C.wFin v
   let xw := (TauCeti.augmentationSubrepresentation ℤ (H ≃ₐ[F] H)
     (PlacesAbove F H Finset.univ Sram)).toRepresentation.asModuleEquiv.symm
     (rd.rw.nablaToX.hom (rl.xLift v))
@@ -318,9 +318,9 @@ theorem ritterWeiss_extensionClass (D : DKSData ℓ F H)
   have hxbar : (2 : R) • xbar = (1 : R) ⊗ₜ xw := by
     change (2 : R) • (half ⊗ₜ[ZG] xw) = (1 : R) ⊗ₜ[ZG] xw
     rw [TensorProduct.smul_tmul', smul_eq_mul, h2half]
-  obtain ⟨Q_spec, hQ_spec⟩ := HeightOneSpectrum.under_surjective (𝓞 H) (𝓞 L) (rd.top.wFin v.1).1
+  obtain ⟨Q_spec, hQ_spec⟩ := HeightOneSpectrum.under_surjective (𝓞 H) (𝓞 L) (C.wFin v.1).1
   let Q := Q_spec.asIdeal; have hQ_prime : Q.IsPrime := Q_spec.isPrime
-  have hQ_over : Q.LiesOver (rd.top.wFin v.1).1.asIdeal :=
+  have hQ_over : Q.LiesOver (C.wFin v.1).1.asIdeal :=
     HeightOneSpectrum.under_eq_iff_liesOver.mp hQ_spec
   obtain ⟨y₀, hy₀_π, hy₀_coc⟩ := @hκ_loc w xw (rl.nablaToX_xLift v) xbar hxbar Q hQ_prime hQ_over
   have hker_loc : ∀ g : L ≃ₐ[F] L, IsInDecompGroup g Q →
@@ -335,14 +335,14 @@ theorem ritterWeiss_extensionClass (D : DKSData ℓ F H)
   · change π (y₀ + ι (b_v + half • b_inf)) = γ xbar
     rw [map_add, hy₀_π, (hιπ _).2 ⟨_, rfl⟩, add_zero]
   · intro g
-    let := (rd.top.wFin v.1).2; let := infPlaceOver_liesOver F H (rd.top.wInf rl.vInf)
-    let u_g := Rep.splittingModuleMk (localUnitsRep (F := F) (H := H) v.1 (rd.top.wFin v.1).1)
-      (localFundamentalClass (F := F) (H := H) v.1 (rd.top.wFin v.1).1)
+    let := (C.wFin v.1).2; let := infPlaceOver_liesOver F H (rd.top.wInf rl.vInf)
+    let u_g := Rep.splittingModuleMk (localUnitsRep (F := F) (H := H) v.1 (C.wFin v.1).1)
+      (localFundamentalClass (F := F) (H := H) v.1 (C.wFin v.1).1)
       (TauCeti.AugmentationIdeal.singleSub ℤ _ 1
-        (HeightOneSpectrum.decompositionHom v.1 (rd.top.wFin v.1).1 g)) 0
+        (HeightOneSpectrum.decompositionHom v.1 (C.wFin v.1).1 g)) 0
     have hu_g : (Rep.splittingModuleProj _ _).hom u_g =
         TauCeti.AugmentationIdeal.singleSub ℤ _ 1
-          (HeightOneSpectrum.decompositionHom v.1 (rd.top.wFin v.1).1 g) := by
+          (HeightOneSpectrum.decompositionHom v.1 (C.wFin v.1).1 g) := by
       change Rep.splittingModuleProj _ _ u_g = _
       rw [Rep.splittingModuleProj_apply, Rep.splittingModuleEquiv_mk]
     obtain ⟨c_g, hc_g_split, hc_g_nabla⟩ := rl.xLift_coboundary v g u_g hu_g
@@ -363,16 +363,16 @@ theorem ritterWeiss_extensionClass (D : DKSData ℓ F H)
         groupRingSMul R g.1 x_v - x_v
       rw [hc_g_nabla, hsmul_tmul, ← TensorProduct.tmul_sub, ← map_sub]
     · obtain ⟨g_L, hg_L, hg_L_res⟩ :=
-        exists_lift_isInDecompGroup (rd.top.wFin v.1).1 Q hQ_prime hQ_over g
+        exists_lift_isInDecompGroup (C.wFin v.1).1 Q hQ_prime hQ_over g
       have hΦ_v := hb_v g_L hg_L u_g (by convert hu_g)
       rw [hg_L_res] at hΦ_v
-      have hΦ_c : Φ.hom ((globalSplittingModule F H).ρ (cmConjAut F H) ((rd.top.ψFin v.1).hom u_g)) =
-          -Φ.hom ((rd.top.ψFin v.1).hom u_g) := by
+      have hΦ_c : Φ.hom ((globalSplittingModule F H).ρ (cmConjAut F H) ((C.ψ v.1).hom u_g)) =
+          -Φ.hom ((C.ψ v.1).hom u_g) := by
         rw [Rep.hom_comm_apply]; change groupRingSMul R (cmConjAut F H) _ = _
         rw [groupRingSMul, algebraMap_cmConjAut_ellMinusGroupRing, neg_one_smul]
       have hΦ_inf : Φ.hom ((globalSplittingModule F H).ρ g.1 ((rd.top.ψInf rl.vInf).hom rl.uInf)) =
           groupRingSMul R g.1 b_inf := Rep.hom_comm_apply Φ g.1 _
-      have hα_cR : α c_g_R = half • ((2 : R) • Φ.hom ((rd.top.ψFin v.1).hom u_g) +
+      have hα_cR : α c_g_R = half • ((2 : R) • Φ.hom ((C.ψ v.1).hom u_g) +
           (groupRingSMul R g.1 b_inf - b_inf)) := by
         have hc_eq : c_g_R = half • ((1 : R) ⊗ₜ[ZG] (rayClassSRep F H Sram D.T).asModuleEquiv.symm
             (Additive.ofMul (ideleClassToRayClassSHom F H Sram D.T c_g.toMul))) := by

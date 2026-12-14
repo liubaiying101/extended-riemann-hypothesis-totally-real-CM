@@ -331,6 +331,8 @@ theorem exists_richBottomData (S S' : Finset (HeightOneSpectrum (𝓞 F)))
       · dsimp only [γ]; rw [Rep.piMap_hom_apply, hw0]
         exact hγsInr ⟨v.1, hSS' v.2⟩ v.2 g
       · dsimp only [γ]; rw [Rep.piMap_hom_apply, hw_other i hi, map_zero]
+    γ_support := fun i w hw j hj ↦ by
+      dsimp only [γ]; rw [Rep.piMap_hom_apply, hw j hj, map_zero]
   }⟩
 
 end Lib.BrumerStark.RitterWeiss

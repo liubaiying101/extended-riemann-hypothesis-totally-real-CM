@@ -96,6 +96,8 @@ structure RichBottomData (S S' : Finset (HeightOneSpectrum (𝓞 F))) (hSS' : S 
     (γ.hom w) (.inr ⟨v.1, hSS' v.2⟩) =
         MonoidAlgebra.single g.1 (1 : ℤ) - MonoidAlgebra.single 1 1 ∧
       ∀ i, i ≠ .inr ⟨v.1, hSS' v.2⟩ → (γ.hom w) i = 0
+  γ_support : ∀ (i : InfinitePlace F ⊕ S') (w : (smoothW F H S S' wInf wFin).V),
+    (∀ j, j ≠ i → w j = 0) → ∀ j, j ≠ i → (γ.hom w) j = 0
 
 def piLeftRegularAsModuleEquiv {G α : Type} [Group G] :
     (Rep.pi fun _ : α ↦ Rep.leftRegular ℤ G).ρ.asModule ≃ₗ[MonoidAlgebra ℤ G] (α → MonoidAlgebra ℤ G) where

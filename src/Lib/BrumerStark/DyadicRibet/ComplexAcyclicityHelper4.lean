@@ -182,34 +182,6 @@ lemma isBEquiv_of_one_tmul (R R₀ : Type) [CommRing R] [CommRing R₀] [Algebra
     hf_mul p' ((1 : A) ⊗ₜ[R] m)
   rw [hfm, hcoact_lmul N p' (f ((1 : A) ⊗ₜ[R] m))]
 
-lemma intModule_smul_eq_zsmul {G : Type} [AddCommGroup G] (m : Module ℤ G)
-    (n : ℤ) (g : G) : @HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) n g = n • g := by
-  have hadd : ∀ a b : ℤ, @HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) (a + b) g =
-      @HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) a g +
-        @HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) b g := fun a b ↦ m.add_smul a b g
-  have h0 : @HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) (0 : ℤ) g = 0 :=
-    add_eq_left.mp (by rw [← hadd 0 0, add_zero])
-  have h1 : @HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) (1 : ℤ) g = g := m.one_smul g
-  have hsub : ∀ a b : ℤ, @HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) (a - b) g =
-      @HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) a g -
-        @HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) b g := fun a b ↦ by
-    have hp : @HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) (-b) g =
-        -(@HSMul.hSMul ℤ G G (@instHSMul ℤ G m.toSMul) b g) :=
-      eq_neg_of_add_eq_zero_left (by rw [← hadd (-b) b, neg_add_cancel, h0])
-    rw [sub_eq_add_neg, hadd, hp, sub_eq_add_neg]
-  refine Int.induction_on n (by rw [zero_zsmul]; exact h0) (fun k hk ↦ ?_) (fun k hk ↦ ?_)
-  · rw [add_zsmul, one_zsmul, hadd, h1, hk]
-  · rw [sub_zsmul, one_zsmul, hsub, h1, hk, sub_eq_add_neg]
-
-def intLinearEquivOfAddEquiv {A B : Type} [AddCommGroup A] [AddCommGroup B]
-    [mA : Module ℤ A] [mB : Module ℤ B] (e : A ≃+ B) : A ≃ₗ[ℤ] B where
-  toEquiv := e.toEquiv
-  map_add' := e.map_add
-  map_smul' n a := by
-    dsimp only [RingHom.id_apply]
-    rw [intModule_smul_eq_zsmul mA, intModule_smul_eq_zsmul mB]
-    exact map_zsmul e n a
-
 def coactB {R : Type} [CommRing R] (M : RationalGL2.BMod R) :
     M →ₗ[R] (M ⊗[R] RationalGL2.OB R) :=
   TauCeti.Comodule.coact (R := R) (C := RationalGL2.OB R) (M := M)
@@ -263,60 +235,5 @@ lemma lmulRPolyB_tmul (R R₀ : Type) [CommRing R] [CommRing R₀] [Algebra R R�
     (p q : RationalGL2.rPolyRing R₀ r B₀) (m : M) :
     lmulRPolyB R R₀ r B₀ M p (q ⊗ₜ[R] m) = ((p * q : RationalGL2.rPolyRing R₀ r B₀) ⊗ₜ[R] m) :=
   rfl
-
-lemma lmulRPolyB_one (R R₀ : Type) [CommRing R] [CommRing R₀] [Algebra R R₀]
-    (r : ℕ) (B₀ : Finset (Fin r)) (M : RationalGL2.BMod R)
-    (x : RationalGL2.tensorB R (RationalGL2.rPolyBMod R R₀ r B₀) M) :
-    lmulRPolyB R R₀ r B₀ M 1 x = x := by
-  have h : lmulRPolyB R R₀ r B₀ M 1 = LinearMap.id := by
-    dsimp only [RationalGL2.tensorB]
-    exact TensorProduct.ext' fun q m ↦ by
-      let q' : RationalGL2.rPolyRing R₀ r B₀ := q
-      change (1 * q') ⊗ₜ[R] m = q' ⊗ₜ[R] m
-      rw [one_mul]
-  exact LinearMap.congr_fun h x
-
-lemma lmulRPolyB_mul (R R₀ : Type) [CommRing R] [CommRing R₀] [Algebra R R₀]
-    (r : ℕ) (B₀ : Finset (Fin r)) (M : RationalGL2.BMod R)
-    (p q : RationalGL2.rPolyRing R₀ r B₀)
-    (x : RationalGL2.tensorB R (RationalGL2.rPolyBMod R R₀ r B₀) M) :
-    lmulRPolyB R R₀ r B₀ M (p * q) x =
-      lmulRPolyB R R₀ r B₀ M p (lmulRPolyB R R₀ r B₀ M q x) := by
-  have h : lmulRPolyB R R₀ r B₀ M (p * q) =
-      (lmulRPolyB R R₀ r B₀ M p).comp (lmulRPolyB R R₀ r B₀ M q) := by
-    dsimp only [RationalGL2.tensorB]
-    exact TensorProduct.ext' fun r' m ↦ by
-      let r'' : RationalGL2.rPolyRing R₀ r B₀ := r'
-      change ((p * q) * r'') ⊗ₜ[R] m = (p * (q * r'')) ⊗ₜ[R] m
-      rw [mul_assoc]
-  exact LinearMap.congr_fun h x
-
-lemma lmulRPolyB_add (R R₀ : Type) [CommRing R] [CommRing R₀] [Algebra R R₀]
-    (r : ℕ) (B₀ : Finset (Fin r)) (M : RationalGL2.BMod R)
-    (p q : RationalGL2.rPolyRing R₀ r B₀)
-    (x : RationalGL2.tensorB R (RationalGL2.rPolyBMod R R₀ r B₀) M) :
-    lmulRPolyB R R₀ r B₀ M (p + q) x =
-      lmulRPolyB R R₀ r B₀ M p x + lmulRPolyB R R₀ r B₀ M q x := by
-  have h : lmulRPolyB R R₀ r B₀ M (p + q) =
-      lmulRPolyB R R₀ r B₀ M p + lmulRPolyB R R₀ r B₀ M q := by
-    dsimp only [RationalGL2.tensorB]
-    exact TensorProduct.ext' fun r' m ↦ by
-      let r'' : RationalGL2.rPolyRing R₀ r B₀ := r'
-      change ((p + q) * r'') ⊗ₜ[R] m = ((p * r'') ⊗ₜ[R] m) + ((q * r'') ⊗ₜ[R] m)
-      rw [add_mul, TensorProduct.add_tmul]
-  exact LinearMap.congr_fun h x
-
-lemma lmulRPolyB_zero (R R₀ : Type) [CommRing R] [CommRing R₀] [Algebra R R₀]
-    (r : ℕ) (B₀ : Finset (Fin r)) (M : RationalGL2.BMod R)
-    (x : RationalGL2.tensorB R (RationalGL2.rPolyBMod R R₀ r B₀) M) :
-    lmulRPolyB R R₀ r B₀ M 0 x = 0 := by
-  have h : lmulRPolyB R R₀ r B₀ M 0 = 0 := by
-    dsimp only [RationalGL2.tensorB]
-    exact TensorProduct.ext' fun r' m ↦ by
-      let r'' : RationalGL2.rPolyRing R₀ r B₀ := r'
-      change (0 * r'') ⊗ₜ[R] m = 0
-      rw [zero_mul, TensorProduct.zero_tmul]
-  exact LinearMap.congr_fun h x
-
 
 end Lib.BrumerStark.DyadicRibet.ComplexAcyclicityHelper

@@ -1,8 +1,9 @@
 module
 
-public import Lib.BrumerStark.DyadicRW.CocycleBridge
 public import Lib.BrumerStark.DyadicRW.ConeDef
 public import Lib.BrumerStark.Interface.RitterWeissDatum
+public import Lib.BrumerStark.RitterWeiss.CocycleDuality
+public import Lib.BrumerStark.RitterWeiss.CocycleDualityArtin
 import Lib.BrumerStark.RitterWeiss.GlobalPlaceLattice
 import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
@@ -10,8 +11,8 @@ import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 /-!
 # Cocycle Homomorphism Theorem for `DyadicCone` (DKSW Thm 2.3 / Thm 4.16, BS2 Thm 3.5)
 
-Assembles `CocycleBridge.exists_splittingHom_of_cocycle` and
-`CocycleBridge.artin_smoothSIdeles_vanishes` to prove the exact statement of
+Assembles `RitterWeiss.exists_splittingHom_for_placeChoice` and
+`RitterWeiss.artin_smoothSIdeles_vanishes` to prove the exact statement of
 `RitterWeissDatum₂.cocycleHom`: every `1`-cocycle `κ : Gal(L/F) → N` satisfying the local
 conditions at `v₀ ∈ S`, `S \ {v₀}`, `T` (tame), and outside `S ∪ T` (unramified) induces a
 `ℤ[Gal(H/F)]`-linear map `φ : DyadicCone F H S T C →ₗ[ℤ[G]] N` whose range is the
@@ -69,7 +70,8 @@ theorem dyadicCone_cocycleHom
   have : IsGalois H L := IsGalois.tower_top_of_isGalois F H L
   let ι : L →ₐ[H] SeparableClosure H := IsSepClosed.lift
   obtain ⟨f, hf_range, hf_lift, hf_artin, hf_local⟩ :=
-    exists_splittingHom_of_cocycle F H C N L κ hκ
+    exists_splittingHom_for_placeChoice F H C N L κ hκ (cocycleOnAbelianization F H N L κ hκ)
+      (fun _ ↦ rfl)
   have hκ_one : κ 1 = 0 := by
     have h := hκ 1 1
     rw [mul_one, map_one, ← MonoidAlgebra.one_def, one_smul] at h

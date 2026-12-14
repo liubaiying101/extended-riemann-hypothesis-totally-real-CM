@@ -65,38 +65,30 @@ def bIsoRPolyOfTriv (sh : MatrixShape) {M : RationalGL2.BMod ℤ}
     RationalGL2.tensorB ℤ (RPolyBMod sh) M ≅ RPolyBMod sh :=
   (tensorBMapIso ℤ (Iso.refl (RPolyBMod sh)) e0).trans (tensorBRid ℤ (RPolyBMod sh))
 
+/-- The isomorphism of `B`-modules `R_poly ⊗ M ≅ R_poly` and the `R_poly`-linear equivalence
+`rPolyTensorEquivOfTriv` have the same underlying map: both send `p ⊗ m` to `e0(m) • p`. -/
 lemma bIsoRPolyOfTriv_hom_apply (sh : MatrixShape) {M : RationalGL2.BMod ℤ}
     (e0 : M ≅ RationalGL2.trivialB ℤ) (x : RationalGL2.tensorB ℤ (RPolyBMod sh) M) :
-    ((bIsoRPolyOfTriv sh e0).hom x : RPoly sh) = rPolyTensorEquivOfTriv sh e0 ⟨x⟩ := by
-  suffices ∀ y : RPolyTensor sh M,
-      ((bIsoRPolyOfTriv sh e0).hom y.val : RPoly sh) = rPolyTensorEquivOfTriv sh e0 y from
-    this ⟨x⟩
-  intro y
-  induction y using rPolyTensor_induction with
+    ((bIsoRPolyOfTriv sh e0).hom x : RPoly sh) = rPolyTensorEquivOfTriv sh e0 x := by
+  induction x using rPolyTensor_induction with
   | htmul p m =>
-    let pB : ↥(RPolyBMod sh) := p
-    let c : ℤ := e0.hom m
-    have hL : ((bIsoRPolyOfTriv sh e0).hom (rPolyTensorTmul p m).val : RPoly sh) = c • p := by
-      change ((TensorProduct.rid ℤ ↥(RPolyBMod sh)) (pB ⊗ₜ[ℤ] c) : RPoly sh) = c • p
-      rw [TensorProduct.rid_tmul]
-      exact intModule_smul_eq_zsmul _ c pB
-    have hR : rPolyTensorEquivOfTriv sh e0 (rPolyTensorTmul p m) = c • p := by
-      change (TensorProduct.rid ℤ (RPoly sh)) (p ⊗ₜ[ℤ] c) = c • p
-      rw [TensorProduct.rid_tmul]
-    rw [hL, hR]
+    have hR : rPolyTensorEquivOfTriv sh e0 (rPolyTensorTmul p m) =
+        (unitRPolyBChain sh).equiv 0 (rPolyTensorTmul p (e0.hom m)) :=
+      congrArg ((unitRPolyBChain sh).equiv 0) (rPolyTensorMap_tmul e0.hom p m)
+    rw [hR]
+    rfl
   | hadd u v hu hv =>
-    have hval : (u + v).val = u.val + v.val := rfl
-    rw [hval, map_add, map_add]
+    rw [map_add, map_add]
     exact congrArg₂ (· + ·) hu hv
 
 lemma rPolyTensorEquivOfTriv_symm_apply (sh : MatrixShape) {M : RationalGL2.BMod ℤ}
     (e0 : M ≅ RationalGL2.trivialB ℤ) (p : RPoly sh) :
     (rPolyTensorEquivOfTriv sh e0).symm p =
       p • rPolyTensorTmul 1 (e0.inv ((1 : ℤ) : ↥(RationalGL2.trivialB ℤ))) := by
-  change rPolyTensorMap sh e0.inv
-      (rPolyTensorTmul p ((1 : ℤ) : ↥(RationalGL2.trivialB ℤ))) = _
-  change rPolyTensorTmul p (e0.inv ((1 : ℤ) : ↥(RationalGL2.trivialB ℤ))) = _
-  rw [rPolyTensor_smul_tmul, mul_one]
+  have h1 : (rPolyTensorEquivOfTriv sh e0).symm p =
+      rPolyTensorTmul p (e0.inv ((1 : ℤ) : ↥(RationalGL2.trivialB ℤ))) :=
+    rPolyTensorMap_tmul e0.inv p ((1 : ℤ) : ↥(RationalGL2.trivialB ℤ))
+  rw [h1, rPolyTensor_smul_tmul, mul_one]
 
 def Deg0Compat {sh : MatrixShape} {P Q : RPolyBChain sh} (φ : RPolyBChainMap P Q)
     (eP : P.base 0 ≅ RationalGL2.trivialB ℤ) (eQ : Q.base 0 ≅ RationalGL2.trivialB ℤ) : Prop :=
@@ -113,14 +105,14 @@ lemma deg0Compat_bHom {sh : MatrixShape} {P Q : RPolyBChain sh} (φ : RPolyBChai
   let x0 : ↥(RationalGL2.tensorB ℤ (RPolyBMod sh) (P.base 0)) := x
   let y0 : ↥(RationalGL2.tensorB ℤ (RPolyBMod sh) (Q.base 0)) :=
     ((toBChainMap φ.f φ.equiv).f 0) x
-  let p : RPoly sh := rPolyTensorEquivOfTriv sh eP ⟨x0⟩
-  have hx : (⟨x0⟩ : RPolyTensor sh (P.base 0)) =
+  let p : RPoly sh := rPolyTensorEquivOfTriv sh eP x0
+  have hx : (x0 : RPolyTensor sh (P.base 0)) =
       p • rPolyTensorTmul 1 (eP.inv ((1 : ℤ) : ↥(RationalGL2.trivialB ℤ))) := by
     rw [← rPolyTensorEquivOfTriv_symm_apply, LinearEquiv.symm_apply_apply]
   change ((bIsoRPolyOfTriv sh eQ).hom y0 : RPoly sh) =
     ((bIsoRPolyOfTriv sh eP).hom x0 : RPoly sh)
   rw [bIsoRPolyOfTriv_hom_apply, bIsoRPolyOfTriv_hom_apply]
-  change rPolyTensorEquivOfTriv sh eQ ((Q.equiv 0).symm ((φ.f.f 0).hom (P.equiv 0 ⟨x0⟩))) = p
+  change rPolyTensorEquivOfTriv sh eQ ((Q.equiv 0).symm ((φ.f.f 0).hom (P.equiv 0 x0))) = p
   rw [hx, map_smul, map_smul, map_smul, h, map_smul]
   have h1 : rPolyTensorEquivOfTriv sh eQ
       (rPolyTensorTmul 1 (eQ.inv ((1 : ℤ) : ↥(RationalGL2.trivialB ℤ)))) = 1 := by

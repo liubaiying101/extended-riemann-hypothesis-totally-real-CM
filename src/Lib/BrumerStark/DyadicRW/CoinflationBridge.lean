@@ -2,8 +2,8 @@ module
 
 public import Lib.BrumerStark.DyadicRW.ConeDef
 public import Lib.BrumerStark.Interface.RitterWeissDatum
-import Lib.BrumerStark.DyadicRW.CoinflationAux
-import Lib.BrumerStark.DyadicRW.CoinflationDescent
+import Lib.BrumerStark.RitterWeiss.CoinflationAux
+import Lib.BrumerStark.RitterWeiss.CoinflationDescent
 import Lib.BrumerStark.DyadicRW.CoinflationGlobal
 import Lib.BrumerStark.DyadicRW.CoinflationNorm
 
@@ -73,7 +73,7 @@ theorem exists_globalCoinflationEquiv :
   let _ : Algebra (MonoidAlgebra ℤ (GalG F H)) (MonoidAlgebra ℤ (GalG F K)) :=
     (groupRingRestrict F H K).toAlgebra
   have : IsGalois K H := IsGalois.tower_top_of_isGalois F K H
-  obtain ⟨e, he⟩ := coinf_exists_tensorEquiv _
+  obtain ⟨e, he⟩ := tateCoinf_exists_tensorEquiv _
     (AlgEquiv.restrictNormalHom_surjective H) (groupRingRestrict F H K)
     (fun g ↦ by simp [groupRingRestrict]) φ hφ hsurj hker
   refine ⟨e, fun c ↦ ?_, fun y ↦ by rw [he]; exact hproj y,
@@ -248,7 +248,7 @@ theorem exists_localCoinflation_splittingMap
     erw [LinearEquiv.apply_symm_apply] at h
     exact h
   obtain ⟨ψ_K, π, hπ_surj, hψ_K_π, hψ_K_incl, hψ_K_proj⟩ :=
-    coinf_descend_localSplittingMap v w_K (C_H.wFin v).1 Coinf hC_eq hC_proj hC_ext
+    rwCoinf_descend_localSplittingMap v w_K (C_H.wFin v).1 Coinf hC_eq hC_proj hC_ext
       (C_H.ψ v) (C_H.ψ_incl v) (C_H.ψ_proj v)
   refine ⟨ψ_K, hψ_K_incl, hψ_K_proj, ?_⟩
   ext z

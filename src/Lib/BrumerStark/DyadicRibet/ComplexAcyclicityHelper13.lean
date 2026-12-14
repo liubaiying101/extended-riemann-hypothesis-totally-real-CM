@@ -100,32 +100,32 @@ lemma coactB_tensorB_tmul_single {R : Type} [CommRing R] {M N : RationalGL2.BMod
 lemma coactB_rPolyTensorTmul_one {sh : MatrixShape} {M : RationalGL2.BMod ℤ} (m : M)
     {ι : Type*} (s : Finset ι) (v : ι → M) (c : ι → RationalGL2.OB ℤ)
     (hm : coactB M m = ∑ i ∈ s, bTmul (v i) (c i)) :
-    coactB (RationalGL2.tensorB ℤ (RPolyBMod sh) M) (rPolyTensorTmul (sh := sh) 1 m).val =
+    coactB (RationalGL2.tensorB ℤ (RPolyBMod sh) M) (rPolyTensorTmul (sh := sh) 1 m) =
       ∑ i ∈ s, bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) M)
-        (rPolyTensorTmul (sh := sh) 1 (v i)).val (c i) := by
+        (rPolyTensorTmul (sh := sh) 1 (v i)) (c i) := by
   have h := coactB_tensorB_tmul_single_sum (M := RPolyBMod sh) (N := M)
     ((1 : RPoly sh) : ↥(RPolyBMod sh)) ((1 : RPoly sh) : ↥(RPolyBMod sh))
     (1 : RationalGL2.OB ℤ) m s v c (coactB_rPoly_one sh) hm
-  simpa only [one_mul, rPolyTensorTmul] using h
+  simpa only [one_mul, rPolyTensorTmul, rPolyTmul] using h
 
 lemma coactB_rPolyTensorTmul_one_single {sh : MatrixShape} {M : RationalGL2.BMod ℤ} (m v : M)
     (c : RationalGL2.OB ℤ) (hm : coactB M m = bTmul v c) :
-    coactB (RationalGL2.tensorB ℤ (RPolyBMod sh) M) (rPolyTensorTmul (sh := sh) 1 m).val =
+    coactB (RationalGL2.tensorB ℤ (RPolyBMod sh) M) (rPolyTensorTmul (sh := sh) 1 m) =
       bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) M)
-        (rPolyTensorTmul (sh := sh) 1 v).val c := by
+        (rPolyTensorTmul (sh := sh) 1 v) c := by
   have h := coactB_tensorB_tmul_single (M := RPolyBMod sh) (N := M)
     ((1 : RPoly sh) : ↥(RPolyBMod sh)) ((1 : RPoly sh) : ↥(RPolyBMod sh))
     (1 : RationalGL2.OB ℤ) m v c (coactB_rPoly_one sh) hm
-  simpa only [one_mul, rPolyTensorTmul] using h
+  simpa only [one_mul, rPolyTensorTmul, rPolyTmul] using h
 
 lemma coactB_rPolyTensorTmul_single {sh : MatrixShape} {M : RationalGL2.BMod ℤ}
     (p q : RPoly sh) (c : RationalGL2.OB ℤ) (m v : M) (d : RationalGL2.OB ℤ)
     (hp : coactB (RPolyBMod sh) (p : ↥(RPolyBMod sh)) =
       bTmul (M := RPolyBMod sh) (q : ↥(RPolyBMod sh)) c)
     (hm : coactB M m = bTmul v d) :
-    coactB (RationalGL2.tensorB ℤ (RPolyBMod sh) M) (rPolyTensorTmul p m).val =
+    coactB (RationalGL2.tensorB ℤ (RPolyBMod sh) M) (rPolyTensorTmul p m) =
       bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) M)
-        (rPolyTensorTmul q v).val (c * d) :=
+        (rPolyTensorTmul q v) (c * d) :=
   coactB_tensorB_tmul_single (M := RPolyBMod sh) (N := M)
     (p : ↥(RPolyBMod sh)) (q : ↥(RPolyBMod sh)) c m v d hp hm
 
@@ -136,9 +136,9 @@ lemma coactB_rPolyTensorTmul_sum {sh : MatrixShape} {M : RationalGL2.BMod ℤ}
     (hp : coactB (RPolyBMod sh) (p : ↥(RPolyBMod sh)) =
       ∑ i ∈ s, bTmul (M := RPolyBMod sh) (q i : ↥(RPolyBMod sh)) (c i))
     (hm : coactB M m = ∑ j ∈ t, bTmul (v j) (d j)) :
-    coactB (RationalGL2.tensorB ℤ (RPolyBMod sh) M) (rPolyTensorTmul p m).val =
+    coactB (RationalGL2.tensorB ℤ (RPolyBMod sh) M) (rPolyTensorTmul p m) =
       ∑ i ∈ s, ∑ j ∈ t, bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) M)
-        (rPolyTensorTmul (q i) (v j)).val (c i * d j) :=
+        (rPolyTensorTmul (q i) (v j)) (c i * d j) :=
   coactB_tensorB_tmul_sum (M := RPolyBMod sh) (N := M)
     (p : ↥(RPolyBMod sh)) m s t (fun i ↦ (q i : ↥(RPolyBMod sh))) c v d hp hm
 
@@ -149,9 +149,9 @@ lemma coactB_rPolyTensorTmul_sum_single {sh : MatrixShape} {M : RationalGL2.BMod
     (hp : coactB (RPolyBMod sh) (p : ↥(RPolyBMod sh)) =
       ∑ i ∈ s, bTmul (M := RPolyBMod sh) (q i : ↥(RPolyBMod sh)) (c i))
     (hm : coactB M m = bTmul v d) :
-    coactB (RationalGL2.tensorB ℤ (RPolyBMod sh) M) (rPolyTensorTmul p m).val =
+    coactB (RationalGL2.tensorB ℤ (RPolyBMod sh) M) (rPolyTensorTmul p m) =
       ∑ i ∈ s, bTmul (M := RationalGL2.tensorB ℤ (RPolyBMod sh) M)
-        (rPolyTensorTmul (q i) v).val (c i * d) :=
+        (rPolyTensorTmul (q i) v) (c i * d) :=
   coactB_tensorB_tmul_sum_single (M := RPolyBMod sh) (N := M)
     (p : ↥(RPolyBMod sh)) s (fun i ↦ (q i : ↥(RPolyBMod sh))) c m v d hp hm
 

@@ -37,7 +37,8 @@ private structure FieldWrap (K : Type) where
 /-- `R ⊗ Vθ` has constant stalk rank `rd.bot.rankB` at every maximal ideal of `R = ℤ_ℓ[G]⁻`
 (DK Lemma A.4). -/
 theorem rankAtStalk_Vθ_minus_eq (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
-    (hSram : IsRamifiedPrimeSet F H Sram) (rd : RichDiagram F H Sram D.T)
+    {C : PlaceChoice F H}
+    (hSram : IsRamifiedPrimeSet F H Sram) (rd : RichDiagram F H Sram D.T C)
     (hproj : Module.Projective (MonoidAlgebra ℤ (H ≃ₐ[F] H)) rd.rw.Vθ.ρ.asModule)
     (𝔪 : MaximalSpectrum (ellMinusGroupRing F H ℓ)) :
     Module.rankAtStalk

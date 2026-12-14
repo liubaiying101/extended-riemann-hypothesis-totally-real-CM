@@ -141,16 +141,20 @@ lemma bTmul_sub_right {R : Type} [CommRing R] {M : RationalGL2.BMod R} (m : M)
     bTmul m (c₁ - c₂) = bTmul m c₁ - bTmul m c₂ :=
   TensorProduct.tmul_sub m c₁ c₂
 
+lemma bTmul_add_right {R : Type} [CommRing R] {M : RationalGL2.BMod R} (m : M)
+    (c₁ c₂ : RationalGL2.OB R) :
+    bTmul m (c₁ + c₂) = bTmul m c₁ + bTmul m c₂ :=
+  TensorProduct.tmul_add m c₁ c₂
+
 lemma bTmul_algMul_right {R : Type} [CommRing R] {M : RationalGL2.BMod R} (m : M) (r : R)
     (c : RationalGL2.OB R) :
     bTmul m (algebraMap R (RationalGL2.OB R) r * c) = bTmul (r • m) c := by
   rw [← Algebra.smul_def, bTmul, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
 
 lemma bTmul_zsmul_right {M : RationalGL2.BMod ℤ} (m : M) (n : ℤ) (c : RationalGL2.OB ℤ) :
-    bTmul m (n • c) = bTmul (n • m) c := by
-  have h1 := bTmul_algMul_right (R := ℤ) m n c
-  rw [eq_intCast, ← zsmul_eq_mul, intModule_smul_eq_zsmul _ n m] at h1
-  exact h1
+    bTmul m (n • c) = bTmul (n • m) c :=
+  (map_zsmul (AddMonoidHom.mk' (bTmul m) fun c₁ c₂ ↦ bTmul_add_right m c₁ c₂) n c).trans
+    (bTmul_zsmul_left n m c).symm
 
 def mkBHom {R : Type} [CommRing R] {M N : RationalGL2.BMod R} (f : M →ₗ[R] N)
     (h : mapCoactB f ∘ₗ coactB M = coactB N ∘ₗ f) : M ⟶ N :=
@@ -308,34 +312,21 @@ lemma barWordEquiv_tmul_succ (sh : MatrixShape) (n : ℕ) (s : Fin (n + 1) → F
           (barWordBaseBasis n (Fin.init s) i ⊗ₜ[ℤ] barWordStepBasis (s (Fin.last n)) j))
       rw [TensorProduct.smul_tmul', TensorProduct.tmul_smul, TensorProduct.smul_tmul',
         smul_smul, mul_comm]
-    apply rPolyTensor_ext
-    rw [hxy, rPolyTensor_sum_val]
+    rw [hxy]
     change ((p : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] (∑ i, ∑ j, _) = ∑ i, _
     rw [TensorProduct.tmul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [rPolyTensor_sum_val, TensorProduct.tmul_sum]
+    rw [TensorProduct.tmul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [TensorProduct.tmul_smul]; rfl
   have h1 : rPolyTensorTmul (sh := sh) p x =
       ∑ i, (barWordBaseBasis n (Fin.init s)).repr x i •
-        rPolyTensorTmul p (barWordBaseBasis n (Fin.init s) i) := by
-    apply rPolyTensor_ext
-    conv_lhs => rw [← (barWordBaseBasis n (Fin.init s)).sum_repr x]
-    rw [rPolyTensor_sum_val]
-    change ((p : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] _ = _
-    rw [TensorProduct.tmul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [TensorProduct.tmul_smul]; rfl
+        rPolyTensorTmul p (barWordBaseBasis n (Fin.init s) i) :=
+    rPolyTensorTmul_eq_sum_repr _ p x
   have h2 : rPolyTensorTmul (sh := sh) 1 y =
       ∑ j, (barWordStepBasis (s (Fin.last n))).repr y j •
-        rPolyTensorTmul 1 (barWordStepBasis (s (Fin.last n)) j) := by
-    apply rPolyTensor_ext
-    conv_lhs => rw [← (barWordStepBasis (s (Fin.last n))).sum_repr y]
-    rw [rPolyTensor_sum_val]
-    change ((1 : RPoly sh) : ↥(RPolyBMod sh)) ⊗ₜ[ℤ] _ = _
-    rw [TensorProduct.tmul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [TensorProduct.tmul_smul]; rfl
+        rPolyTensorTmul 1 (barWordStepBasis (s (Fin.last n)) j) :=
+    rPolyTensorTmul_eq_sum_repr _ 1 y
   rw [hL, h1, h2, map_sum, map_sum, map_sum, TensorProduct.sum_tmul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_sum, TensorProduct.tmul_sum]
@@ -362,15 +353,9 @@ lemma rPolyTensor_linearMap_ext_basis {sh : MatrixShape} {M : RationalGL2.BMod �
     {f g : RPolyTensor sh M →ₗ[RPoly sh] N}
     (h : ∀ i : ι, f (rPolyTensorTmul 1 (bM i)) = g (rPolyTensorTmul 1 (bM i))) :
     f = g := by
-  refine LinearMap.ext fun x ↦ ?_
-  have hx : x = ∑ i : ι, rPolyTensorFunEquiv sh M bM x i • rPolyTensorTmul 1 (bM i) := by
-    have h1 := (rPolyTensorFunEquiv sh M bM).symm_apply_apply x
-    conv_lhs => rw [← h1]
-    change ∑ i : ι, rPolyTensorTmul (rPolyTensorFunEquiv sh M bM x i) (bM i) = _
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [rPolyTensor_smul_tmul, mul_one]
-  rw [hx, map_sum, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, map_smul, h i]
+  refine (rPolyTensorBasis sh M bM).ext fun i ↦ ?_
+  rw [rPolyTensorBasis_apply]
+  exact h i
 
 end BarWordDiffB
 

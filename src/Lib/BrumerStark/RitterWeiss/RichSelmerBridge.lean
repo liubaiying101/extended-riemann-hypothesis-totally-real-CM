@@ -33,8 +33,8 @@ variable (F H : Type) [Field F] [NumberField F] [Field H] [NumberField H]
 
 /-- Auxiliary bridge data comparing `Vθ → Wθ` with the `S'`-level quotient `(W')θ` and
 `divisorFunctionalsOnSUnits F H S rd.top.S' T` (DK Appendix A.4, eqs. (155)–(158)). -/
-structure RichSelmerBridge {S T : Finset (HeightOneSpectrum (𝓞 F))}
-    (rd : RichDiagram F H S T) where
+structure RichSelmerBridge {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
+    (rd : RichDiagram F H S T C) where
   W'θ : Rep ℤ (GalG F H)
   free_W'θ : Module.Free ℤ W'θ.V
   u'ToVθ : smoothSUnitsRep F H rd.top.S' T ⟶ rd.rw.Vθ
@@ -50,9 +50,9 @@ structure RichSelmerBridge {S T : Finset (HeightOneSpectrum (𝓞 F))}
             (Additive.ofMul ((smoothSUnitsEquiv F H rd.top.S' T).symm (Additive.toMul u)))))
 
 /-- Every `RichDiagram` admits a `RichSelmerBridge` (DK Appendix A.4, eqs. (155)–(158)). -/
-theorem exists_richSelmerBridge {S T : Finset (HeightOneSpectrum (𝓞 F))}
+theorem exists_richSelmerBridge {S T : Finset (HeightOneSpectrum (𝓞 F))} {C : PlaceChoice F H}
     (hS_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S → Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal)
-    (rd : RichDiagram F H S T) :
+    (rd : RichDiagram F H S T C) :
     Nonempty (RichSelmerBridge F H rd) := by
   classical
   let θ := richθ F H S T rd.top.S' rd.top.wInf rd.top.wFin rd.top.ψInf rd.top.ψFin

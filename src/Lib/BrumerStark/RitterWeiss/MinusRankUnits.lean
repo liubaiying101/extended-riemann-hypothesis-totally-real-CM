@@ -36,7 +36,8 @@ variable (ℓ : ℕ) [Fact ℓ.Prime]
 `K ⊗ ∇` have the same `K`-dimension (both isomorphic to `K ⊗ ℤ[Sram_H]`, since `(𝓞 H)ˣ` vanishes
 on the minus part of a CM field and `Cl_{Sram}^T(H)` is finite). -/
 theorem finrank_sUnits_eq_finrank_nabla_over_field (hℓ_odd : ℓ ≠ 2)
-    (Sram T : Finset (HeightOneSpectrum (𝓞 F))) (rd : RichDiagram F H Sram T)
+    {C : PlaceChoice F H}
+    (Sram T : Finset (HeightOneSpectrum (𝓞 F))) (rd : RichDiagram F H Sram T C)
     (K : Type) [Field K] [CharZero K] [Algebra (ellMinusGroupRing F H ℓ) K]
     [Algebra (MonoidAlgebra ℤ (H ≃ₐ[F] H)) K]
     [IsScalarTower (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (ellMinusGroupRing F H ℓ) K] :
