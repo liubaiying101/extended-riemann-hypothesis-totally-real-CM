@@ -57,11 +57,11 @@ argument). For `α = χ_p` (odd, faithful), `exists_bridge_charEval_stickelberge
 (`isRamifiedPrimeSet_baseAscent`) shows `B.toC` of the bridge elements of `y_{χ_p}` and
 `χ_p(Θ_p)` agree, so `y_{χ_p} = χ_p(Θ_p)` by `B.toC_injective`. -/
 theorem card_rayDual_chiComponent_eq
-    (hfit : FittingInclusionProp)
+    {C : BaseFieldClass} (hfit : FittingInclusionFor C)
     {ℓ : ℕ} [Fact ℓ.Prime]
     (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     [Field H] [NumberField H] [NumberField.IsCMField H]
-    [Algebra F H] [IsAbelianGalois F H]
+    [Algebra F H] [IsAbelianGalois F H] (hC : C.pred F)
     (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
     (hSram : IsRamifiedPrimeSet F H Sram)
     (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
@@ -125,7 +125,8 @@ theorem card_rayDual_chiComponent_eq
             tauCetiRayDualModuleT H_p H D_p.T) := by
     intro α
     by_cases hα : α ∈ oddCharacters O (H ≃ₐ[H_p] H) (cmConjAut H_p H)
-    · obtain ⟨y, hy1, hy2⟩ := exists_bridged_dvd_card_rayDual_odd hfit H_p H D_p O B hcop_p α hα
+    · obtain ⟨y, hy1, hy2⟩ :=
+        exists_bridged_dvd_card_rayDual_odd hfit H_p H (C.mono hC) D_p O B hcop_p α hα
       exact ⟨y, fun _ ↦ ⟨hy1, hy2⟩⟩
     · exact ⟨0, fun h ↦ absurd h hα⟩
   choose y hy using hex

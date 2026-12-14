@@ -262,9 +262,9 @@ class TestClassificationAndAllowlist(unittest.TestCase):
             loaded = sweep.load_allowlist(path)
             self.assertEqual(loaded, {"Lib.Foo.Bar", "Lib.Baz.Qux"})
 
-    def test_repo_allowlist_has_39_lib_modules(self) -> None:
+    def test_repo_allowlist_shrink_only_lib_modules(self) -> None:
         entries = sweep.load_allowlist(ALLOWLIST_PATH)
-        self.assertEqual(len(entries), 39)
+        self.assertLessEqual(len(entries), 36)
         self.assertTrue(all(m.startswith("Lib.") for m in entries))
 
 

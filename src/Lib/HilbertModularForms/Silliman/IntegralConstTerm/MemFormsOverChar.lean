@@ -114,6 +114,24 @@ theorem formsOver_of_complex_specializations
   exact Submodule.sum_mem _ fun j _ ↦
     Submodule.smul_mem _ _ (Submodule.subset_span ⟨vQ j, hvQ_mem j, rfl⟩)
 
+/-- Given `IntegralLatticeFull P k 𝔫`, any `q : QExpansion F R` over a `ℂ`-separated ring `R`
+whose complex specializations `QExpansion.map φ q` lie in
+`qExpImage P k (ModularFormsChar k 𝔫 (φ ∘ ψ))` actually lies in `formsOverChar P k 𝔫 R ψ`. -/
+theorem mem_formsOverChar_of_integralLatticeFull
+    {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    (P : PolarizationData F) {k : ℤ} (𝔫 : (Ideal (𝓞 F))⁰)
+    (hFull : IntegralLatticeFull P k 𝔫)
+    {R : Type*} [CommRing R]
+    (hsep : ∀ r : R, (∀ φ : R →+* ℂ, φ r = 0) → r = 0)
+    (ψ : NarrowRayClassGroup 𝔫 →* Rˣ) (q : QExpansion F R)
+    (hspec : ∀ φ : R →+* ℂ,
+      QExpansion.map φ q ∈
+        qExpImage P k (ModularFormsChar k 𝔫 ((Units.map φ.toMonoidHom).comp ψ))) :
+    q ∈ formsOverChar P k 𝔫 R ψ := by
+  rw [mem_formsOverChar_iff]
+  refine ⟨formsOver_of_complex_specializations P 𝔫 hFull hsep q fun φ ↦ ?_, hspec⟩
+  exact Submodule.map_mono (Submodule.comap_mono (ModularFormsChar_le k 𝔫 _)) (hspec φ)
+
 /-- Given `IntegralLatticeFullProp`, any `q : QExpansion F R` over a `ℂ`-separated ring `R`
 whose complex specializations `QExpansion.map φ q` lie in
 `qExpImage P k (ModularFormsChar k 𝔫 (φ ∘ ψ))` actually lies in `formsOverChar P k 𝔫 R ψ`. -/
@@ -127,12 +145,8 @@ theorem mem_formsOverChar_of_integral_classical
     (hspec : ∀ φ : R →+* ℂ,
       QExpansion.map φ q ∈
         qExpImage P k (ModularFormsChar k 𝔫 ((Units.map φ.toMonoidHom).comp ψ))) :
-    q ∈ formsOverChar P k 𝔫 R ψ := by
-  rw [mem_formsOverChar_iff]
-  refine ⟨?_, hspec⟩
-  refine formsOver_of_complex_specializations P 𝔫 (hLat F P k hk 𝔫).1 hsep q
-    fun φ ↦ ?_
-  exact Submodule.map_mono (Submodule.comap_mono (ModularFormsChar_le k 𝔫 _)) (hspec φ)
+    q ∈ formsOverChar P k 𝔫 R ψ :=
+  mem_formsOverChar_of_integralLatticeFull P 𝔫 (hLat F P k hk 𝔫).1 hsep ψ q hspec
 
 /-- Any reduced, module-finite, torsion-free `ℤ_[p]`-algebra `R` is separated by `R →+* ℂ`. -/
 theorem complex_separates_of_isReduced_finite_torsionFree

@@ -4,7 +4,7 @@ public import Lib.GaloisRep.Main.Defs
 public import Lib.HilbertGalois.BaseChange.BaseChangeDefs
 public import Lib.HilbertGalois.Carayol.CarayolSplitPrimeShimura
 public import Lib.HilbertGalois.Interface.WildOrdinarity
-public import Lib.HilbertGalois.Rational.GlueHelpers
+public import Lib.HilbertGalois.Glue.GlueHelpers
 public import Lib.PadicHodge.Limit.TraceLimit
 import Lib.ClassField.Global.Chebotarev
 import Lib.HilbertGalois.BaseChange.CrystallineLimitAtPlaceAux
@@ -12,7 +12,7 @@ import Lib.HilbertGalois.BaseChange.IwahoriSphericalLift
 import Lib.HilbertGalois.BaseChange.SiblingPlaceCofinite
 import Lib.HilbertGalois.Carayol.EvenDegreeLimit
 import Lib.HilbertGalois.Carayol.FieldOddDescent
-import Lib.HilbertGalois.Rational.GlueDvrHelpers
+import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
@@ -38,7 +38,7 @@ to the dualized geometric-Frobenius representation `R_geom = dualGL2 ∘ (map j 
 
 noncomputable section
 
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField Polynomial Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Rational
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField Polynomial Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Glue
 open scoped Quaternion Matrix nonZeroDivisors NumberField Lib.HilbertGalois
 
 namespace Lib.HilbertGalois.BaseChange

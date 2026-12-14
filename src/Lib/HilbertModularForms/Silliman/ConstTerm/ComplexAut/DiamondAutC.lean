@@ -196,7 +196,7 @@ theorem exists_autC_form_geTwo (hF : 2 ≤ Module.finrank ℚ F) (P : Polarizati
     {f : AdelicFn F} (hf : f ∈ ModularFormsChar k 𝔫 χ) (τ : ℂ ≃+* ℂ) :
     ∃ f_τ ∈ ModularFormsChar k 𝔫 ((Units.map τ.toMonoidHom).comp χ),
       qExp P k f_τ = QExpansion.map τ.toRingHom (qExp P k f) := by
-  obtain ⟨f_τ, hf_τ, hq⟩ := exists_autC_modularForm P hk 𝔫 hf.1 τ
+  obtain ⟨f_τ, hf_τ, hq⟩ := exists_autC_modularForm hF P hk 𝔫 hf.1 τ
   refine ⟨f_τ, ⟨hf_τ, (Submodule.mem_iInf _).2 fun 𝔞 ↦ ?_⟩, hq⟩
   have hdia := (Submodule.mem_iInf _).1 hf.2 𝔞
   rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply,

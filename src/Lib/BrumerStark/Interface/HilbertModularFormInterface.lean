@@ -293,4 +293,157 @@ def SillimanHMFProp : Prop :=
 def GRFTrackProp : Prop :=
   SillimanHMFProp → EisensteinCongruenceProp ∧ DyadicCongruenceProp
 
+/-! ### Base-field-class-parameterized variants -/
+
+/-- `IntegralLatticeFullProp` restricted to totally real base fields `F` in the class `C`. -/
+def IntegralLatticeFullFor (C : BaseFieldClass) : Prop :=
+  ∀ (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F] (_hC : C.pred F)
+    (P : PolarizationData F) (k : ℤ), 2 ≤ k → ∀ 𝔫 : (Ideal (𝓞 F))⁰,
+    IntegralLatticeFull P k 𝔫 ∧ qExpImage P k (CuspForms k (K1 𝔫)) ≤ cuspFormsOver P k (K1 𝔫) ℂ
+
+/-- `EisCuspCongruenceCase1Prop` restricted to totally real base fields `F` in the class `C`. -/
+def EisCuspCongruenceCase1For (C : BaseFieldClass) : Prop :=
+  ∀ (ℓ : ℕ) [Fact ℓ.Prime] (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (_hC : C.pred F) (S : OddHMFSetup ℓ F H), S.Sram = ∅ →
+    ∃ M₀ N : ℕ, 0 < M₀ ∧ ∀ k : ℕ, 1 < k → M₀ * (ℓ - 1) * ℓ ^ N ∣ k - 1 →
+      ∃ x ∈ S.R⁰, ∃ Fk ∈ cuspFormsOverChar S.P k (wkLevel S.𝔠 S.D.T ∅ .one) S.R
+          (wkChar S.𝔠 S.D.T ∅ .one S.ψ),
+        QExpansion.CoeffModEq (Ideal.span {x * S.Θ}) Fk
+          (coeffQExp fun 𝔪 ↦ x * wkCoeff 1 S.𝔠 S.D.T ∅ S.ψ .one 𝔪 -
+            wkCoeff k S.𝔠 S.D.T ∅ S.ψ .one 𝔪)
+
+/-- `EisCuspCongruenceCase2Prop` restricted to totally real base fields `F` in the class `C`. -/
+def EisCuspCongruenceCase2For (C : BaseFieldClass) : Prop :=
+  ∀ (ℓ : ℕ) [Fact ℓ.Prime] (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (_hC : C.pred F) (S : OddHMFSetup ℓ F H), S.Sram.Nonempty →
+    ∃ M₀ N : ℕ, 0 < M₀ ∧ ∀ k : ℕ, 1 < k → M₀ * (ℓ - 1) * ℓ ^ N ∣ k - 1 →
+      ∃ Fk ∈ cuspFormsOverChar S.P k (wkLevel S.𝔠 S.D.T ∅ .one) S.R
+          (wkChar S.𝔠 S.D.T ∅ .one S.ψ),
+        QExpansion.CoeffModEq (Ideal.span {S.Θ}) Fk
+          (coeffQExp (wkCoeff 1 S.𝔠 S.D.T ∅ S.ψ .one))
+
+/-- `DyadicEisCuspCongruenceProp` restricted to totally real base fields `F` in the class `C`. -/
+def DyadicEisCuspCongruenceFor (C : BaseFieldClass) : Prop :=
+  ∀ (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (_hC : C.pred F) (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H D.S D.T Θ_sharp) (P : PolarizationData F)
+    (𝔠 : (Ideal (𝓞 F))⁰) (hadm : IsAdmissibleModulus F H (narrowRayModulus 𝔠))
+    (_h𝔠 : ∀ v : HeightOneSpectrum (𝓞 F), v.asIdeal ∣ 𝔠.1 → v ∈ D.S),
+    ∃ (O₀ : Type) (_ : CommRing O₀) (_ : IsDomain O₀) (_ : IsDiscreteValuationRing O₀)
+      (_ : Algebra ℤ_[2] O₀), Module.Finite ℤ_[2] O₀ ∧
+      ∀ x : dyadicHiRingOver F H O₀ D.τ,
+        (2 : dyadicHiRingOver F H O₀ D.τ) ^ Module.finrank ℚ F * x =
+          algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (dyadicHiRingOver F H O₀ D.τ) Θ_sharp →
+        ∃ k : ℕ, Odd k ∧ 3 ≤ k ∧
+          (∀ u : ℤ_[2]ˣ, algebraMap ℤ_[2] (dyadicHiRingOver F H O₀ D.τ)
+            ((u : ℤ_[2]) ^ (k - 1) - 1) ∈ Ideal.span {x}) ∧
+          ∃ Fk ∈ cuspFormsOverChar P k (wkLevel 𝔠 D.T ∅ .one) (dyadicHiRingOver F H O₀ D.τ)
+              (wkChar 𝔠 D.T ∅ .one (canonicalHMFChar hadm (dyadicHiRingOver F H O₀ D.τ))),
+            QExpansion.CoeffModEq (Ideal.span {x}) Fk
+              (coeffQExp (wkCoeff 1 𝔠 D.T ∅
+                (canonicalHMFChar hadm (dyadicHiRingOver F H O₀ D.τ)) .one))
+
+/-- `DyadicPowerTwoProp` restricted to totally real base fields `F` in the class `C`. -/
+def DyadicPowerTwoFor (C : BaseFieldClass) : Prop :=
+  ∀ (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (_hC : C.pred F) (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H D.S D.T Θ_sharp),
+    ∃ x : dyadicHiRing F H D.τ,
+      (2 : dyadicHiRing F H D.τ) ^ Module.finrank ℚ F * x =
+        algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (dyadicHiRing F H D.τ) Θ_sharp ∧
+      x ∈ (dyadicHiRing F H D.τ)⁰
+
+/-- `OrdinaryHeckeReducedOddProp` restricted to totally real base fields `F` in the class `C`. -/
+def OrdinaryHeckeReducedOddFor (C : BaseFieldClass) : Prop :=
+  ∀ (ℓ : ℕ) [Fact ℓ.Prime] (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (_hC : C.pred F) (S : OddHMFSetup ℓ F H) (Pdep : Finset (HeightOneSpectrum (𝓞 F)))
+    (_hPdep : ∀ v ∈ Pdep, (ℓ : 𝓞 F) ∈ v.asIdeal) (v : WkVariant) (k : ℤ) (_hk : 2 ≤ k)
+    (Sord : Finset (HeightOneSpectrum (𝓞 F)))
+    (_hSord : ∀ w : HeightOneSpectrum (𝓞 F), w ∈ Sord ↔ (ℓ : 𝓞 F) ∈ w.asIdeal),
+    OrdinaryHeckeReduced S.P k (wkLevel S.𝔠 S.D.T Pdep v) (wkChar S.𝔠 S.D.T Pdep v S.ψ) Sord
+      {w | w ∉ S.D.T ∧ (ℓ : 𝓞 F) ∉ w.asIdeal}
+
+/-- `OrdinaryHeckeReducedDyadicProp` restricted to totally real base fields `F` in the class `C`. -/
+def OrdinaryHeckeReducedDyadicFor (C : BaseFieldClass) : Prop :=
+  ∀ (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (_hC : C.pred F) (D : DyadicData F H) (O₀ : Type) [CommRing O₀] [IsDomain O₀]
+    [IsDiscreteValuationRing O₀] [Algebra ℤ_[2] O₀] [Module.Finite ℤ_[2] O₀]
+    (P : PolarizationData F) (𝔠 : (Ideal (𝓞 F))⁰)
+    (hadm : IsAdmissibleModulus F H (narrowRayModulus 𝔠))
+    (_h𝔠 : ∀ v : HeightOneSpectrum (𝓞 F), v.asIdeal ∣ 𝔠.1 → v ∈ D.S)
+    (Pdep : Finset (HeightOneSpectrum (𝓞 F))) (_hPdep : Pdep ⊆ D.S) (v : WkVariant) (k : ℤ)
+    (_hk : 2 ≤ k),
+    OrdinaryHeckeReduced P k (wkLevel 𝔠 D.T Pdep v)
+      (wkChar 𝔠 D.T Pdep v (canonicalHMFChar hadm (dyadicHiRingOver F H O₀ D.τ))) D.S
+      {w | w ∉ D.S ∧ w ∉ D.T}
+
+/-- `SillimanHMFProp` restricted to an extension-closed base-field class `C`. -/
+def SillimanHMFFor (C : BaseFieldClass) : Prop :=
+  IntegralLatticeFullFor C ∧ EisCuspCongruenceCase1For C ∧ EisCuspCongruenceCase2For C ∧
+    DyadicEisCuspCongruenceFor C ∧ DyadicPowerTwoFor C ∧ OrdinaryHeckeReducedOddFor C ∧
+    OrdinaryHeckeReducedDyadicFor C
+
+/-- `GRFTrackProp` restricted to an extension-closed base-field class `C`. -/
+def GRFTrackFor (C : BaseFieldClass) : Prop :=
+  SillimanHMFFor C → EisensteinCongruenceFor C ∧ DyadicCongruenceFor C
+
+theorem integralLatticeFullFor_all_iff : IntegralLatticeFullFor .all ↔ IntegralLatticeFullProp :=
+  ⟨fun h F _ _ _ ↦ h F trivial, fun h F _ _ _ _ ↦ h F⟩
+
+theorem eisCuspCongruenceCase1For_all_iff :
+    EisCuspCongruenceCase1For .all ↔ EisCuspCongruenceCase1Prop :=
+  ⟨fun h ℓ _ F H _ _ _ _ _ _ _ _ ↦ h ℓ F H trivial,
+   fun h ℓ _ F H _ _ _ _ _ _ _ _ _ ↦ h ℓ F H⟩
+
+theorem eisCuspCongruenceCase2For_all_iff :
+    EisCuspCongruenceCase2For .all ↔ EisCuspCongruenceCase2Prop :=
+  ⟨fun h ℓ _ F H _ _ _ _ _ _ _ _ ↦ h ℓ F H trivial,
+   fun h ℓ _ F H _ _ _ _ _ _ _ _ _ ↦ h ℓ F H⟩
+
+theorem dyadicEisCuspCongruenceFor_all_iff :
+    DyadicEisCuspCongruenceFor .all ↔ DyadicEisCuspCongruenceProp :=
+  ⟨fun h F H _ _ _ _ _ _ _ _ ↦ h F H trivial,
+   fun h F H _ _ _ _ _ _ _ _ _ ↦ h F H⟩
+
+theorem dyadicPowerTwoFor_of_prop (C : BaseFieldClass) (h : DyadicPowerTwoProp) :
+    DyadicPowerTwoFor C :=
+  fun F H _ _ _ _ _ _ _ _ _ ↦ h F H
+
+theorem dyadicPowerTwoFor_all_iff : DyadicPowerTwoFor .all ↔ DyadicPowerTwoProp :=
+  ⟨fun h F H _ _ _ _ _ _ _ _ ↦ h F H trivial, dyadicPowerTwoFor_of_prop .all⟩
+
+theorem ordinaryHeckeReducedOddFor_of_prop (C : BaseFieldClass) (h : OrdinaryHeckeReducedOddProp) :
+    OrdinaryHeckeReducedOddFor C :=
+  fun ℓ _ F H _ _ _ _ _ _ _ _ _ ↦ h ℓ F H
+
+theorem ordinaryHeckeReducedOddFor_all_iff :
+    OrdinaryHeckeReducedOddFor .all ↔ OrdinaryHeckeReducedOddProp :=
+  ⟨fun h ℓ _ F H _ _ _ _ _ _ _ _ ↦ h ℓ F H trivial, ordinaryHeckeReducedOddFor_of_prop .all⟩
+
+theorem ordinaryHeckeReducedDyadicFor_of_prop (C : BaseFieldClass)
+    (h : OrdinaryHeckeReducedDyadicProp) : OrdinaryHeckeReducedDyadicFor C :=
+  fun F H _ _ _ _ _ _ _ _ _ ↦ h F H
+
+theorem ordinaryHeckeReducedDyadicFor_all_iff :
+    OrdinaryHeckeReducedDyadicFor .all ↔ OrdinaryHeckeReducedDyadicProp :=
+  ⟨fun h F H _ _ _ _ _ _ _ _ ↦ h F H trivial, ordinaryHeckeReducedDyadicFor_of_prop .all⟩
+
+theorem sillimanHMFFor_all_iff : SillimanHMFFor .all ↔ SillimanHMFProp :=
+  and_congr integralLatticeFullFor_all_iff <|
+    and_congr eisCuspCongruenceCase1For_all_iff <|
+      and_congr eisCuspCongruenceCase2For_all_iff <|
+        and_congr dyadicEisCuspCongruenceFor_all_iff <|
+          and_congr dyadicPowerTwoFor_all_iff <|
+            and_congr ordinaryHeckeReducedOddFor_all_iff ordinaryHeckeReducedDyadicFor_all_iff
+
+theorem grfTrackFor_all_iff : GRFTrackFor .all ↔ GRFTrackProp :=
+  imp_congr sillimanHMFFor_all_iff
+    (and_congr eisensteinCongruenceFor_all_iff dyadicCongruenceFor_all_iff)
+
 end Lib.BrumerStark

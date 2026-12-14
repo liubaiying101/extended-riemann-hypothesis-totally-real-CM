@@ -5,7 +5,6 @@ public import Lib.BrumerStark.Galois.Irreducibility
 public import Lib.BrumerStark.Galois.MinimalPrimes
 public import Lib.BrumerStark.Galois.RibetWrench
 public import Lib.HilbertGalois.Interface.CarayolShimura
-public import Lib.HilbertGalois.Interface.RationalBaseChange
 public import Lib.HilbertGalois.Interface.WildOrdinarity
 public import Lib.HilbertModularForms.Interface.HilbertNewforms
 import Lib.BrumerStark.Galois.DVRClosure
@@ -18,13 +17,13 @@ import Mathlib.Algebra.Order.Star.Int
 /-!
 # Odd-`ℓ` Galois Pillar Assembly
 
-Proves `oddGaloisPillar_of_seams` from `HilbertNewformProp`, `HilbertGalRepExistenceProp`,
-`WildOrdinarityProp`, and `RationalOrdinaryGaloisRepProp`, combining:
+Proves `oddGaloisPillar_of_seams` (`OddGaloisPillarFor .goodBase`) from `HilbertNewformProp`,
+`HilbertGalRepExistenceProp`, and `WildOrdinarityProp`, combining:
 * `exists_uniform_dvr_eigensystems` (`MinimalPrimes`) for the uniform finite `S.O`-DVR `O'` and
   injective eigensystem family `eig : Mbar → (E.Ttilde →ₐ[S.O] O')`;
 * `isUnit_heckeAlgGen_of_bijOn` (`DVRClosure`) for `ℓ`-ordinarity (`IsUnit (eig f (E.U v))`);
 * `hNewf.exists_eigenform_of_heckeAlgHom` to lift each eigensystem to a nonzero cuspidal eigenform;
-* `hRat` when `[F : ℚ] = 1`, and `hExist + hWild` when `2 ≤ [F : ℚ]`;
+* `hExist + hWild` directly from `GoodBase F`;
 * `irreducible_of_ordinary_eigenform` and `ribet_wrench_of_ordinary_eigenform`.
 -/
 
@@ -84,15 +83,15 @@ private lemma dvd_oddFullLevel_iff {ℓ : ℕ} [Fact ℓ.Prime] {F H : Type} [Fi
       · exact Or.inl (Or.inl hram)
       · exact Or.inr ⟨hℓ, hram⟩
 
-/-- **Odd-`ℓ` Galois Pillar** assembled from the four frozen seams. -/
+/-- **Odd-`ℓ` Galois Pillar** over `GoodBase` fields, assembled from `HilbertNewformProp`,
+`HilbertGalRepExistenceProp`, and `WildOrdinarityProp`. -/
 theorem oddGaloisPillar_of_seams
     (hNewf : HilbertNewformProp)
     (hExist : HilbertGalRepExistenceProp)
-    (hWild : WildOrdinarityProp)
-    (hRat : RationalOrdinaryGaloisRepProp) :
-    OddGaloisPillar := by
+    (hWild : WildOrdinarityProp) :
+    OddGaloisPillarFor .goodBase := by
   classical
-  intro ℓ _ F H _ _ _ _ _ _ _ _ S m I _
+  intro ℓ _ F H _ _ _ _ _ _ _ _ hGood S m I _
   set E := I.toDatum
   rcases I.hvalid with ⟨h𝔠, hΘ_nu, hk1, hk_cong, _, hM_le, hU_bij, _, _, _, _, _, _⟩
   have : Module.Finite ℤ_[ℓ] S.O := S.finiteO
@@ -200,35 +199,10 @@ theorem oddGaloisPillar_of_seams
         (mem_primesDividing.mpr hv)
       have hu' := hu.map lamGlob
       simpa [lamGlob, α_f, E, hU_eq_T v, hπ_gen v (Or.inr (mem_primesDividing.mpr hv))] using hu'
-    have hgal_raw : ∃ ρ : Gal(New.Ω/F) →* GL (Fin 2) O',
-        IsAdicContinuousRep ρ ∧
-        (∀ v : HeightOneSpectrum (𝓞 F), ¬ v.asIdeal ∣ (oddFullLevel S).1 → (ℓ : 𝓞 F) ∉ v.asIdeal →
-          ∀ A : ValuationSubring New.Ω, New.IsPlaceOver A v →
-            ∀ g ∈ New.inertiaGroup Gal(New.Ω/F) A, ρ g = 1) ∧
-        (∀ v : HeightOneSpectrum (𝓞 F), ¬ v.asIdeal ∣ (oddFullLevel S).1 → (ℓ : 𝓞 F) ∉ v.asIdeal →
-          ∀ A : ValuationSubring New.Ω, New.IsPlaceOver A v →
-            ∀ σ : Gal(New.Ω/F), New.IsFrob A (Ideal.absNorm v.asIdeal) σ →
-              Matrix.trace (ρ σ : Matrix (Fin 2) (Fin 2) O') = a_f v) ∧
-        (∀ v : HeightOneSpectrum (𝓞 F), ¬ v.asIdeal ∣ (oddFullLevel S).1 → (ℓ : 𝓞 F) ∉ v.asIdeal →
-          ∀ A : ValuationSubring New.Ω, New.IsPlaceOver A v →
-            ∀ σ : Gal(New.Ω/F), New.IsFrob A (Ideal.absNorm v.asIdeal) σ →
-              (ρ σ : Matrix (Fin 2) (Fin 2) O').det =
-                charOnIdeal ψO' v.asIdeal * (Ideal.absNorm v.asIdeal : O') ^ (I.k - 1)) ∧
-        (∀ c : Gal(New.Ω/F), New.IsComplexConj c → (ρ c : Matrix (Fin 2) (Fin 2) O').det = -1) ∧
-        (∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal →
-          ∀ A : ValuationSubring New.Ω, New.IsPlaceOver A v →
-            ∃ M : GL (Fin 2) (FractionRing O'),
-              IsOrdinaryBasisAt ρ A (Ideal.absNorm v.asIdeal) (α_f v) M) := by
-      by_cases hF1 : Module.finrank ℚ F = 1
-      · exact hRat ℓ hℓ_odd F hF1 I.k hk_odd hk3 (oddFullLevel S) hℓ_dvd O' ι hι_inj ψO' g_f hg_f'
-          hg_f0 a_f α_f ha_f hα_f hα_unit
-      · have hF2 : 2 ≤ Module.finrank ℚ F := by have : 0 < Module.finrank ℚ F := Module.finrank_pos; omega
-        obtain ⟨ρ, hcont, hss, hunr, htr, hdt, hodd⟩ := hExist ℓ F hF2 I.k hk_odd hk3 (oddFullLevel S)
-          hℓ_dvd O' ι hι_inj ψO' g_f hg_f' hg_f0 a_f α_f ha_f hα_f hα_unit
-        have hord := hWild ℓ F hF2 I.k hk_odd hk3 (oddFullLevel S) hℓ_dvd O' ι hι_inj ψO' g_f hg_f'
-          hg_f0 a_f α_f ha_f hα_f hα_unit ρ hcont hss hunr htr hdt
-        exact ⟨ρ, hcont, hunr, htr, hdt, hodd, hord⟩
-    obtain ⟨ρ, hcont, hunr, htr, hdt, hodd, hord⟩ := hgal_raw
+    obtain ⟨ρ, hcont, hss, hunr, htr, hdt, hodd⟩ := hExist ℓ F hGood I.k hk_odd hk3 (oddFullLevel S)
+      hℓ_dvd O' ι hι_inj ψO' g_f hg_f' hg_f0 a_f α_f ha_f hα_f hα_unit
+    have hord := hWild ℓ F hGood I.k hk_odd hk3 (oddFullLevel S) hℓ_dvd O' ι hι_inj ψO' g_f hg_f'
+      hg_f0 a_f α_f ha_f hα_f hα_unit ρ hcont hss hunr htr hdt
     have hirr := irreducible_of_ordinary_eigenform hk3 ι hg_f' hg_f0 a_f ha_f ρ hcont hunr htr hdt
       (fun v hv A hA ↦ let ⟨M, hM⟩ := hord v hv A hA; ⟨α_f v, M, hM⟩)
       (fun P ↦ hNewf.siegel_coeff_bound F P (I.k : ℤ) (by omega) (oddFullLevel S) _ g_f hg_f')

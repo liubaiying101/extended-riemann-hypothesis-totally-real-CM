@@ -4,6 +4,7 @@ public import Lib.BrumerStark.Assembly.Unconditional
 public import Lib.BrumerStark.Core.FittingBridge
 public import Lib.BrumerStark.DeligneRibetPrime
 public import Lib.BrumerStark.DetectingPoints
+import Lib.BrumerStark.Statement.GoodBase5040
 import Mathlib.RingTheory.Length
 import TauCeti.Algebra.AddCircle
 import TauCeti.Algebra.Module.ValuationRing
@@ -1526,7 +1527,8 @@ theorem length_shaOdd_odd_le
     exists_rayClassHom_of_shaOdd ℓ hℓ_odd E O he g₀ q hdesc
   -- Step 6: Invoke `Lib.BrumerStark.brumerStark_unconditional.1` and set up `N`, `T`, `Q`
   open scoped IsMulCommutative in
-  have hE3_raw := Lib.BrumerStark.brumerStark_unconditional.1 ℓ hℓ_odd F H S
+  have hE3_raw := Lib.BrumerStark.brumerStark_unconditional.1 ℓ hℓ_odd F H
+    (GoodBase.of_cmFieldWithRoot5040 E) S
     (fun v hv ↦ mem_primesDividing.mp hv)
     (fun v hv ↦ isUnramifiedIn_layerField ℓ b v hv) q hq_notS
     (fun h ↦ hq_notS (mem_primesDividing.mpr h)) hq_DR Θ_sharp fun χ ↦ by

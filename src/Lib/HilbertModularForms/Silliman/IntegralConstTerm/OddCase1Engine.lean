@@ -65,7 +65,7 @@ private theorem case1_F_q_cusp
 
 /-- Opaque-`R` Steps C–F engine for Case 1 (`Sram = ∅`), avoiding kernel `whnf` unfolding `S.R`. -/
 theorem case1_cuspForm_of_spec
-    (hLat : IntegralLatticeFullProp) (hOrd : OrdinaryCuspidalityProp)
+    (hOrd : OrdinaryCuspidalityProp)
     (p : ℕ) [Fact p.Prime] {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     (P : PolarizationData F) (𝔠 : (Ideal (𝓞 F))⁰) (T : Finset (HeightOneSpectrum (𝓞 F)))
     (h𝔠1 : 𝔠 = 1) (hpPart_𝔫 : pPartIdeal p (wkLevel 𝔠 T ∅ .one) = 𝔠)
@@ -80,6 +80,7 @@ theorem case1_cuspForm_of_spec
     (ht_Θ : θR * t_Θ = (p : R) ^ m_Θ)
     (hxθ_ne0 : ∀ φ : R →+* ℂ, φ (x' * θR) ≠ 0)
     (k' : ℕ) (hk'_pos : 0 < k') (hk_par : (1 + k') % 2 = 1)
+    (hFull : IntegralLatticeFull P (1 + (k' : ℤ)) (wkLevel 𝔠 T ∅ .one))
     (hadmR : IsAdmissibleWeight p (1 + k') (wkLevel 𝔠 T ∅ .one) R)
     (K₀ : ℕ) (hK₀_le : K₀ ≤ 1 + k')
     (hK₀ : ∀ (k : ℕ), K₀ ≤ k → k % 2 = 1 → IsAdmissibleWeight p k (wkLevel 𝔠 T ∅ .one) R →
@@ -332,7 +333,7 @@ theorem case1_cuspForm_of_spec
         rw [hct0, hct_F]; rfl
     exact ⟨fF, hfF_char, hfF_q, hct_F⟩
   have hF_forms : F_q ∈ formsOverChar P (1 + k') 𝔫 R ψₙ := by
-    refine mem_formsOverChar_of_integral_classical P (by omega) 𝔫 hLat hsep ψₙ F_q fun φ ↦ ?_
+    refine mem_formsOverChar_of_integralLatticeFull P 𝔫 hFull hsep ψₙ F_q fun φ ↦ ?_
     obtain ⟨fF, hfF_char, hfF_q, _⟩ := hF_C φ
     exact Submodule.mem_map.mpr ⟨⟨fF, ModularForms_le_holomorphic _ _ hfF_char.1⟩, hfF_char, hfF_q⟩
   have hF_van : ∀ (φ : R →+* ℂ) (f : AdelicFn F),

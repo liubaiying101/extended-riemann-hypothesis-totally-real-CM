@@ -171,4 +171,12 @@ conditions (1)–(4) of BS2 Thm 3.5; the passage `Fitt(∇_R)^# ⊆ Fitt(N̄) �
 def DyadicRibetTrackProp : Prop :=
   RitterWeissProp₂ → IndistinguishableRibetProp → DyadicGaloisRepProp → DyadicFittingHiProp
 
+/-- `DyadicRibetTrackProp` restricted to an extension-closed base-field class `C`. -/
+def DyadicRibetTrackFor (C : BaseFieldClass) : Prop :=
+  RitterWeissProp₂ → IndistinguishableRibetProp → DyadicGaloisRepFor C → DyadicFittingHiFor C
+
+theorem dyadicRibetTrackFor_all_iff : DyadicRibetTrackFor .all ↔ DyadicRibetTrackProp :=
+  imp_congr_right fun _ ↦ imp_congr_right fun _ ↦
+    imp_congr dyadicGaloisRepFor_all_iff dyadicFittingHiFor_all_iff
+
 end Lib.BrumerStark

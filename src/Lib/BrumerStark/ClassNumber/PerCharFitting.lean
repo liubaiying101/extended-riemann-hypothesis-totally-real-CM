@@ -80,10 +80,10 @@ finiteness (`finite_chiComponent_tensor_of_finite`), and `#N = #O/(det)` (as in
 `chiComponent_fittingIdeal_eq_of_sigmaEll_empty`, `Set.charGroupRing.card_module_of_fittingIdeal_eq_span`);
 conclude with `#O/(uθ) = #O/(u) · #O/(θ)`. -/
 theorem card_quotient_charEval_dvd_card_rayDual
-    (hfit : FittingInclusionProp) {ℓ : ℕ} [Fact ℓ.Prime]
+    {C : BaseFieldClass} (hfit : FittingInclusionFor C) {ℓ : ℕ} [Fact ℓ.Prime]
     (K H : Type) [Field K] [NumberField K] [NumberField.IsTotallyReal K]
     [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra K H] [IsAbelianGalois K H]
-    (D : DKSData ℓ K H) (Sram : Finset (HeightOneSpectrum (𝓞 K)))
+    (hC : C.pred K) (D : DKSData ℓ K H) (Sram : Finset (HeightOneSpectrum (𝓞 K)))
     (hSram : IsRamifiedPrimeSet K H Sram)
     (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [Algebra ℤ_[ℓ] O] [Module.Finite ℤ_[ℓ] O]
@@ -151,7 +151,7 @@ theorem card_quotient_charEval_dvd_card_rayDual
       Ideal.ramificationIdx_eq_one_iff.mp
         (by rw [← Ideal.ramificationIdxIn_eq_ramificationIdx v.asIdeal Q' G, ← hcard])
   obtain ⟨hqp_R, hle_mem⟩ :=
-    hfit ℓ K H D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ hΘ
+    hfit ℓ K H hC D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ hΘ
   have hle_R : TauCeti.fittingIdeal R N 0 ≤ Ideal.span {algebraMap (MonoidAlgebra ℤ G) R Θ} :=
     fun x hx ↦ hle_mem x (memFittingIdealZero_of_mem_fittingIdeal hx)
   let eR : R ≃ₐ[O] Ψ.charGroupRing := chiComponentEquivCharGroupRing G' hG'_unit χ

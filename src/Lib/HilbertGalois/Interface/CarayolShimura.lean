@@ -1,5 +1,6 @@
 module
 
+public import Lib.BrumerStark.Statement.GoodBase
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.HilbertGalois.Interface.QuaternionJL
 public import Lib.HilbertGalois.Interface.WildOrdinarity
@@ -14,8 +15,8 @@ public import Lib.HilbertGalois.Interface.WildOrdinarity
   `u ∣ ℓ` induced by `τ₀` where `w` has parallel weight `(k, 0)`).
 * `HilbertGalRepExistenceProp`: produces an integral, continuous, semisimple, odd 2-dimensional
   Galois representation `ρ : Gal(New.Ω/F) →* GL (Fin 2) O'` (in arithmetic Frobenius conventions)
-  attached to any `ℓ`-ordinary Hilbert cuspidal eigenform over a totally real field `F` with
-  `[F : ℚ] ≥ 2`, for all primes `ℓ` (including `ℓ = 2`).
+  attached to any `ℓ`-ordinary Hilbert cuspidal eigenform over a totally real field `F`
+  satisfying `Lib.BrumerStark.GoodBase F`, for all primes `ℓ` (including `ℓ = 2`).
 -/
 
 @[expose] public section
@@ -101,10 +102,11 @@ def CarayolShimuraProp : Prop :=
 /-- **Seam `G-#3b` (`HilbertGalRepExistenceProp`)**: clean downstream bridge seam matching the
 exact hypotheses of `WildOrdinarityProp` (`G-#4`) and consumed by Track `T-IRRED`.
 
-For any prime `ℓ` (including `ℓ = 2`), totally real field `F ⊆ New.Ω` with `[F : ℚ] ≥ 2`, odd
-parallel weight `k ≥ 3`, level `𝔫` divisible by all `v ∣ ℓ`, finite DVR `O'` over `ℤ_[ℓ]` with
-injective `ι : O' →+* ℂ`, nebentypus `ψ : NarrowRayClassGroup 𝔫 →* O'ˣ`, and nonzero `ℓ`-ordinary
-Hilbert cuspidal simultaneous eigenform `f ∈ CuspFormsChar k 𝔫 ψ_ℂ`:
+For any prime `ℓ` (including `ℓ = 2`), totally real good base field `F ⊆ New.Ω`
+(`Lib.BrumerStark.GoodBase F`: `[F : ℚ]` is even and every rational prime has at least two places
+in `F`), odd parallel weight `k ≥ 3`, level `𝔫` divisible by all `v ∣ ℓ`, finite DVR `O'` over
+`ℤ_[ℓ]` with injective `ι : O' →+* ℂ`, nebentypus `ψ : NarrowRayClassGroup 𝔫 →* O'ˣ`, and nonzero
+`ℓ`-ordinary Hilbert cuspidal simultaneous eigenform `f ∈ CuspFormsChar k 𝔫 ψ_ℂ`:
 
 produces an integral, `𝔪_{O'}`-adically continuous, semisimple, odd 2-dimensional Galois
 representation `ρ : Gal(New.Ω/F) →* GL (Fin 2) O'` (in arithmetic Frobenius conventions) unramified
@@ -114,7 +116,7 @@ outside `𝔫ℓ` with `trace(ρ(Frob_v)) = a v`, `det(ρ(Frob_v)) = charOnIdeal
 def HilbertGalRepExistenceProp : Prop :=
   ∀ (ℓ : ℕ) [Fact ℓ.Prime]
     (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω],
-    2 ≤ Module.finrank ℚ F →
+    Lib.BrumerStark.GoodBase F →
     ∀ (k : ℕ), Odd k → 3 ≤ k →
     ∀ (𝔫 : (Ideal (𝓞 F))⁰),
     (∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal → v.asIdeal ∣ 𝔫.1) →

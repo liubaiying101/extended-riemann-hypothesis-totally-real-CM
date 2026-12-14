@@ -36,6 +36,30 @@ section Design2ContractDischarge
 
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
 
+/-- **`g ≥ 2` Odd-Weight Constant-Term Lifting Theorem (fixed `(F, P, 𝔫)` fullness):**
+discharges the `g ≥ 2` odd-weight constant-term lifting seam directly from
+`Design2NormModelContract` and `IntegralLatticeFull P k 𝔫` for `k ≥ 2`. -/
+theorem routeCppConstTermLift_ge2_of_design2Contract_of_full {p : ℕ} [Fact p.Prime]
+    (hg : 2 ≤ Module.finrank ℚ F)
+    (P : PolarizationData F) (𝔫 : (Ideal (𝓞 F))⁰)
+    (hLat : ∀ k : ℤ, 2 ≤ k → IntegralLatticeFull P k 𝔫)
+    (T : S7AutCTransportInput p F P 𝔫) (hsqf : PrimeToPSquarefreeProp F p 𝔫)
+    (C : Design2NormModelContract P p 𝔫 hg)
+    (R : Type) [CommRing R] [IsReduced R] [Algebra ℤ_[p] R]
+    [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
+    (ψ₀ : NarrowRayClassGroup (pPartIdeal p 𝔫) →* Rˣ) :
+    ∃ K₀ : ℕ, ∀ (k : ℕ), K₀ ≤ k → k % 2 = 1 →
+      IsAdmissibleWeight p k 𝔫 R →
+      let ψ : NarrowRayClassGroup 𝔫 →* Rˣ :=
+        ψ₀.comp (TauCeti.GlobalNumberFields.classMap (narrowRayModulus_pPartIdeal_dvd p 𝔫))
+      ∀ (v : GL (Fin 2) 𝔸ᶠ[𝓞 F, F] → R), v ∈ C_pkChar p k 𝔫 R ψ →
+        ∃ G_k ∈ formsOverChar P k 𝔫 R ψ,
+          ∀ (φ : R →+* ℂ) (f : AdelicFn F),
+            f ∈ ModularFormsChar k 𝔫 ((Units.map φ.toMonoidHom).comp ψ) →
+            qExp P k f = QExpansion.map φ G_k →
+            constTermMap P p k 𝔫 f = φ ∘ v :=
+  routeCppConstTermLift_of_s7GeomInput P 𝔫 (C.toS7GeomInputOfFull hLat T hsqf) R ψ₀
+
 /-- **`g ≥ 2` Odd-Weight Constant-Term Lifting Theorem (ZERO `CharZeroHodgeKeyProp`):**
 discharges the `g ≥ 2` odd-weight constant-term lifting seam directly from
 `Design2NormModelContract` and `hLat : IntegralLatticeFullProp`. -/
@@ -57,7 +81,8 @@ theorem routeCppConstTermLift_ge2_of_design2Contract {p : ℕ} [Fact p.Prime]
             f ∈ ModularFormsChar k 𝔫 ((Units.map φ.toMonoidHom).comp ψ) →
             qExp P k f = QExpansion.map φ G_k →
             constTermMap P p k 𝔫 f = φ ∘ v :=
-  routeCppConstTermLift_of_s7GeomInput P 𝔫 (C.toS7GeomInput hLat T hsqf) R ψ₀
+  routeCppConstTermLift_ge2_of_design2Contract_of_full hg P 𝔫 (fun k hk ↦ (hLat F P k hk 𝔫).1)
+    T hsqf C R ψ₀
 
 /-- **Full `SillimanPillar` Discharge from `Design2NormModelContract` (ZERO `CharZeroHodgeKeyProp`):**
 combines `IntegralLatticeFullProp`, `RouteCppHasseLiftProp`, `DyadicPowerTwoProp`, rank-1 `F = ℚ`

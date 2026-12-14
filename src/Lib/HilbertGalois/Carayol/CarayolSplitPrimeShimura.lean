@@ -9,8 +9,8 @@ import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 
 Defines `CarayolSplitPrimeShimuraProp` (identical to `CarayolShimuraProp`, except unramifiedness /
 crystallinity at `v` or `u ∣ ℓ` carries the split-prime condition `HasSiblingPlace`, i.e.,
-`∃ v' ≠ v, p ∈ v'`, which is automatically satisfied for every `v ∈ S ∪ {u ∣ ℓ}` after a single
-`split_quadratic_baseChange` and for all unramified degree-1 primes in `New.mostFrobenii F`).
+`∃ v' ≠ v, p ∈ v'`, which is automatically satisfied for every finite place of a
+`Lib.BrumerStark.GoodBase` field and for all unramified degree-1 primes in `New.mostFrobenii F`).
 
 Keeps `FROZEN.sha256` and `FROZEN_P2.sha256` 100% untouched while enabling direct verbatim reuse of
 `Lib.Shimura.GoodReduction.MultiplicativeNorm.hasMultiplicativeNorm_of_expanding`.
@@ -33,8 +33,8 @@ def HasSiblingPlace {F : Type} [Field F] [NumberField F] (v : New.FinPlace F) : 
 /-- **Split-prime Carayol Shimura contract**: identical to `CarayolShimuraProp`, restricting the
 unramified / crystalline conclusions to places `v` / `u` with a sibling place over the same
 rational prime (automatic for `u ∣ ℓ` whenever `D.ramFinPlaces = {v₀}`, automatic for all
-unramified degree-1 primes when `[F : ℚ] ≥ 2`, and automatic for all `v ∈ S ∪ {u ∣ ℓ}` after
-one `QuaternionJLProp.split_quadratic_baseChange`). -/
+unramified degree-1 primes when `[F : ℚ] ≥ 2`, and automatic for every finite place when `F` is
+a `Lib.BrumerStark.GoodBase` field). -/
 def CarayolSplitPrimeShimuraProp : Prop :=
   ∀ (ℓ : ℕ) [New.ThePrime ℓ] [New.PadicIso ℓ]
     (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω],

@@ -11,7 +11,7 @@ import Lib.HilbertGalois.Carayol.EvenDegreeLimit
 import Lib.HilbertGalois.Local.CrystallineChar
 import Lib.HilbertGalois.Local.HodgeJumpsBridge
 import Lib.HilbertGalois.Local.Rank1ColmezFontaine
-import Lib.HilbertGalois.Rational.GlueDvrHelpers
+import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Lib.PadicHodge.Characters
 import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
@@ -37,7 +37,7 @@ Connects `CrystallineLimitAtPlace`, `UnramifiedDetKill`, and `rank1Slope0ColmezF
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField Polynomial
-  Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Rational
+  Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Glue
 open scoped Quaternion Matrix nonZeroDivisors NumberField Lib.HilbertGalois
 
 namespace Lib.HilbertGalois.BaseChange

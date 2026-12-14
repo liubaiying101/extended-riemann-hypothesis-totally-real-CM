@@ -10,7 +10,7 @@ public import Lib.HilbertGalois.Carayol.CarayolSplitPrimeShimura
 import Lib.ClassField.Local.ArtinMap
 import Lib.HilbertGalois.BaseChange.UniformizerStepInduction
 import Lib.HilbertGalois.Carayol.UniquePlaceBaseChangeGlue
-import Lib.HilbertGalois.Rational.GlueDvrHelpers
+import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 
 /-!

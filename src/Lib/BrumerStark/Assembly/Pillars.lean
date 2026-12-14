@@ -96,11 +96,54 @@ concrete ordinary cusp-form Hecke algebras, in both the odd-`ℓ` and dyadic (`�
 def GaloisPillar : Prop :=
   OddGaloisPillar ∧ DyadicGaloisPillar
 
-/-- **Bridge theorem (odd `ℓ`)**: the two independent Phase II pillars imply Contract `#5`
-(`OrdinaryHilbertGaloisRepProp`). -/
-theorem ordinaryHilbertGaloisRepProp_of_pillars (hSill : SillimanPillar) (hGal : GaloisPillar) :
-    OrdinaryHilbertGaloisRepProp := by
-  intro ℓ _ F H _ _ _ _ _ _ _ _ D Sram hSram O _ _ _ _ _ G' hG'_cop hG'_idx χ hχ_f hχ_odd
+/-- `SillimanPillar` restricted to an extension-closed base-field class `C`. -/
+def SillimanPillarFor (C : BaseFieldClass) : Prop :=
+  SillimanHMFFor C
+
+/-- `OddGaloisPillar` restricted to totally real base fields `F` in the class `C`. -/
+def OddGaloisPillarFor (C : BaseFieldClass) : Prop :=
+  ∀ (ℓ : ℕ) [Fact ℓ.Prime]
+    (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H]
+    [Algebra F H] [IsAbelianGalois F H] (_hC : C.pred F)
+    (S : OddHMFSetup ℓ F H) (m : ℕ) (I : ConcreteOddHeckeInput S m)
+    [Algebra F New.Ω],
+    Nonempty (OrdinaryHilbertGaloisRepDatum I.toDatum)
+
+/-- `DyadicGaloisPillar` restricted to totally real base fields `F` in the class `C`. -/
+def DyadicGaloisPillarFor (C : BaseFieldClass) : Prop :=
+  ∀ (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H]
+    [Algebra F H] [IsAbelianGalois F H] (_hC : C.pred F)
+    (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H D.S D.T Θ_sharp)
+    (I : ConcreteDyadicHeckeInput D Θ_sharp) [Algebra F New.Ω],
+    Nonempty (DyadicGaloisRepDatum I.toDatum)
+
+/-- `GaloisPillar` restricted to an extension-closed base-field class `C`. -/
+def GaloisPillarFor (C : BaseFieldClass) : Prop :=
+  OddGaloisPillarFor C ∧ DyadicGaloisPillarFor C
+
+theorem sillimanPillarFor_all_iff : SillimanPillarFor .all ↔ SillimanPillar :=
+  sillimanHMFFor_all_iff
+
+theorem oddGaloisPillarFor_all_iff : OddGaloisPillarFor .all ↔ OddGaloisPillar :=
+  ⟨fun h ℓ _ F H _ _ _ _ _ _ _ _ ↦ h ℓ F H trivial,
+   fun h ℓ _ F H _ _ _ _ _ _ _ _ _ ↦ h ℓ F H⟩
+
+theorem dyadicGaloisPillarFor_all_iff : DyadicGaloisPillarFor .all ↔ DyadicGaloisPillar :=
+  ⟨fun h F H _ _ _ _ _ _ _ _ ↦ h F H trivial,
+   fun h F H _ _ _ _ _ _ _ _ _ ↦ h F H⟩
+
+theorem galoisPillarFor_all_iff : GaloisPillarFor .all ↔ GaloisPillar :=
+  and_congr oddGaloisPillarFor_all_iff dyadicGaloisPillarFor_all_iff
+
+/-- **Bridge theorem (odd `ℓ`)** restricted to an extension-closed base-field class `C`:
+`SillimanPillarFor C` and `GaloisPillarFor C` imply `OrdinaryHilbertGaloisRepFor C`. -/
+theorem ordinaryHilbertGaloisRepFor_of_pillars (C : BaseFieldClass)
+    (hSill : SillimanPillarFor C) (hGal : GaloisPillarFor C) :
+    OrdinaryHilbertGaloisRepFor C := by
+  intro ℓ _ F H _ _ _ _ _ _ _ _ hC D Sram hSram O _ _ _ _ _ G' hG'_cop hG'_idx χ hχ_f hχ_odd
     Θ_sharp hΘ hΘ_nu m _
   obtain ⟨P⟩ := (inferInstance : Nonempty (PolarizationData F))
   obtain ⟨𝔠, hadm, h𝔠⟩ := exists_admissible_modulus_exact (F := F) (H := H) Sram
@@ -123,18 +166,36 @@ theorem ordinaryHilbertGaloisRepProp_of_pillars (hSill : SillimanPillar) (hGal :
       𝔠 := 𝔠
       hadm := hadm
       h𝔠 := fun v hv ↦ (h𝔠 v).mp hv }
-  obtain ⟨I⟩ := exists_concreteOddHeckeInput_of_silliman S h𝔠 hΘ_nu hSill m
-  exact ⟨I.toDatum, hGal.1 ℓ F H S m I⟩
+  obtain ⟨I⟩ := exists_concreteOddHeckeInput_of_sillimanFor C hC S h𝔠 hΘ_nu hSill m
+  exact ⟨I.toDatum, hGal.1 ℓ F H hC S m I⟩
+
+/-- **Bridge theorem (odd `ℓ`)**: the two independent Phase II pillars imply Contract `#5`
+(`OrdinaryHilbertGaloisRepProp`). -/
+theorem ordinaryHilbertGaloisRepProp_of_pillars (hSill : SillimanPillar) (hGal : GaloisPillar) :
+    OrdinaryHilbertGaloisRepProp :=
+  ordinaryHilbertGaloisRepFor_all_iff.mp <|
+    ordinaryHilbertGaloisRepFor_of_pillars .all
+      (sillimanPillarFor_all_iff.mpr hSill) (galoisPillarFor_all_iff.mpr hGal)
+
+/-- **Bridge theorem (dyadic `ℓ = 2`)** restricted to an extension-closed base-field class `C`:
+`SillimanPillarFor C` and `GaloisPillarFor C` imply `DyadicGaloisRepFor C`. -/
+theorem dyadicGaloisRepFor_of_pillars (C : BaseFieldClass)
+    (hSill : SillimanPillarFor C) (hGal : GaloisPillarFor C) :
+    DyadicGaloisRepFor C := by
+  intro F H _ _ _ _ _ _ _ _ hC D Θ_sharp hΘ _
+  obtain ⟨x₀, hx₀_eq, hx₀_nzd⟩ := hSill.2.2.2.2.1 F H hC D Θ_sharp hΘ
+  by_cases hunit : IsUnit x₀
+  · exact Or.inl ⟨x₀, hx₀_eq, hunit⟩
+  · obtain ⟨I⟩ :=
+      exists_concreteDyadicHeckeInput_of_sillimanFor C hC D Θ_sharp hΘ hx₀_eq hx₀_nzd hunit hSill
+    exact Or.inr ⟨I.toDatum, hGal.2 F H hC D Θ_sharp hΘ I⟩
 
 /-- **Bridge theorem (dyadic `ℓ = 2`)**: the two independent Phase II pillars imply Contract `#5₂`
 (`DyadicGaloisRepProp`). -/
 theorem dyadicGaloisRepProp_of_pillars (hSill : SillimanPillar) (hGal : GaloisPillar) :
-    DyadicGaloisRepProp := by
-  intro F H _ _ _ _ _ _ _ _ D Θ_sharp hΘ _
-  obtain ⟨x₀, hx₀_eq, hx₀_nzd⟩ := hSill.2.2.2.2.1 F H D Θ_sharp hΘ
-  by_cases hunit : IsUnit x₀
-  · exact Or.inl ⟨x₀, hx₀_eq, hunit⟩
-  · obtain ⟨I⟩ := exists_concreteDyadicHeckeInput_of_silliman D Θ_sharp hΘ hx₀_eq hx₀_nzd hunit hSill
-    exact Or.inr ⟨I.toDatum, hGal.2 F H D Θ_sharp hΘ I⟩
+    DyadicGaloisRepProp :=
+  dyadicGaloisRepFor_all_iff.mp <|
+    dyadicGaloisRepFor_of_pillars .all
+      (sillimanPillarFor_all_iff.mpr hSill) (galoisPillarFor_all_iff.mpr hGal)
 
 end Lib.BrumerStark

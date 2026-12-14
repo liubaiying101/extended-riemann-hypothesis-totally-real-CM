@@ -7,7 +7,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Lib.ClassField.Local.ArtinMap
 import Lib.HilbertGalois.BaseChange.UniformizerStepHelpers
 import Lib.HilbertGalois.BaseChange.UniformizerTower
-import Lib.HilbertGalois.Rational.GlueDvrHelpers
+import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import Mathlib.RingTheory.Etale.Weakly

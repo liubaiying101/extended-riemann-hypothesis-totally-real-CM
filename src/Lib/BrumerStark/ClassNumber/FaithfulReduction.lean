@@ -171,7 +171,7 @@ assuming `FittingInclusionProp`, the Fitting-ideal equality `Fitt_R(R ⊗ Sel_{S
 (Θ_{Sram,T}^#)` holds for **every** odd character `χ : G' →* Oˣ` (without requiring `χ` to be
 faithful). -/
 theorem chiComponent_fittingIdeal_eq_of_odd
-    (hfit : FittingInclusionProp)
+    {C : BaseFieldClass} (hfit : FittingInclusionFor C) (hC : C.pred F)
     (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
     (hSram : IsRamifiedPrimeSet F H Sram)
     (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
@@ -290,12 +290,12 @@ theorem chiComponent_fittingIdeal_eq_of_odd
       (fun v hv ↦ not_not.mp ((hSram_K v).not.mp (Finset.mem_sdiff.mp hv).2)) hΘ_K hΘ_sharp_K
   have hqp_K : QuadraticallyPresented R_K
       (R_K ⊗[MonoidAlgebra ℤ (K ≃ₐ[F] K)] SelmerModule F K Sram_K D.T) :=
-    (hfit ℓ F K D_K Sram_K hSram_K O G'_K hG'_K_cop hG'_K_idx χ_K hχ_K_inj hχ_K_odd Θ_K hΘ_K).1
+    (hfit ℓ F K hC D_K Sram_K hSram_K O G'_K hG'_K_cop hG'_K_idx χ_K hχ_K_inj hχ_K_odd Θ_K hΘ_K).1
   have hfitt_K_SramK :
       TauCeti.fittingIdeal R_K
         (R_K ⊗[MonoidAlgebra ℤ (K ≃ₐ[F] K)] SelmerModule F K Sram_K D.T) 0 =
       Ideal.span {algebraMap (MonoidAlgebra ℤ (K ≃ₐ[F] K)) R_K Θ_K} :=
-    chiComponent_fittingIdeal_eq F K hfit D_K Sram_K hSram_K O G'_K
+    chiComponent_fittingIdeal_eq F K hfit hC D_K Sram_K hSram_K O G'_K
       hG'_K_cop hG'_K_idx χ_K hχ_K_inj hχ_K_odd Θ_K hΘ_K
   have hG'_K_unit : IsUnit (Nat.card G'_K : O) := by
     simpa only [map_natCast] using

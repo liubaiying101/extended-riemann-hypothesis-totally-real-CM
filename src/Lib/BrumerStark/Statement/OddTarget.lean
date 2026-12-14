@@ -1,6 +1,7 @@
 module
 
 public import Lib.BrumerStark.Selmer.Defs
+public import Lib.BrumerStark.Statement.GoodBase
 
 /-!
 # Odd-Prime Brumer–Stark Target and Component Propositions
@@ -80,6 +81,31 @@ def OddTarget : Prop :=
     let R := minusGroupRing ℤ_[ℓ] G c
     let V := rayDualModule F H q
     MemFittingIdealZero R (R ⊗[MonoidAlgebra ℤ G] V) (algebraMap (MonoidAlgebra ℤ G) R Θ_sharp)
+
+/-- `OddTarget` restricted to totally real base fields `F` in the extension-closed class `C`. -/
+def OddTargetFor (C : BaseFieldClass) : Prop :=
+  ∀ (ℓ : ℕ) [Fact ℓ.Prime] (_hℓ_odd : ℓ ≠ 2)
+    (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H]
+    [Algebra F H] [IsAbelianGalois F H] (_hC : C.pred F)
+    (S : Finset (HeightOneSpectrum (𝓞 F)))
+    (_hS_ℓ : ∀ v ∈ S, (ℓ : 𝓞 F) ∈ v.asIdeal)
+    (_hS_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S → Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal)
+    (q : HeightOneSpectrum (𝓞 F)) (_hqS : q ∉ S) (_hq_ℓ : (ℓ : 𝓞 F) ∉ q.asIdeal)
+    (_hq_DR : ∃ r : ℕ, r.Prime ∧ (r : 𝓞 F) ∈ q.asIdeal ∧ Module.finrank ℚ F + 1 < r)
+    (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : ∀ χ : (H ≃ₐ[F] H) →* ℂˣ,
+      IsSmoothedLValueAtZero F H S q χ (∑ σ : H ≃ₐ[F] H, (Θ_sharp.coeff σ : ℂ) * (χ σ : ℂ))),
+    let G := H ≃ₐ[F] H
+    letI : CommGroup G := inferInstance
+    let c := cmConjAut F H
+    let R := minusGroupRing ℤ_[ℓ] G c
+    let V := rayDualModule F H q
+    MemFittingIdealZero R (R ⊗[MonoidAlgebra ℤ G] V) (algebraMap (MonoidAlgebra ℤ G) R Θ_sharp)
+
+theorem oddTargetFor_all_iff : OddTargetFor .all ↔ OddTarget :=
+  ⟨fun h ℓ _ hℓ F H _ _ _ _ _ _ _ _ ↦ h ℓ hℓ F H trivial,
+   fun h ℓ _ hℓ F H _ _ _ _ _ _ _ _ _ ↦ h ℓ hℓ F H⟩
 
 /-! ### Shared notation for the odd component propositions -/
 
@@ -225,6 +251,32 @@ def FittingInclusionProp : Prop :=
       MemFittingIdealZero R (R ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] SelmerModule F H Sram D.T) x →
       x ∈ Ideal.span {algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) R Θ_sharp}
 
+/-- `FittingInclusionProp` restricted to totally real base fields `F` in the class `C`. -/
+def FittingInclusionFor (C : BaseFieldClass) : Prop :=
+  ∀ (ℓ : ℕ) [Fact ℓ.Prime]
+    (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H]
+    [Algebra F H] [IsAbelianGalois F H] (_hC : C.pred F)
+    (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
+    (_hSram : IsRamifiedPrimeSet F H Sram)
+    (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+    [Algebra ℤ_[ℓ] O] [Module.Finite ℤ_[ℓ] O]
+    (G' : Subgroup (H ≃ₐ[F] H)) (_hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
+    (_hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
+    (χ : G' →* Oˣ) (_hχ_faithful : Function.Injective χ)
+    (_hχ_odd : ∀ g : G', (g : H ≃ₐ[F] H) = cmConjAut F H → χ g = -1)
+    (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H Sram D.T Θ_sharp),
+    let R := chiComponent O (H ≃ₐ[F] H) G' χ
+    QuadraticallyPresented R (R ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] SelmerModule F H Sram D.T) ∧
+    ∀ x : R,
+      MemFittingIdealZero R (R ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] SelmerModule F H Sram D.T) x →
+      x ∈ Ideal.span {algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) R Θ_sharp}
+
+theorem fittingInclusionFor_all_iff : FittingInclusionFor .all ↔ FittingInclusionProp :=
+  ⟨fun h ℓ _ F H _ _ _ _ _ _ _ _ ↦ h ℓ F H trivial,
+   fun h ℓ _ F H _ _ _ _ _ _ _ _ _ ↦ h ℓ F H⟩
+
 /-! ### Inclusion implies equality (DK Thm 5.1 ⟹ Thm 3.3) -/
 
 /-- **DK Theorem 3.3 at `p = ℓ`, Fitting-ideal part** (Dasgupta–Kakde (2023), with eq. (32)
@@ -252,5 +304,32 @@ Lemmas 4.2–4.3 `L1488–1609`, eq. (49) `L1432–1434`, (55)–(56) `L1612–1
 (`FittingInclusionProp`), then `OddKeystoneProp` holds. -/
 def InclusionImpliesEqualityProp : Prop :=
   FittingInclusionProp → OddKeystoneProp
+
+/-- `OddKeystoneProp` restricted to totally real base fields `F` in the class `C`. -/
+def OddKeystoneFor (C : BaseFieldClass) : Prop :=
+  ∀ (ℓ : ℕ) [Fact ℓ.Prime]
+    (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H]
+    [Algebra F H] [IsAbelianGalois F H] (_hC : C.pred F)
+    (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
+    (_hSram : IsRamifiedPrimeSet F H Sram)
+    (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H Sram D.T Θ_sharp),
+    let R := ellMinusGroupRing F H ℓ
+    ∀ x : R,
+      MemFittingIdealZero R (R ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] SelmerModule F H Sram D.T) x ↔
+      x ∈ Ideal.span {algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) R Θ_sharp}
+
+theorem oddKeystoneFor_all_iff : OddKeystoneFor .all ↔ OddKeystoneProp :=
+  ⟨fun h ℓ _ F H _ _ _ _ _ _ _ _ ↦ h ℓ F H trivial,
+   fun h ℓ _ F H _ _ _ _ _ _ _ _ _ ↦ h ℓ F H⟩
+
+/-- `InclusionImpliesEqualityProp` restricted to an extension-closed base-field class `C`. -/
+def InclusionImpliesEqualityFor (C : BaseFieldClass) : Prop :=
+  FittingInclusionFor C → OddKeystoneFor C
+
+theorem inclusionImpliesEqualityFor_all_iff :
+    InclusionImpliesEqualityFor .all ↔ InclusionImpliesEqualityProp :=
+  imp_congr fittingInclusionFor_all_iff oddKeystoneFor_all_iff
 
 end Lib.BrumerStark

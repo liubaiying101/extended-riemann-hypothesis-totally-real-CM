@@ -60,7 +60,7 @@ private theorem isUnit_natCast_padicInt_of_coprime {n : ℕ} (hcop : Nat.Coprime
 /-- **DK §4 reassembly over `O[G]⁻`** (eqs. (49), (55)–(56)): assuming `FittingInclusionProp`, for any finite `ℤ_[ℓ]`-DVR `O` with enough
 `exponent G`-th roots of unity, `Fitt_{O[G]⁻}(O[G]⁻ ⊗ Sel_{Sram}^T(H)) = (Θ_{Sram,T}^#)`. -/
 theorem minusGroupRing_fittingIdeal_eq
-    (hfit : FittingInclusionProp)
+    {C : BaseFieldClass} (hfit : FittingInclusionFor C) (hC : C.pred F)
     (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
     (hSram : IsRamifiedPrimeSet F H Sram)
     (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
@@ -108,7 +108,7 @@ theorem minusGroupRing_fittingIdeal_eq
     have hcongr := TauCeti.fittingIdeal_congr
       (TensorProduct.AlgebraTensorModule.cancelBaseChange (MonoidAlgebra ℤ G) R_O
         (chiComponent O G G' χ.1) (chiComponent O G G' χ.1) (SelmerModule F H Sram D.T)) 0
-    have hchi := chiComponent_fittingIdeal_eq_of_odd F H hfit D Sram hSram O G'
+    have hchi := chiComponent_fittingIdeal_eq_of_odd F H hfit hC D Sram hSram O G'
       hG'_cop hG'_idx χ.1 χ.2 Θ_sharp hΘ
     rw [Ideal.map_span, Set.image_singleton]
     change Ideal.map (algebraMap R_O (chiComponent O G G' χ.1))
@@ -275,10 +275,11 @@ private def minusGroupRingTensorEquiv {A B G : Type} [CommRing A] [CommRing B] [
 
 end Reassembly
 
-/-- **Main `T-CNF-b` Theorem (`InclusionImpliesEqualityProp`):**
-Dasgupta–Kakde Theorem 5.1 + §4 reductions imply DK Theorem 3.3 at every odd prime `ℓ`. -/
-theorem inclusionImpliesEquality : InclusionImpliesEqualityProp := by
-  intro hfit ℓ _ F H _ _ _ _ _ _ _ _ D Sram hSram Θ_sharp hΘ x
+/-- **Main `T-CNF-b` Theorem (`InclusionImpliesEqualityFor`):**
+Dasgupta–Kakde Theorem 5.1 + §4 reductions imply DK Theorem 3.3 at every odd prime `ℓ`, for any
+extension-closed base-field class `C`. -/
+theorem inclusionImpliesEqualityFor (C : BaseFieldClass) : InclusionImpliesEqualityFor C := by
+  intro hfit ℓ _ F H _ _ _ _ _ _ _ _ hC D Sram hSram Θ_sharp hΘ x
   let G := H ≃ₐ[F] H
   let c := cmConjAut F H
   let R := ellMinusGroupRing F H ℓ
@@ -304,7 +305,7 @@ theorem inclusionImpliesEquality : InclusionImpliesEqualityProp := by
   have hff : Module.FaithfullyFlat R R_O :=
     Module.FaithfullyFlat.of_linearEquiv R (R ⊗[ℤ_[ℓ]] O)
       (minusGroupRingTensorEquiv (A := ℤ_[ℓ]) (B := O) c).symm
-  have hRO := minusGroupRing_fittingIdeal_eq F H hfit D Sram hSram O Θ_sharp hΘ
+  have hRO := minusGroupRing_fittingIdeal_eq F H hfit hC D Sram hSram O Θ_sharp hΘ
   have hmap : Ideal.map (algebraMap R R_O)
       (TauCeti.fittingIdeal R (R ⊗[MonoidAlgebra ℤ G] SelmerModule F H Sram D.T) 0) =
       Ideal.map (algebraMap R R_O) (Ideal.span {algebraMap (MonoidAlgebra ℤ G) R Θ_sharp}) := by
@@ -319,5 +320,10 @@ theorem inclusionImpliesEquality : InclusionImpliesEqualityProp := by
       hmap, Ideal.comap_map_eq_self_of_faithfullyFlat (B := R_O)]
   intro y
   rw [memFittingIdealZero_iff, hfitt]
+
+/-- **Main `T-CNF-b` Theorem (`InclusionImpliesEqualityProp`):**
+Dasgupta–Kakde Theorem 5.1 + §4 reductions imply DK Theorem 3.3 at every odd prime `ℓ`. -/
+theorem inclusionImpliesEquality : InclusionImpliesEqualityProp :=
+  inclusionImpliesEqualityFor_all_iff.mp (inclusionImpliesEqualityFor .all)
 
 end Lib.BrumerStark.ClassNumber

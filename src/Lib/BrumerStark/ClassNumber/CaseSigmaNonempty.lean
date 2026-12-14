@@ -200,7 +200,7 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] (F H : Type) [Field F] [NumberField F] [Nu
 when `Σ_ℓ ≠ ∅` and `I ≠ ⊥` is an `ℓ`-subgroup contained in every inertia group above `Σ_ℓ`,
 we have `Fitt_{R_I}(R_I ⊗ Sel_{Sram}^T(H)) = (Θ_{Sram,T}^#)`. -/
 theorem fittingIdeal_chiComponentModNorm_eq
-    (hfit : FittingInclusionProp) (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F))) (hSram : IsRamifiedPrimeSet F H Sram)
+    {C : BaseFieldClass} (hfit : FittingInclusionFor C) (hC : C.pred F) (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F))) (hSram : IsRamifiedPrimeSet F H Sram)
     (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Algebra ℤ_[ℓ] O] [Module.Finite ℤ_[ℓ] O]
     [HasEnoughRootsOfUnity O (Monoid.exponent (H ≃ₐ[F] H))]
     (G' : Subgroup (H ≃ₐ[F] H)) (hG'_coprime : Nat.Coprime (Nat.card G') ℓ) (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
@@ -214,7 +214,7 @@ theorem fittingIdeal_chiComponentModNorm_eq
   let G := H ≃ₐ[F] H; let R := chiComponent O G G' χ; let R_I := chiComponentModNorm O G G' χ I; let Ψ_I := componentNormCharSet O G G' I χ
   let _ : Fintype Ψ_I := Fintype.ofFinite Ψ_I; let _ : Fintype I := Fintype.ofFinite I; let _ := charZero_of_isDVR_padicInt ℓ O
   have hG'_unit : IsUnit (Nat.card G' : O) := isUnit_natCast_of_coprime O hG'_coprime; have _ : IsScalarTower (MonoidAlgebra ℤ G) R R_I := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  obtain ⟨hqp_R, hinc_R⟩ := hfit ℓ F H D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_sharp hΘ
+  obtain ⟨hqp_R, hinc_R⟩ := hfit ℓ F H hC D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_sharp hΘ
   have hqp_RI : QuadraticallyPresented R_I (R_I ⊗[MonoidAlgebra ℤ G] SelmerModule F H Sram D.T) :=
     (hqp_R.baseChange R_I).of_equiv (TensorProduct.AlgebraTensorModule.cancelBaseChange (MonoidAlgebra ℤ G) R R_I R_I _)
   have hfit_RI_le : TauCeti.fittingIdeal R_I (R_I ⊗[MonoidAlgebra ℤ G] SelmerModule F H Sram D.T) 0 ≤ Ideal.span {algebraMap (MonoidAlgebra ℤ G) R_I Θ_sharp} := by
@@ -265,7 +265,7 @@ theorem fittingIdeal_chiComponentModNorm_eq
   have _ : Finite M_Ψ := Finite.of_equiv _ (eM_RI.toEquiv.trans (Equiv.ofBijective _ hbij_sel)).symm; have hdet_nzd := mem_nonZeroDivisors_charGroupRing_of_finite_module Ψ_I M_Ψ hfitt_eq_det
   have hG_ne0 : (Nat.card G : O) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'; have _ := finite_quotient_span_natCast_of_isDVR_padicInt ℓ O (Nat.card_pos (α := G)).ne'
   obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp (hfitt_eq_det ▸ hfit_Ψ_le <| Ideal.subset_span rfl)
-  obtain ⟨_, hcard_ray⟩ := card_rayDual_chiComponentModNorm_eq F H hfit D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd I hI_ne hI_ell hSig_nonempty hI_inertia Θ_sharp hΘ
+  obtain ⟨_, hcard_ray⟩ := card_rayDual_chiComponentModNorm_eq F H hfit hC D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd I hI_ne hI_ell hSig_nonempty hI_inertia Θ_sharp hΘ
   let a : O := ∏ α : Ψ_I, (x : Ψ_I → O) α; let b : O := ∏ α : Ψ_I, (θ_Ψ : Ψ_I → O) α
   have hdet_prod : (∏ α : Ψ_I, (f_Ψ : Ψ_I → O) α) = a * b := by rw [← hx, ← Finset.prod_mul_distrib]; rfl
   have ha_ne : a ≠ 0 := fun ha0 ↦ by obtain ⟨α, _, hα0⟩ := Finset.prod_eq_zero_iff.mp (by rw [hdet_prod, ha0, zero_mul] : (∏ α : Ψ_I, (f_Ψ : Ψ_I → O) α) = 0); exact (Set.charGroupRing.mem_nonZeroDivisors_iff Ψ_I hG_ne0 f_Ψ).mp hdet_nzd α hα0
@@ -286,7 +286,7 @@ theorem fittingIdeal_chiComponentModNorm_eq
 `exponent G`-th roots of unity, prime-to-`ℓ` subgroup `G' ≤ Gal(H/F)`, and faithful odd character
 `χ : G' →* Oˣ`, we have `Fitt_R(R ⊗ Sel_{Sram}^T(H)) = (Θ_{Sram,T}^#)`. -/
 theorem chiComponent_fittingIdeal_eq
-    (hfit : FittingInclusionProp) (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F))) (hSram : IsRamifiedPrimeSet F H Sram)
+    {C : BaseFieldClass} (hfit : FittingInclusionFor C) (hC : C.pred F) (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F))) (hSram : IsRamifiedPrimeSet F H Sram)
     (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Algebra ℤ_[ℓ] O] [Module.Finite ℤ_[ℓ] O]
     [HasEnoughRootsOfUnity O (Monoid.exponent (H ≃ₐ[F] H))]
     (G' : Subgroup (H ≃ₐ[F] H)) (hG'_coprime : Nat.Coprime (Nat.card G') ℓ) (hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
@@ -297,12 +297,12 @@ theorem chiComponent_fittingIdeal_eq
       Ideal.span {algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) R Θ_sharp} := by
   classical
   by_cases hSig : sigmaEll F H Sram G' = ∅
-  · exact chiComponent_fittingIdeal_eq_of_sigmaEll_empty F H hfit D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd hSig Θ_sharp hΘ
+  · exact chiComponent_fittingIdeal_eq_of_sigmaEll_empty F H hfit hC D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd hSig Θ_sharp hΘ
   let G := H ≃ₐ[F] H; let R := chiComponent O G G' χ; let Ψ := componentCharSet O G G' χ
   let _ : Fintype Ψ := Fintype.ofFinite Ψ; let _ := charZero_of_isDVR_padicInt ℓ O
   have hG'_unit : IsUnit (Nat.card G' : O) := isUnit_natCast_of_coprime O hG'_coprime
   let eR : R ≃ₐ[O] Ψ.charGroupRing := chiComponentEquivCharGroupRing G' hG'_unit χ; let θ_R : R := algebraMap (MonoidAlgebra ℤ G) R Θ_sharp
-  obtain ⟨hqp_R, hinc_R⟩ := hfit ℓ F H D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_sharp hΘ
+  obtain ⟨hqp_R, hinc_R⟩ := hfit ℓ F H hC D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_sharp hΘ
   have hfit_R_le : TauCeti.fittingIdeal R (R ⊗[MonoidAlgebra ℤ G] SelmerModule F H Sram D.T) 0 ≤ Ideal.span {θ_R} := fun x hx ↦ hinc_R x (memFittingIdealZero_of_mem_fittingIdeal hx)
   by_cases hθ0 : θ_R = 0
   · exact le_antisymm hfit_R_le (by change Ideal.span {θ_R} ≤ _; rw [hθ0, Ideal.span_singleton_eq_bot.mpr rfl]; exact bot_le)
@@ -350,7 +350,7 @@ theorem chiComponent_fittingIdeal_eq
     | single _ _ => simp only [IsScalarTower.algebraMap_apply (MonoidAlgebra ℤ G_ψ) (MonoidAlgebra O G_ψ) _, MonoidAlgebra.algebraMap_def, MonoidAlgebra.mapRingHom_single, Ideal.Quotient.algebraMap_eq]; rfl
   have _ := moduleFlat_chiComponent_over_minusGroupRing (cmConjAut_mul_self F H_ψ) (cmConjAut_ne_one F H_ψ) h2O hcG'ψ hG'ψ_unit χ_ψ hχψ_odd
   have _ := moduleFlat_int_of_isDVR_padicInt ℓ O
-  obtain ⟨hqp_Rψ, _⟩ := hfit ℓ F H_ψ D_ψ Sram_ψ hSram_ψ O G'_ψ hG'ψ_cop hG'ψ_idx χ_ψ hχψ_faithful hχψ_odd Θ_ψ hΘ_ψ
+  obtain ⟨hqp_Rψ, _⟩ := hfit ℓ F H_ψ hC D_ψ Sram_ψ hSram_ψ O G'_ψ hG'ψ_cop hG'ψ_idx χ_ψ hχψ_faithful hχψ_odd Θ_ψ hΘ_ψ
   have hdep := (quadraticallyPresented_selmer_depletionShift F H_ψ (Finset.filter_subset _ _) hdisj D_ψ.hT_cond1 hunram_ψ O R_ψ h2O hqp_Rψ).2
   let _ : Algebra (MonoidAlgebra ℤ G_ψ) O := ((ψ_bar.charEval.toRingHom).comp (MonoidAlgebra.mapRingHom G_ψ (algebraMap ℤ O))).toAlgebra
   let eRψ : R_ψ ≃ₐ[O] (componentCharSet O G_ψ G'_ψ χ_ψ).charGroupRing := chiComponentEquivCharGroupRing G'_ψ hG'ψ_unit χ_ψ
@@ -361,13 +361,13 @@ theorem chiComponent_fittingIdeal_eq
     rw [show eRψ (algebraMap (MonoidAlgebra ℤ G_ψ) R_ψ z) = Set.charGroupRing.proj _ (MonoidAlgebra.mapRingHom G_ψ (algebraMap ℤ O) z) from rfl, ← AlgHom.comp_apply, Set.charGroupRing.evalAlgHom_comp_proj]
   have hfitt_Hψ : TauCeti.fittingIdeal O (O ⊗[MonoidAlgebra ℤ G_ψ] SelmerModule F H_ψ Sram D.T) 0 = Ideal.span {algebraMap (MonoidAlgebra ℤ G_ψ) O Θ_Hψ_Sram} := by
     by_cases hSigψ : sigmaEll F H_ψ Sram_ψ G'_ψ = ∅
-    · have hSramψ_eq := chiComponent_fittingIdeal_eq_of_sigmaEll_empty F H_ψ hfit D_ψ Sram_ψ hSram_ψ O G'_ψ hG'ψ_cop hG'ψ_idx χ_ψ hχψ_faithful hχψ_odd hSigψ Θ_ψ hΘ_ψ
+    · have hSramψ_eq := chiComponent_fittingIdeal_eq_of_sigmaEll_empty F H_ψ hfit hC D_ψ Sram_ψ hSram_ψ O G'_ψ hG'ψ_cop hG'ψ_idx χ_ψ hχψ_faithful hχψ_odd hSigψ Θ_ψ hΘ_ψ
       have hRψ_eq : TauCeti.fittingIdeal R_ψ (R_ψ ⊗[MonoidAlgebra ℤ G_ψ] SelmerModule F H_ψ Sram D.T) 0 = Ideal.span {algebraMap (MonoidAlgebra ℤ G_ψ) R_ψ Θ_Hψ_Sram} := by
         rw [hdep]; erw [hSramψ_eq]; rw [Ideal.span_singleton_mul_span_singleton, ← map_prod, ← map_mul, hΘ_rel]
       rw [fittingIdeal_baseChange_cancel (A := MonoidAlgebra ℤ G_ψ) (R := R_ψ) (S := O), hRψ_eq, Ideal.map_span, Set.image_singleton, ← IsScalarTower.algebraMap_apply]
     · have hcyc := isCyclic_of_injective_ringHom ((Units.coeHom O).comp ψ_bar) (Units.val_injective.comp hψ_bar_inj)
       obtain ⟨I, hI_ne, hI_ell, hI_inertia⟩ := exists_ell_subgroup_le_inertia_of_cyclic F H_ψ Sram_ψ hSram_ψ G'_ψ hG'ψ_idx hcyc (Finset.ne_empty_iff_nonempty.mp hSigψ)
-      have hRI_eq := fittingIdeal_chiComponentModNorm_eq F H_ψ hfit D_ψ Sram_ψ hSram_ψ O G'_ψ hG'ψ_cop hG'ψ_idx χ_ψ hχψ_faithful hχψ_odd I hI_ne hI_ell (Finset.ne_empty_iff_nonempty.mp hSigψ) hI_inertia Θ_ψ hΘ_ψ
+      have hRI_eq := fittingIdeal_chiComponentModNorm_eq F H_ψ hfit hC D_ψ Sram_ψ hSram_ψ O G'_ψ hG'ψ_cop hG'ψ_idx χ_ψ hχψ_faithful hχψ_odd I hI_ne hI_ell (Finset.ne_empty_iff_nonempty.mp hSigψ) hI_inertia Θ_ψ hΘ_ψ
       let R_ψI := chiComponentModNorm O G_ψ G'_ψ χ_ψ I; have _ : IsScalarTower (MonoidAlgebra ℤ G_ψ) R_ψ R_ψI := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
       have hRI_Sram : TauCeti.fittingIdeal R_ψI (R_ψI ⊗[MonoidAlgebra ℤ G_ψ] SelmerModule F H_ψ Sram D.T) 0 = Ideal.span {algebraMap (MonoidAlgebra ℤ G_ψ) R_ψI Θ_Hψ_Sram} := by
         rw [fittingIdeal_baseChange_cancel (A := MonoidAlgebra ℤ G_ψ) (R := R_ψ) (S := R_ψI), hdep, Ideal.map_mul, ← fittingIdeal_baseChange_cancel (A := MonoidAlgebra ℤ G_ψ) (R := R_ψ) (S := R_ψI)]

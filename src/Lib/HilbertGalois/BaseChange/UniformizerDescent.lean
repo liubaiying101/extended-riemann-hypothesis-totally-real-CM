@@ -7,7 +7,7 @@ public import Lib.HilbertGalois.Carayol.CarayolSplitPrimeShimura
 import Lib.BrumerStark.Galois.InertiaCyclotomic
 import Lib.BrumerStark.Ribet.NonZeroDivisor
 import Lib.ClassField.Local.ArtinMap
-import Lib.HilbertGalois.Rational.GlueDvrHelpers
+import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Etale.Weakly

@@ -1,6 +1,6 @@
 module
 
-public import Lib.HilbertGalois.Rational.TsumHolomorphic
+public import Lib.HilbertModularForms.Geometry.Compactification.TateScheme.FourierEval.TsumHolomorphic
 public import Lib.HilbertModularForms.Geometry.Compactification.TateScheme.FourierEval.ThetaZDeriv
 public import Lib.HilbertModularForms.Geometry.Compactification.TateScheme.FourierEval.ThetaZDerivPrefactor
 import Mathlib.Algebra.Order.Star.Real
@@ -30,7 +30,7 @@ noncomputable section
 open Complex Filter Metric NumberField NumberField.InfinitePlace Submodule
 open Lib.HilbertModularForms Lib.HilbertModularForms.Geometry.Compactification
 open Lib.HilbertModularForms.Geometry.Engine Lib.HilbertModularForms.Geometry.RMModuli
-open Lib.HilbertGalois.Rational New
+open Lib.HilbertModularForms.Geometry.Compactification.TateScheme.FourierEval New
 open scoped Real nonZeroDivisors NumberField Topology
 
 namespace Lib.HilbertModularForms.Geometry.Compactification.TateScheme

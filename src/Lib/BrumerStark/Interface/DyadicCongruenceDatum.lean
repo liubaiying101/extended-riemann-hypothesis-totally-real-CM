@@ -249,4 +249,31 @@ theorem dyadicCongruenceProp_of_dyadicGaloisRepProp (h : DyadicGaloisRepProp) :
   · exact Or.inl hunit
   · exact Or.inr ⟨E⟩
 
+/-- `DyadicCongruenceProp` restricted to totally real base fields `F` in the class `C`. -/
+def DyadicCongruenceFor (C : BaseFieldClass) : Prop :=
+  ∀ (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (_hC : C.pred F)
+    (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H D.S D.T Θ_sharp),
+    DyadicThetaIsUnit D Θ_sharp ∨ Nonempty (DyadicCongruenceDatum F H D Θ_sharp)
+
+theorem dyadicCongruenceFor_all_iff : DyadicCongruenceFor .all ↔ DyadicCongruenceProp :=
+  ⟨fun h F H _ _ _ _ _ _ _ _ ↦ h F H trivial,
+   fun h F H _ _ _ _ _ _ _ _ _ ↦ h F H⟩
+
+/-- `DyadicGaloisRepProp` restricted to totally real base fields `F` in the class `C`. -/
+def DyadicGaloisRepFor (C : BaseFieldClass) : Prop :=
+  ∀ (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (_hC : C.pred F)
+    (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H D.S D.T Θ_sharp) [Algebra F New.Ω],
+    DyadicThetaIsUnit D Θ_sharp ∨
+      ∃ E : DyadicCongruenceDatum F H D Θ_sharp, Nonempty (DyadicGaloisRepDatum E)
+
+theorem dyadicGaloisRepFor_all_iff : DyadicGaloisRepFor .all ↔ DyadicGaloisRepProp :=
+  ⟨fun h F H _ _ _ _ _ _ _ _ ↦ h F H trivial,
+   fun h F H _ _ _ _ _ _ _ _ _ ↦ h F H⟩
+
 end Lib.BrumerStark

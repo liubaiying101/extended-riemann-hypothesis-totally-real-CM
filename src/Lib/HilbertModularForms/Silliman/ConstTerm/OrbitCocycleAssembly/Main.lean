@@ -290,6 +290,31 @@ def s7GeomInput_of_preAssembly {P : PolarizationData F} {p : ℕ} [Fact p.Prime]
   (design2NormModelContract_of_preAssembly I).toS7GeomInput hLat
     (s7AutCTransportInput_unconditional hg P 𝔫) hsqf
 
+/-- **End-to-end `g ≥ 2` odd-weight constant-term lifting theorem** from `S7PreAssemblyInput` and
+fixed-`(F, P, 𝔫)` integral-lattice fullness. -/
+theorem routeCppConstTermLift_ge2_of_preAssembly_of_full {p : ℕ} [Fact p.Prime]
+    (hg : 2 ≤ Module.finrank ℚ F)
+    (P : PolarizationData F) (𝔫 : (Ideal (𝓞 F))⁰)
+    (hLat : ∀ k : ℤ, 2 ≤ k → IntegralLatticeFull P k 𝔫)
+    (hsqf : PrimeToPSquarefreeProp F p 𝔫)
+    (I : S7PreAssemblyInput P p 𝔫 hg hsqf)
+    (R : Type) [CommRing R] [IsReduced R] [Algebra ℤ_[p] R]
+    [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
+    (ψ₀ : NarrowRayClassGroup (pPartIdeal p 𝔫) →* Rˣ) :
+    ∃ K₀ : ℕ, ∀ (k : ℕ), K₀ ≤ k → k % 2 = 1 →
+      IsAdmissibleWeight p k 𝔫 R →
+      let ψ : NarrowRayClassGroup 𝔫 →* Rˣ :=
+        ψ₀.comp (TauCeti.GlobalNumberFields.classMap (narrowRayModulus_pPartIdeal_dvd p 𝔫))
+      ∀ (v : GL (Fin 2) 𝔸ᶠ[𝓞 F, F] → R), v ∈ C_pkChar p k 𝔫 R ψ →
+        ∃ G_k ∈ formsOverChar P k 𝔫 R ψ,
+          ∀ (φ : R →+* ℂ) (f : AdelicFn F),
+            f ∈ ModularFormsChar k 𝔫 ((Units.map φ.toMonoidHom).comp ψ) →
+            qExp P k f = QExpansion.map φ G_k →
+            constTermMap P p k 𝔫 f = φ ∘ v :=
+  routeCppConstTermLift_ge2_of_design2Contract_of_full hg P 𝔫 hLat
+    (s7AutCTransportInput_unconditional hg P 𝔫) hsqf
+    (design2NormModelContract_of_preAssembly I) R ψ₀
+
 /-- **End-to-end `g ≥ 2` odd-weight constant-term lifting theorem** from `S7PreAssemblyInput`. -/
 theorem routeCppConstTermLift_ge2_of_preAssembly {p : ℕ} [Fact p.Prime]
     (hg : 2 ≤ Module.finrank ℚ F) (hLat : IntegralLatticeFullProp)
@@ -308,9 +333,8 @@ theorem routeCppConstTermLift_ge2_of_preAssembly {p : ℕ} [Fact p.Prime]
             f ∈ ModularFormsChar k 𝔫 ((Units.map φ.toMonoidHom).comp ψ) →
             qExp P k f = QExpansion.map φ G_k →
             constTermMap P p k 𝔫 f = φ ∘ v :=
-  routeCppConstTermLift_ge2_of_design2Contract hg hLat P 𝔫
-    (s7AutCTransportInput_unconditional hg P 𝔫) hsqf
-    (design2NormModelContract_of_preAssembly I) R ψ₀
+  routeCppConstTermLift_ge2_of_preAssembly_of_full hg P 𝔫 (fun k hk ↦ (hLat F P k hk 𝔫).1)
+    hsqf I R ψ₀
 
 /-- **Full `Lib.BrumerStark.SillimanPillar` discharge** from universal `S7PreAssemblyInput`. -/
 theorem sillimanPillar_of_preAssembly

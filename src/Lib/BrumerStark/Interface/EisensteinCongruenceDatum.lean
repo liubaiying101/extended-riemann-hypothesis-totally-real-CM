@@ -211,4 +211,32 @@ def EisensteinCongruenceProp : Prop :=
     Nonempty (EisensteinCongruenceDatum ℓ F H D Sram O G' χ
       (algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (chiComponent O (H ≃ₐ[F] H) G' χ) Θ_sharp) m)
 
+/-- `EisensteinCongruenceProp` restricted to totally real base fields `F` in the class `C`. -/
+def EisensteinCongruenceFor (C : BaseFieldClass) : Prop :=
+  ∀ (ℓ : ℕ) [Fact ℓ.Prime]
+    (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H]
+    [Algebra F H] [IsAbelianGalois F H] (_hC : C.pred F)
+    (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
+    (_hSram : IsRamifiedPrimeSet F H Sram)
+    (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+    [Algebra ℤ_[ℓ] O] [Module.Finite ℤ_[ℓ] O]
+    (G' : Subgroup (H ≃ₐ[F] H)) (_hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
+    (_hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
+    (χ : G' →* Oˣ) (_hχ_faithful : Function.Injective χ)
+    (_hχ_odd : ∀ g : G', (g : H ≃ₐ[F] H) = cmConjAut F H → χ g = -1)
+    (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H Sram D.T Θ_sharp)
+    (_hΘ_not_unit :
+      ¬ IsUnit (trivialZeroFreeTheta
+        (algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (chiComponent O (H ≃ₐ[F] H) G' χ) Θ_sharp)))
+    (m : ℕ),
+    Nonempty (EisensteinCongruenceDatum ℓ F H D Sram O G' χ
+      (algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (chiComponent O (H ≃ₐ[F] H) G' χ) Θ_sharp) m)
+
+theorem eisensteinCongruenceFor_all_iff :
+    EisensteinCongruenceFor .all ↔ EisensteinCongruenceProp :=
+  ⟨fun h ℓ _ F H _ _ _ _ _ _ _ _ ↦ h ℓ F H trivial,
+   fun h ℓ _ F H _ _ _ _ _ _ _ _ _ ↦ h ℓ F H⟩
+
 end Lib.BrumerStark

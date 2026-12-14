@@ -2,7 +2,7 @@
 # Temporary allowlist for P2 rewrite/delete Lib.* modules failing E0 Sweep 2.
 # Policy: shrink-only (PR 1B enforces failure on stale entries; target = 0 in P3).
 # Excluded by policy: 0 New.* modules, 0 keep/split Lib.* modules.
-# Total: 39 modules (19 MEMCAP, 20 TIMEOUT).
+# Total: 36 modules (18 MEMCAP, 18 TIMEOUT).
 #
 # Format: <module>  # <cluster> | <action> | <E0 status> (<elapsed>s, rss=<MB>MB, anon=<MB>MB)
 
@@ -38,10 +38,6 @@ Lib.HilbertGalois.BaseChange.V0CyclicBaseChangeElimAux  # BaseChange | rewrite |
 Lib.HilbertGalois.Carayol.CarayolKugaSatoGaloisStarComm  # Carayol | rewrite | TIMEOUT (600.9s, rss=8501.8MB, anon=4544.0MB)
 Lib.HilbertGalois.Carayol.CarayolKugaSatoLocalEqAux1  # Carayol | rewrite | MEMCAP (153.6s, rss=16421.7MB, anon=13621.1MB)
 
-# --- Lib/HilbertGalois/Quaternion (2: delete, U1/P2 Lever 1) ---
-Lib.HilbertGalois.Quaternion.QuadBaseChangeRamMatchP55  # QuadBaseChange | delete | TIMEOUT (600.2s, rss=9258.6MB, anon=6815.5MB)
-Lib.HilbertGalois.Quaternion.QuadBaseChangeTraceFactorTwistedLoc  # QuadBaseChange | delete | TIMEOUT (600.4s, rss=6987.0MB, anon=3109.4MB)
-
 # --- Lib/HilbertModularForms/Geometry/Engine/Compactification (2: rewrite, P2 Lever 2.2) ---
 Lib.HilbertModularForms.Geometry.Engine.Compactification.NeronMappingDescent  # Compactification | rewrite | MEMCAP (265.2s, rss=16392.6MB, anon=13308.9MB)
 Lib.HilbertModularForms.Geometry.Engine.Compactification.PolRangeExt  # Compactification | rewrite | MEMCAP (166.0s, rss=16430.2MB, anon=13275.9MB)
@@ -64,5 +60,3 @@ Lib.HilbertModularForms.Silliman.ConstTerm.TateEval.CuspStalkTriv  # ConstTerm |
 Lib.HilbertModularForms.Silliman.ConstTerm.TateEval.CuspStalkTrivSmul  # ConstTerm | rewrite | TIMEOUT (600.9s, rss=11800.7MB, anon=7128.4MB)
 Lib.HilbertModularForms.Silliman.ConstTerm.TateEval.TrivEquivariance  # ConstTerm | rewrite | TIMEOUT (600.8s, rss=12893.2MB, anon=8208.6MB)
 
-# --- Lib/HilbertModularForms/Silliman/DegreeOne (1: delete, U1/P2 Lever 1) ---
-Lib.HilbertModularForms.Silliman.DegreeOne.CuspSheavesTwistColimEquiv  # DegreeOne | delete | MEMCAP (237.3s, rss=16406.0MB, anon=11823.5MB)

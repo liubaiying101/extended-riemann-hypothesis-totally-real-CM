@@ -372,11 +372,11 @@ theorem fittingIdeal_chi_le_of_trivialZeroFree
     · exact (mul_eq_zero.mp (by rw [← map_mul, hθz, map_zero] : chiEvalHom ι hψ θ * chiEvalHom ι hψ (d - θ * y) = 0)).resolve_left hθψ
   exact fun x hx ↦ Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hd_span) ((hQP.2 x).mp hx)
 
-/-- **`T-RIB` main theorem (`RibetTrackProp`)**: from Ritter–Weiss data (`#3`) and ordinary
-Hilbert modular Galois representations (`#5`), proves the Fitting-ideal inclusion (60) of
-Dasgupta–Kakde Theorem 5.1 (`FittingInclusionProp`). -/
-theorem ribetTrack : RibetTrackProp := by
-  intro hRW hRep ℓ _ F H _ _ _ _ _ _ _ _ D Sram hSram O _ _ _ _ _ G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_sharp hΘ
+/-- **`T-RIB` main theorem (`RibetTrackFor`)**: from Ritter–Weiss data (`#3`) and ordinary
+Hilbert modular Galois representations (`#5`) over an extension-closed base-field class `C`, proves
+the Fitting-ideal inclusion (60) of Dasgupta–Kakde Theorem 5.1 (`FittingInclusionFor C`). -/
+theorem ribetTrackFor (C : BaseFieldClass) : RibetTrackFor C := by
+  intro hRW hRep ℓ _ F H _ _ _ _ _ _ _ _ hC D Sram hSram O _ _ _ _ _ G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_sharp hΘ
   dsimp only; obtain ⟨RW⟩ := hRW ℓ F H D Sram hSram
   refine ⟨(quadraticallyPresented_selmer_chi hG'_index χ hχ_odd RW).1, ?_⟩
   apply fittingIdeal_chi_le_of_trivialZeroFree hSram hG'_coprime hG'_index χ hχ_odd Θ_sharp hΘ RW
@@ -387,8 +387,14 @@ theorem ribetTrack : RibetTrackProp := by
     let jH : H →+* New.Ω := (IsAlgClosed.lift (M := New.Ω) (R := ℚ) (S := H)).toRingHom
     let : Algebra H New.Ω := jH.toAlgebra; let : Algebra F New.Ω := (jH.comp (algebraMap F H)).toAlgebra
     have : IsScalarTower F H New.Ω := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-    obtain ⟨E, ⟨G⟩⟩ := hRep ℓ F H D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_sharp hΘ hunit m
+    obtain ⟨E, ⟨G⟩⟩ := hRep ℓ F H hC D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_sharp hΘ hunit m
     obtain ⟨W⟩ := exists_wrenchData hG'_coprime hG'_index hχ_odd hunit G
     exact fittingIdeal_Sel_RΨ_le_span_theta hG'_coprime hG'_index hχ_odd hunit W hSram RW hm
+
+/-- **`T-RIB` main theorem (`RibetTrackProp`)**: from Ritter–Weiss data (`#3`) and ordinary
+Hilbert modular Galois representations (`#5`), proves the Fitting-ideal inclusion (60) of
+Dasgupta–Kakde Theorem 5.1 (`FittingInclusionProp`). -/
+theorem ribetTrack : RibetTrackProp :=
+  ribetTrackFor_all_iff.mp (ribetTrackFor .all)
 
 end DescentAndAssembly

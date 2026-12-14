@@ -1,15 +1,17 @@
 module
 
 public import Lib.BrumerStark.Interface.OrdinaryHilbertGaloisRepDatum
+public import Lib.BrumerStark.Statement.GoodBase
 public import Lib.HilbertModularForms.Eisenstein.QExpData
 public import Lib.HilbertModularForms.Hecke.Operators
 
 /-!
-# Wild and tame `ℓ`-ordinarity for `[F : ℚ] ≥ 2`
+# Wild and tame `ℓ`-ordinarity over good base fields
 
 Defines `WildOrdinarityProp` asserting local `ℓ`-ordinarity (`IsOrdinaryBasisAt`) for Galois
 representations attached to `ℓ`-ordinary Hilbert cuspidal eigenforms over totally real fields `F`
-with `[F : ℚ] ≥ 2`, covering all primes `ℓ` (including `ℓ = 2`), all odd weights `k ≥ 3`, and
+satisfying `Lib.BrumerStark.GoodBase F` (even degree `[F : ℚ]`, and at least two places above every
+rational prime), covering all primes `ℓ` (including `ℓ = 2`), all odd weights `k ≥ 3`, and
 arbitrary (possibly wildly ramified) nebentypus characters `ψ`.
 -/
 
@@ -34,9 +36,11 @@ def IsSemisimpleGalRep {F O' : Type} [Field F] [NumberField F] [Algebra F New.Ω
       (∀ g : Gal(New.Ω/F), ∀ x ∈ W', repMatrixK ρ g *ᵥ x ∈ W') ∧ IsCompl W W'
 
 /-- **Seam `G-#4` (`WildOrdinarityProp`)**: `ℓ`-ordinarity of the Galois representation attached
-to a nonzero `ℓ`-ordinary Hilbert cuspidal simultaneous eigenform over a totally real field `F`
-of degree `[F : ℚ] ≥ 2`, for ALL primes `ℓ` (including `ℓ = 2`), odd parallel weight `k ≥ 3`,
-and arbitrary (possibly wildly ramified) nebentypus `ψ`.
+to a nonzero `ℓ`-ordinary Hilbert cuspidal simultaneous eigenform over a totally real good base
+field `F` (`Lib.BrumerStark.GoodBase F`: `[F : ℚ]` is even and every rational prime has at least
+two places in `F`, so each `v ∣ ℓ` comes with a second place `v₀ ≠ v` above `ℓ`), for ALL primes
+`ℓ` (including `ℓ = 2`), odd parallel weight `k ≥ 3`, and arbitrary (possibly wildly ramified)
+nebentypus `ψ`.
 
 Given `f ∈ CuspFormsChar k 𝔫 ψ_ℂ` (`f ≠ 0`, `v ∣ 𝔫` for all `v ∣ ℓ`) with `T_v`-eigenvalues
 `a v ∈ O'` (`v ∤ 𝔫`) and unit `U_v`-eigenvalues `α v ∈ O'ˣ` (`v ∣ ℓ`), and a continuous
@@ -48,7 +52,7 @@ basis `M ∈ GL (Fin 2) (FractionRing O')` satisfying
 def WildOrdinarityProp : Prop :=
   ∀ (ℓ : ℕ) [Fact ℓ.Prime]
     (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω],
-    2 ≤ Module.finrank ℚ F →
+    Lib.BrumerStark.GoodBase F →
     ∀ (k : ℕ), Odd k → 3 ≤ k →
     ∀ (𝔫 : (Ideal (𝓞 F))⁰),
     (∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal → v.asIdeal ∣ 𝔫.1) →

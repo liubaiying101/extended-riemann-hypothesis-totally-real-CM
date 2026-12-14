@@ -23,7 +23,7 @@ import TauCeti.RingTheory.Etale.IndEtale
 # Shared `Aut(ℂ)` Lift and Right-Translate Reciprocity Core (`AutCRightTranslate`)
 
 Provides:
-1. `exists_autC_modularForm` (`g ≥ 1`, `k ≥ 2`): unconditional `Aut(ℂ)` lift in `ModularForms k (K1 𝔫)`.
+1. `exists_autC_modularForm` (`g ≥ 2`, `k ≥ 2`): unconditional `Aut(ℂ)` lift in `ModularForms k (K1 𝔫)`.
 2. Public `qExp` / `rightTranslate` helpers (`qExp_smul'`, `rightTranslate_scalarGL_mem_ModularForms`,
    `isPeriodic_component'`, `unitInvariant_component'`).
 3. `qExp_rightTranslate_autC_of_shift`: unified core (`DiamondAutC` + `ConstTermAutC`) proving
@@ -61,14 +61,14 @@ lemma qexp_map_comp {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
     QExpansion.map ψ (QExpansion.map φ q) = QExpansion.map (ψ.comp φ) q := by
   ext 𝔪 <;> simp [QExpansion.map]
 
-/-- Unconditional `Aut(ℂ)` lift in `M_k(K₁(𝔫))` for all `g ≥ 1`, `k ≥ 2`, from `S3`. -/
-theorem exists_autC_modularForm (P : PolarizationData F) {k : ℤ} (hk : 2 ≤ k)
-    (𝔫 : (Ideal (𝓞 F))⁰) {f : AdelicFn F} (hf : f ∈ ModularForms k (K1 𝔫))
+/-- Unconditional `Aut(ℂ)` lift in `M_k(K₁(𝔫))` for all `g ≥ 2`, `k ≥ 2`, from `S3`. -/
+theorem exists_autC_modularForm (hF : 2 ≤ Module.finrank ℚ F) (P : PolarizationData F)
+    {k : ℤ} (hk : 2 ≤ k) (𝔫 : (Ideal (𝓞 F))⁰) {f : AdelicFn F} (hf : f ∈ ModularForms k (K1 𝔫))
     (τ : ℂ ≃+* ℂ) :
     ∃ f_τ ∈ ModularForms k (K1 𝔫),
       qExp P k f_τ = QExpansion.map τ.toRingHom (qExp P k f) := by
   have hLat : qExpImage P k (ModularForms k (K1 𝔫)) ≤ formsOver P k (K1 𝔫) ℂ :=
-    (integralLatticeFullProp_unconditional F P k hk 𝔫).1
+    (clause1_geTwo_unconditional hF P k hk 𝔫).1
   have hq_mem : qExp P k f ∈ formsOver P k (K1 𝔫) ℂ :=
     hLat ⟨⟨f, ModularForms_le_holomorphic k (K1 𝔫) hf⟩, hf, rfl⟩
   have hmap_stable : ∀ q ∈ formsOver P k (K1 𝔫) ℂ,

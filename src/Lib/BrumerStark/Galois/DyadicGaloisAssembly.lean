@@ -16,8 +16,8 @@ import Lib.HilbertModularForms.FiniteDim.IntegralLatticeFG
 /-!
 # Dyadic (`ℓ = 2`) Galois Pillar Assembly
 
-Proves `dyadicGaloisPillar_of_seams` from `HilbertNewformProp`, `HilbertGalRepExistenceProp`, and
-`WildOrdinarityProp` (note `[F : ℚ] ≥ 2` always by `D.hF`):
+Proves `dyadicGaloisPillar_of_seams` (`DyadicGaloisPillarFor .goodBase`) from `HilbertNewformProp`,
+`HilbertGalRepExistenceProp`, and `WildOrdinarityProp`:
 1. Splits `FractionRing E.Hecke ≃ₐ[E.O₀] ∏_{p ∈ minPrimes} FractionRing (E.Hecke ⧸ p)` via
    `minimalPrimes_fractionRingEquiv` (`MinimalPrimes`).
 2. For each minimal prime `p`, forms the finite `E.O₀`-DVR `O_p := integralClosure E.O₀ K_p`
@@ -97,7 +97,7 @@ private lemma dyadic_factor_rep
     (hNewf : HilbertNewformProp) (hExist : HilbertGalRepExistenceProp) (hWild : WildOrdinarityProp)
     {F H : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
-    (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (hGood : GoodBase F) (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
     (I : ConcreteDyadicHeckeInput D Θ_sharp) [Algebra F New.Ω]
     (ιp : ℂ ≃+* PadicAlgCl 2)
     (Op Kp : Type) [CommRing Op] [IsDomain Op] [IsDiscreteValuationRing Op]
@@ -198,9 +198,9 @@ private lemma dyadic_factor_rep
       (dyadicFullChar D I.O₀ I.𝔠 I.hadm) (dyadicHeckePrimes D) D.S (fun _ h ↦ Or.inr h)
       I.M I.hM hU_bij v (D.hS_all v hv)
     simpa [lamGlob, α_p, hU_eq_T v, hπ_gen v (Or.inr (D.hS_all v hv))] using hu.map lamGlob
-  obtain ⟨ρ, hcont, hss, hunr, htr, hdt, -⟩ := hExist 2 F D.hF I.k hk_odd hk3
+  obtain ⟨ρ, hcont, hss, hunr, htr, hdt, -⟩ := hExist 2 F hGood I.k hk_odd hk3
     (dyadicFullLevel D I.𝔠) h2_dvd Op ι hι_inj ψO g_p hg_p' hg_p0 a_p α_p ha_p hα_p hα_unit
-  have hord := hWild 2 F D.hF I.k hk_odd hk3 (dyadicFullLevel D I.𝔠) h2_dvd Op ι hι_inj ψO
+  have hord := hWild 2 F hGood I.k hk_odd hk3 (dyadicFullLevel D I.𝔠) h2_dvd Op ι hι_inj ψO
     g_p hg_p' hg_p0 a_p α_p ha_p hα_p hα_unit ρ hcont hss hunr htr hdt
   have hirr := irreducible_of_ordinary_eigenform hk3 ι hg_p' hg_p0 a_p ha_p ρ hcont hunr htr hdt
     (fun v hv A hA ↦ let ⟨M, hM⟩ := hord v hv A hA; ⟨α_p v, M, hM⟩)
@@ -250,14 +250,14 @@ private lemma dyadic_factor_rep
       fun hi ↦ by rw [hconj_e, h00_in hi, map_one],
       fun hf ↦ by rw [hconj_e, h00_fr hf, AlgEquiv.commutes]⟩
 
-/-- **Dyadic (`ℓ = 2`) Galois Pillar** assembled from the frozen seams. -/
+/-- **Dyadic (`ℓ = 2`) Galois Pillar** over `GoodBase` fields, assembled from the frozen seams. -/
 theorem dyadicGaloisPillar_of_seams
     (hNewf : HilbertNewformProp)
     (hExist : HilbertGalRepExistenceProp)
     (hWild : WildOrdinarityProp) :
-    DyadicGaloisPillar := by
+    DyadicGaloisPillarFor .goodBase := by
   classical
-  intro F H _ _ _ _ _ _ _ _ D Θ_sharp _ I _
+  intro F H _ _ _ _ _ _ _ _ hGood D Θ_sharp _ I _
   set E := I.toDatum
   rcases I.hvalid with ⟨hfinO_I, _, _, _, _, _, _, _, hM_le, _, _, _, _, _, _⟩
   let R := dyadicHiRingOver F H I.O₀ D.τ
@@ -331,7 +331,7 @@ theorem dyadicGaloisPillar_of_seams
   have _ : ∀ p : minimalPrimes E.Hecke, Module.Finite ℤ_[2] (O_p p) :=
     fun p ↦ Module.Finite.trans E.O₀ (O_p p)
   have hrep := fun p : minimalPrimes E.Hecke ↦
-    dyadic_factor_rep hNewf hExist hWild D Θ_sharp I ιp (O_p p) (K_p p) (eig_p p).toRingHom
+    dyadic_factor_rep hNewf hExist hWild hGood D Θ_sharp I ιp (O_p p) (K_p p) (eig_p p).toRingHom
       hM_fin hR_fin2 hR_finO hR_tf hR_red hO_char0 π hπ_gen hπ_diam hU_eq_T hEk
   choose ρ_i hcont hunr htr hdt hirr hord using hrep
   exact ⟨assembleDyadicGaloisRepDatum E K_p O_p e eig_p heig_compat ρ_i hcont hunr htr hdt hirr hord⟩

@@ -1,5 +1,6 @@
 module
 
+public import Lib.BrumerStark.Statement.GoodBase
 public import Lib.HilbertModularForms.Interface.GeometricHMFEngine
 import Lib.HilbertModularForms.Silliman.CuspHelper
 
@@ -111,5 +112,29 @@ def RouteCppConstTermLiftProp : Prop :=
             f ∈ ModularFormsChar k 𝔫 ((Units.map φ.toMonoidHom).comp ψ) →
             qExp P k f = QExpansion.map φ G_k →
             constTermMap P p k 𝔫 f = φ ∘ v
+
+/-- `RouteCppConstTermLiftProp` restricted to totally real base fields `F` in the class `C`. -/
+def RouteCppConstTermLiftFor (C : BaseFieldClass) : Prop :=
+  ∀ (p : ℕ) [Fact p.Prime] {F : Type} [Field F] [NumberField F]
+    [NumberField.IsTotallyReal F] (_hC : C.pred F) (P : PolarizationData F) (𝔫 : (Ideal (𝓞 F))⁰)
+    (_hsqf : ConstTerm.PrimeToPSquarefreeProp F p 𝔫)
+    (R : Type) [CommRing R] [IsReduced R] [Algebra ℤ_[p] R]
+    [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
+    (ψ₀ : NarrowRayClassGroup (pPartIdeal p 𝔫) →* Rˣ),
+    ∃ K₀ : ℕ, ∀ (k : ℕ), K₀ ≤ k → k % 2 = 1 →
+      IsAdmissibleWeight p k 𝔫 R →
+      let ψ : NarrowRayClassGroup 𝔫 →* Rˣ :=
+        ψ₀.comp (TauCeti.GlobalNumberFields.classMap (narrowRayModulus_pPartIdeal_dvd p 𝔫))
+      ∀ (v : GL (Fin 2) 𝔸ᶠ[𝓞 F, F] → R), v ∈ C_pkChar p k 𝔫 R ψ →
+        ∃ G_k ∈ formsOverChar P k 𝔫 R ψ,
+          ∀ (φ : R →+* ℂ) (f : AdelicFn F),
+            f ∈ ModularFormsChar k 𝔫 ((Units.map φ.toMonoidHom).comp ψ) →
+            qExp P k f = QExpansion.map φ G_k →
+            constTermMap P p k 𝔫 f = φ ∘ v
+
+theorem routeCppConstTermLiftFor_all_iff :
+    RouteCppConstTermLiftFor .all ↔ RouteCppConstTermLiftProp :=
+  ⟨fun h p _ {F} _ _ _ ↦ h p (F := F) trivial,
+   fun h p _ {F} _ _ _ _ ↦ h p (F := F)⟩
 
 end Lib.HilbertModularForms.Silliman.IntegralConstTerm

@@ -8,13 +8,13 @@ public import Lib.HilbertModularForms.Hecke.Operators
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Quaternionic Jacquet–Langlands, `v₀ ∣ ℓ` congruences, and split quadratic base change
+# Quaternionic Jacquet–Langlands and `v₀ ∣ ℓ` congruences
 
-Defines `QuaternionJLProp`, packaging the Shimizu–Bergman `v_𝔭(det) = 1` Jacquet–Langlands transfer,
-`WeightCongruence` + `CuspidalTypes` `v₀ ∣ ℓ` definite-to-indefinite approximation, and split
-totally real quadratic base change. Covers all primes `ℓ` (including `ℓ = 2`), all totally real
-fields `F` with `[F : ℚ] ≥ 2`, all odd parallel weights `k ≥ 3`, and arbitrary (possibly wildly
-ramified) nebentypus characters `ψ`.
+Defines `QuaternionJLProp`, packaging the Shimizu–Bergman `v_𝔭(det) = 1` Jacquet–Langlands transfer
+to a totally definite quaternion algebra and the `WeightCongruence` + `CuspidalTypes` `v₀ ∣ ℓ`
+definite-to-indefinite approximation. Covers all primes `ℓ` (including `ℓ = 2`), all totally real
+fields `F` of even degree `[F : ℚ] ≥ 2`, all odd parallel weights `k ≥ 3`, and arbitrary (possibly
+wildly ramified) nebentypus characters `ψ`.
 -/
 
 @[expose] public section
@@ -71,26 +71,20 @@ def IsExactQuatLevelK1 {F : Type*} [Field F] [NumberField F] (D : QuatAlg F)
       (M : Matrix (Fin 2) (Fin 2) (New.LocInt v)) 1 1 - 1 ∈
         Ideal.map (algebraMap (𝓞 F) (New.LocInt v)) 𝔫.1)
 
-/-- **Seam `G-#2` (`QuaternionJLProp`)**: the three exact outputs of Track `T-JL`:
-1. `shimizu_bergman_jl_even` / `shimizu_bergman_jl_odd`: Shimizu–Bergman `v_𝔭(det) = 1`
-   Jacquet–Langlands transfer from an `ℓ`-ordinary Hilbert cuspidal eigenform `f ∈ CuspFormsChar k 𝔫 ψ`
-   (`[F : ℚ] ≥ 2`, odd `k ≥ 3`, `v ∣ 𝔫` for all `v ∣ ℓ`) to a nonzero quaternionic eigenform `f_D`
-   on a totally definite (even `[F : ℚ]`) or Shimura-curve indefinite (odd `[F : ℚ]`) quaternion
-   algebra `D` split at all finite places, matching all `T_v` (`v ∤ 𝔫`), all `U_v` (`v ∣ ℓ`), and
-   central character `ψ` (with weight-`(k - 2)` algebraic norm scaling `(N 𝔞)^{k - 2}`).
+/-- **Seam `G-#2` (`QuaternionJLProp`)**: the two exact outputs of Track `T-JL`, both for totally
+real fields `F` of even degree `[F : ℚ] ≥ 2`:
+1. `shimizu_bergman_jl_even`: Shimizu–Bergman `v_𝔭(det) = 1` Jacquet–Langlands transfer from an
+   `ℓ`-ordinary Hilbert cuspidal eigenform `f ∈ CuspFormsChar k 𝔫 ψ` (odd `k ≥ 3`, `v ∣ 𝔫` for all
+   `v ∣ ℓ`) to a nonzero quaternionic eigenform `f_D` on a totally definite quaternion algebra `D`
+   split at all finite places, matching all `T_v` (`v ∤ 𝔫`), all `U_v` (`v ∣ ℓ`), and central
+   character `ψ` (with weight-`(k - 2)` algebraic norm scaling `(N 𝔞)^{k - 2}`).
 2. `definite_to_indefinite_congruence` (Audit B B1 `SplitCase` + `IsApproximatingMonoid` pattern):
    for even `[F : ℚ] ≥ 2`, definite `D_∞` split at all finite places, two distinct places
    `u ≠ v₀` above `ℓ`, and `τ₀` inducing `u`, approximates the Hecke/central eigensystem of any
    nonzero `f_D ∈ DefiniteQuatForms D_∞ (QuatWeight.parallel k) K` via an `IsApproximatingMonoid`
    of nonzero eigenforms `f_i ∈ IndefQuatForms D_{v₀} τ₀ w_i K_i` on indefinite `D_{v₀}` ramified
    precisely at `{v₀}` (and all real places `≠ τ₀`), with weight `w_i` fixed equal to `(k, 0)` at
-   all real places inducing `u` and central weight `2 w_i.detPow τ + w_i.k τ = k` everywhere.
-3. `split_quadratic_baseChange` (Audit B B3 + B1 unique-`u ∣ ℓ` case): for any `[F : ℚ] ≥ 2`,
-   odd `k ≥ 3`, `ℓ`-ordinary eigenform `f`, and finite set `S` of finite places of `F`, produces a
-   totally real quadratic extension `F₀ / F` inside `New.Ω` in which every `v ∣ ℓ` and every
-   `v ∈ S` splits completely, some prime `q₀ ∉ S` (`q₀ ∤ 𝔫 ℓ`) ramifies in `F₀ / F`, and there is
-   a nonzero `ℓ`-ordinary eigenform `f₀` over `F₀` of parallel weight `k` whose `T_w` (`w` split
-   over `v ∤ 𝔫`), `ψ₀(w)`, and `U_w` (`w ∣ v ∣ ℓ`) eigenvalues match `f`. -/
+   all real places inducing `u` and central weight `2 w_i.detPow τ + w_i.k τ = k` everywhere. -/
 structure QuaternionJLProp : Prop where
   /-- Shimizu–Bergman Jacquet–Langlands transfer in even degree `[F : ℚ] ≥ 2` to a totally
   definite quaternion algebra `D` split at all finite places. -/
@@ -136,51 +130,6 @@ structure QuaternionJLProp : Prop where
           (∀ v : New.FinPlace F, v.asIdeal ∣ 𝔫.1 → (x : New.𝔸f F) v = 1) →
           quatRightTranslate (D.scalarAdelic x) f_D =
             (ι (charOnIdeal ψ 𝔞.1) * (Ideal.absNorm 𝔞.1 : ℂ) ^ (k - 2)) • f_D)
-  /-- Shimizu–Bergman Jacquet–Langlands transfer in odd degree `[F : ℚ] ≥ 3` to an indefinite
-  Shimura-curve quaternion algebra `D` split at a chosen real place `τ₀` and at all finite places. -/
-  shimizu_bergman_jl_odd :
-    ∀ (ℓ : ℕ) [Fact ℓ.Prime]
-      (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F],
-      2 ≤ Module.finrank ℚ F →
-      Odd (Module.finrank ℚ F) →
-      ∀ (τ₀ : InfinitePlace F) (k : ℕ), Odd k → 3 ≤ k →
-      ∀ (𝔫 : (Ideal (𝓞 F))⁰),
-      (∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal → v.asIdeal ∣ 𝔫.1) →
-      ∀ (O' : Type) [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
-      [Algebra ℤ_[ℓ] O'] [Module.Finite ℤ_[ℓ] O']
-      (ι : O' →+* ℂ), Function.Injective ι →
-      ∀ (ψ : NarrowRayClassGroup 𝔫 →* O'ˣ)
-      (f : AdelicFn F),
-      f ∈ CuspFormsChar (k : ℤ) 𝔫 ((Units.map ι.toMonoidHom).comp ψ) →
-      f ≠ 0 →
-      ∀ (a α : HeightOneSpectrum (𝓞 F) → O'),
-      (∀ v : HeightOneSpectrum (𝓞 F), ¬ v.asIdeal ∣ 𝔫.1 →
-        heckeT (k : ℤ) 𝔫 (primeIdeal0 v) f = ι (a v) • f) →
-      (∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal →
-        heckeU (k : ℤ) 𝔫 (primeIdeal0 v) f = ι (α v) • f) →
-      (∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal → IsUnit (α v)) →
-      ∃ (D : QuatAlg F) (hsplit : D.IsSplitAtInfPlace τ₀) (𝒪 : D.QuatOrder)
-        (φ : ∀ v : New.FinPlace F,
-          D.atFinPlace v ≃ₐ[New.LocField v] Matrix (Fin 2) (Fin 2) (New.LocField v))
-        (K : Subgroup D.QuatAdelic)
-        (f_D : IndefQuatFn D τ₀ (QuatWeight.parallel k)),
-        D.IsIndefiniteCurveQuat τ₀ ∧
-        D.IsEichlerOrder 𝔫 𝒪 ∧
-        IsExactQuatLevelK1 D 𝒪 𝔫 φ K ∧
-        IsOpen (K : Set D.QuatAdelic) ∧
-        f_D ∈ IndefQuatForms D τ₀ hsplit (QuatWeight.parallel k) K ∧
-        f_D ≠ 0 ∧
-        (∀ v : New.FinPlace F, ¬ v.asIdeal ∣ 𝔫.1 →
-          indefQuatHeckeT D v (φ v) K f_D = ι (a v) • f_D) ∧
-        (∀ v : New.FinPlace F, (ℓ : 𝓞 F) ∈ v.asIdeal →
-          indefQuatHeckeU D v (φ v) K f_D = ι (α v) • f_D) ∧
-        (∀ (𝔞 : (Ideal (𝓞 F))⁰) (x : (New.𝔸f F)ˣ),
-          (∀ v : New.FinPlace F, v.asIdeal ∣ 𝔫.1 → ¬ v.asIdeal ∣ 𝔞.1) →
-          IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal x = FractionalIdeal.mk0 F 𝔞 →
-          (∀ v : New.FinPlace F, v.asIdeal ∣ 𝔫.1 → (x : New.𝔸f F) v = 1) →
-          ∀ z : UpperHalfPlane,
-            quatRightTranslate (D.scalarAdelic x) (f_D z) =
-              (ι (charOnIdeal ψ 𝔞.1) * (Ideal.absNorm 𝔞.1 : ℂ) ^ (k - 2)) • f_D z)
   /-- Definite-to-indefinite `ℓ`-adic approximation via a supercuspidal type at `v₀ ∣ ℓ`
   (`v₀ ≠ u`, Audit B B1 / `SplitCase` `IsApproximatingMonoid` pattern). -/
   definite_to_indefinite_congruence :
@@ -255,57 +204,5 @@ structure QuaternionJLProp : Prop where
             (b_T * New.ιℓ (a_T u), fun i ↦ b_T * New.ιℓ (a_T_i i u)) ∈ N) ∧
           (∃ b_S : PadicAlgCl ℓ, b_S ≠ 0 ∧
             (b_S * New.ιℓ (a_S u), fun i ↦ b_S * New.ιℓ (a_S_i i u)) ∈ N))
-  /-- Split totally real quadratic base change for `[F : ℚ] ≥ 2` (covers both odd degree `[F : ℚ]`
-  for `T-BC2` and unique-`u ∣ ℓ` even degree for `T-SHIM2` / `OddRank` gluing). -/
-  split_quadratic_baseChange :
-    ∀ (ℓ : ℕ) [Fact ℓ.Prime]
-      (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω],
-      2 ≤ Module.finrank ℚ F →
-      ∀ (k : ℕ), Odd k → 3 ≤ k →
-      ∀ (𝔫 : (Ideal (𝓞 F))⁰),
-      (∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal → v.asIdeal ∣ 𝔫.1) →
-      ∀ (O' : Type) [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
-      [Algebra ℤ_[ℓ] O'] [Module.Finite ℤ_[ℓ] O']
-      (ι : O' →+* ℂ), Function.Injective ι →
-      ∀ (ψ : NarrowRayClassGroup 𝔫 →* O'ˣ)
-      (f : AdelicFn F),
-      f ∈ CuspFormsChar (k : ℤ) 𝔫 ((Units.map ι.toMonoidHom).comp ψ) →
-      f ≠ 0 →
-      ∀ (a α : HeightOneSpectrum (𝓞 F) → O'),
-      (∀ v : HeightOneSpectrum (𝓞 F), ¬ v.asIdeal ∣ 𝔫.1 →
-        heckeT (k : ℤ) 𝔫 (primeIdeal0 v) f = ι (a v) • f) →
-      (∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal →
-        heckeU (k : ℤ) 𝔫 (primeIdeal0 v) f = ι (α v) • f) →
-      (∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal → IsUnit (α v)) →
-      ∀ (S : Finset (New.FinPlace F)),
-      ∃ (F₀ : Type) (_ : Field F₀) (_ : NumberField F₀) (_ : NumberField.IsTotallyReal F₀)
-        (_ : Algebra F F₀) (_ : Algebra F₀ New.Ω) (_ : IsScalarTower F F₀ New.Ω)
-        (𝔫₀ : (Ideal (𝓞 F₀))⁰)
-        (ψ₀ : NarrowRayClassGroup 𝔫₀ →* O'ˣ)
-        (f₀ : AdelicFn F₀)
-        (a₀ α₀ : HeightOneSpectrum (𝓞 F₀) → O'),
-        Module.finrank F F₀ = 2 ∧
-        (∀ v : New.FinPlace F, (ℓ : 𝓞 F) ∈ v.asIdeal ∨ v ∈ S →
-          (∃ w₁ w₂ : New.FinPlace F₀, w₁ ≠ w₂ ∧ w₁.below F = v ∧ w₂.below F = v) ∧
-          (∀ w : New.FinPlace F₀, w.below F = v → w.q = v.q)) ∧
-        (∃ (q₀ : New.FinPlace F) (A : New.ClosurePlace),
-          q₀ ∉ S ∧ (ℓ : 𝓞 F) ∉ q₀.asIdeal ∧ ¬ q₀.asIdeal ∣ 𝔫.1 ∧
-          New.IsPlaceOver A q₀ ∧
-          ∃ s ∈ New.inertiaGroup Gal(New.Ω/F) A,
-            ∃ x : F₀, s (algebraMap F₀ New.Ω x) ≠ algebraMap F₀ New.Ω x) ∧
-        (∀ w : HeightOneSpectrum (𝓞 F₀), (ℓ : 𝓞 F₀) ∈ w.asIdeal → w.asIdeal ∣ 𝔫₀.1) ∧
-        (∀ w : New.FinPlace F₀, ¬ (w.below F).asIdeal ∣ 𝔫.1 → w.q = (w.below F).q →
-          ¬ w.asIdeal ∣ 𝔫₀.1) ∧
-        f₀ ∈ CuspFormsChar (k : ℤ) 𝔫₀ ((Units.map ι.toMonoidHom).comp ψ₀) ∧
-        f₀ ≠ 0 ∧
-        (∀ w : HeightOneSpectrum (𝓞 F₀), ¬ w.asIdeal ∣ 𝔫₀.1 →
-          heckeT (k : ℤ) 𝔫₀ (primeIdeal0 w) f₀ = ι (a₀ w) • f₀) ∧
-        (∀ w : HeightOneSpectrum (𝓞 F₀), (ℓ : 𝓞 F₀) ∈ w.asIdeal →
-          heckeU (k : ℤ) 𝔫₀ (primeIdeal0 w) f₀ = ι (α₀ w) • f₀) ∧
-        (∀ w : New.FinPlace F₀, (ℓ : 𝓞 F₀) ∈ w.asIdeal → α₀ w = α (w.below F)) ∧
-        (∀ w : New.FinPlace F₀, ¬ w.asIdeal ∣ 𝔫₀.1 → ¬ (w.below F).asIdeal ∣ 𝔫.1 →
-          w.q = (w.below F).q →
-          a₀ w = a (w.below F) ∧
-          charOnIdeal ψ₀ w.asIdeal = charOnIdeal ψ (w.below F).asIdeal)
 
 end Lib.HilbertGalois

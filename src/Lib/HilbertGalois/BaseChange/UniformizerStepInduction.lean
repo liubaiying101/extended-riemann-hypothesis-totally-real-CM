@@ -11,7 +11,7 @@ import Lib.HilbertGalois.BaseChange.TotallyRealCyclicStep
 import Lib.HilbertGalois.BaseChange.TotallyRealStepHelpers
 import Lib.HilbertGalois.BaseChange.UniformizerStepHelpers
 import Lib.HilbertGalois.BaseChange.UniformizerTower
-import Lib.HilbertGalois.Rational.GlueDvrHelpers
+import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Lib.PadicComparison.Descent.TestCategory
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import Mathlib.RingTheory.Etale.Weakly

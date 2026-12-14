@@ -5,7 +5,7 @@ public import Lib.ClassField.Local.ArtinMap
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.HilbertGalois.Carayol.ExistsCarayolPEL
 public import Lib.HilbertGalois.Interface.CarayolShimura
-public import Lib.HilbertGalois.Rational.GlueDvrHelpers
+public import Lib.HilbertGalois.Glue.GlueDvrHelpers
 public import Lib.HilbertModularForms.Analytic.Forms
 public import TauCeti.FieldTheory.IsSepClosed
 import Lib.BrumerStark.Galois.ArtinRecipChar
@@ -45,7 +45,7 @@ weights `k ≥ 3`:
 noncomputable section
 
 open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix Polynomial
-  Lib.HilbertModularForms Lib.HilbertGalois.Rational TauCeti.GlobalNumberFields
+  Lib.HilbertModularForms Lib.HilbertGalois.Glue TauCeti.GlobalNumberFields
 open scoped NumberField nonZeroDivisors Matrix
 
 namespace Lib.HilbertGalois.Carayol

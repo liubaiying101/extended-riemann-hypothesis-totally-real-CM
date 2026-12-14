@@ -2,10 +2,10 @@ module
 
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.General.LinearAlgebra.MatrixPolynomials
-public import Lib.HilbertGalois.Rational.GlueDvrHelpers
+public import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Lib.ClassField.Global.Chebotarev
 import Lib.HilbertGalois.Carayol.EvenDegreeLimit
-import Lib.HilbertGalois.Rational.GlueHelpers
+import Lib.HilbertGalois.Glue.GlueHelpers
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.TotallySplit
@@ -15,7 +15,7 @@ import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 # Arithmetic Frobenius dualization, Chebotarev trace integrality, and `FractionRing O'` descent
 (`W3c_Existence`, part 4)
 
-Generalizes `Lib.HilbertGalois.Rational.GlueFieldDescent` from `ℚ` to any totally real number
+Generalizes `Lib.HilbertGalois.Glue.GlueFieldDescent` from `ℚ` to any totally real number
 field `F` and ALL primes `ℓ` (including `ℓ = 2`):
 * `exists_arith_rep_of_geom`: converts geometric-Frobenius `R_geom` to arithmetic-Frobenius
   `R := dualGL2.comp R_geom` preserving continuity, `IsTraceNondeg`, and trivial inertia.
@@ -31,7 +31,7 @@ field `F` and ALL primes `ℓ` (including `ℓ = 2`):
 noncomputable section
 
 open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix Polynomial
-  Lib.HilbertGalois.Rational
+  Lib.HilbertGalois.Glue
 open scoped NumberField nonZeroDivisors Matrix
 
 namespace Lib.HilbertGalois.Carayol

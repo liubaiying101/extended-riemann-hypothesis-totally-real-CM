@@ -1,6 +1,7 @@
 module
 
 public import Lib.BrumerStark.Interface.IndistinguishableRibet
+public import Lib.BrumerStark.Statement.GoodBase5040
 import Lib.BrumerStark.DeligneRibetPrime
 
 /-!
@@ -99,13 +100,13 @@ theorem rayClassToClassGroup_mem_classesAboveTwo (S T : Finset (HeightOneSpectru
 
 end ClassGroupBridge
 
-/-- **`DyadicAnnihilationProp` on `Cl_S^T(H)` gives the `(1 - c)`-form on `Cl(𝓞_H[1/2])`**
-(BS2 Thm 1.4, `L140`): for dyadic data and `Θ_sharp = Θ_{S,T}^#`, and every `2`-primary
-`x ∈ Cl(H)`, `(1 - c)(τ - 1) Θ_{S,T} · x ∈ ⟨[Q] : Q ∣ 2⟩`. -/
-theorem prod_mem_classesAboveTwo_of_dyadicAnnihilation (hAnn : DyadicAnnihilationProp)
+/-- **`DyadicAnnihilationFor C` on `Cl_S^T(H)` gives the `(1 - c)`-form on `Cl(𝓞_H[1/2])`**
+(BS2 Thm 1.4, `L140`) for any base field `F` in the class `C`. -/
+theorem prod_mem_classesAboveTwo_of_dyadicAnnihilationFor (C : BaseFieldClass)
+    (hAnn : DyadicAnnihilationFor C)
     {F H : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
-    (D : DyadicData F H) (Θ : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (hC : C.pred F) (D : DyadicData F H) (Θ : MonoidAlgebra ℤ (H ≃ₐ[F] H))
     (hΘ : IsStickelbergerSharpT F H D.S D.T Θ)
     (x : ClassGroup (𝓞 H)) (hx : ∃ k : ℕ, x ^ (2 ^ k) = 1) :
     ∏ σ : H ≃ₐ[F] H, galoisActClassGroup σ⁻¹ x ^
@@ -135,10 +136,10 @@ theorem prod_mem_classesAboveTwo_of_dyadicAnnihilation (hAnn : DyadicAnnihilatio
     change (y₀ ^ (m * u)) ^ (2 ^ a) = 1
     rw [← pow_mul, show m * u * 2 ^ a = 2 ^ a * m * u by ring, ← hcard, pow_mul, pow_card_eq_one',
       one_pow]
-  -- Apply `DyadicAnnihilationProp` to the image of `y` in `Cl_S^T(H)`.
+  -- Apply `DyadicAnnihilationFor C` to the image of `y` in `Cl_S^T(H)`.
   let e : (H ≃ₐ[F] H) → ℤ := fun σ ↦ Θ.coeff (σ * D.τ) - Θ.coeff σ
     - Θ.coeff (σ * (D.τ * cmConjAut F H)) + Θ.coeff (σ * cmConjAut F H)
-  have h := hAnn F H D Θ hΘ (QuotientGroup.mk y : RayClassGroupS F H D.S D.T)
+  have h := hAnn F H hC D Θ hΘ (QuotientGroup.mk y : RayClassGroupS F H D.S D.T)
     ⟨a, by rw [← QuotientGroup.mk_pow, hy_two]; rfl⟩
   have hprod : ∏ σ : H ≃ₐ[F] H, rayClassAutT D.T σ⁻¹ y ^ e σ ∈ rayClassSubgroupS F H D.S D.T := by
     rw [← QuotientGroup.eq_one_iff, ← h, QuotientGroup.mk_prod]
@@ -152,15 +153,32 @@ theorem prod_mem_classesAboveTwo_of_dyadicAnnihilation (hAnn : DyadicAnnihilatio
   change _ = galoisActClassGroup σ⁻¹ (π y) ^ e σ
   rw [hπy]
 
+/-- **`DyadicAnnihilationProp` on `Cl_S^T(H)` gives the `(1 - c)`-form on `Cl(𝓞_H[1/2])`**
+(BS2 Thm 1.4, `L140`): for dyadic data and `Θ_sharp = Θ_{S,T}^#`, and every `2`-primary
+`x ∈ Cl(H)`, `(1 - c)(τ - 1) Θ_{S,T} · x ∈ ⟨[Q] : Q ∣ 2⟩`. -/
+theorem prod_mem_classesAboveTwo_of_dyadicAnnihilation (hAnn : DyadicAnnihilationProp)
+    {F H : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (D : DyadicData F H) (Θ : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (hΘ : IsStickelbergerSharpT F H D.S D.T Θ)
+    (x : ClassGroup (𝓞 H)) (hx : ∃ k : ℕ, x ^ (2 ^ k) = 1) :
+    ∏ σ : H ≃ₐ[F] H, galoisActClassGroup σ⁻¹ x ^
+        (Θ.coeff (σ * D.τ) - Θ.coeff σ
+          - Θ.coeff (σ * (D.τ * cmConjAut F H)) + Θ.coeff (σ * cmConjAut F H)) ∈
+      classesAboveTwo H :=
+  prod_mem_classesAboveTwo_of_dyadicAnnihilationFor .all (dyadicAnnihilationFor_all_iff.mpr hAnn)
+    trivial D Θ hΘ x hx
+
 /-! ### The abstract sufficiency theorem -/
 
-/-- **Compiled sufficiency, abstract form**: the frozen dyadic track outputs (with the `T-CORE`
-bridges `CondOneOfDeligneRibetProp` and `LValueBridgeProp`) imply `DyadicTargetOneSubConj`. -/
-theorem dyadicTargetOneSubConj_of_trackProps
-    (hEQ : DyadicEqualityProp) (hRIB : DyadicRibetTrackProp) (hRW : RitterWeissProp₂)
-    (hIR : IndistinguishableRibetProp) (hGal : DyadicGaloisRepProp)
-    (hCond : CondOneOfDeligneRibetProp) (hLV : LValueBridgeProp) : DyadicTargetOneSubConj := by
-  intro F H _ _ _ _ _ _ _ _ hF hG_two S hS_two hS_all hS_ram q hqS hq_DR Θ hΘ γ hγ hc n hτ x hx
+/-- **Compiled sufficiency, abstract form**, restricted to an extension-closed base-field class
+`C`: the dyadic track outputs over `C` (with `CondOneOfDeligneRibetProp` and `LValueBridgeProp`)
+imply `DyadicTargetOneSubConjFor C`. -/
+theorem dyadicTargetOneSubConjFor_of_trackProps (C : BaseFieldClass)
+    (hEQ : DyadicEqualityFor C) (hRIB : DyadicRibetTrackFor C) (hRW : RitterWeissProp₂)
+    (hIR : IndistinguishableRibetProp) (hGal : DyadicGaloisRepFor C)
+    (hCond : CondOneOfDeligneRibetProp) (hLV : LValueBridgeProp) : DyadicTargetOneSubConjFor C := by
+  intro F H _ _ _ _ _ _ _ _ hC hF hG_two S hS_two hS_all hS_ram q hqS hq_DR Θ hΘ γ hγ hc n hτ x hx
   let D : DyadicData F H :=
     { hF := hF
       hG_two := hG_two
@@ -177,7 +195,22 @@ theorem dyadicTargetOneSubConj_of_trackProps
       n := n
       hτ := hτ }
   have hΘT : IsStickelbergerSharpT F H D.S D.T Θ := hLV F H S hS_ram q hqS Θ hΘ
-  exact prod_mem_classesAboveTwo_of_dyadicAnnihilation (hEQ hRW (hRIB hRW hIR hGal)) D Θ hΘT x hx
+  exact prod_mem_classesAboveTwo_of_dyadicAnnihilationFor C (hEQ hRW (hRIB hRW hIR hGal)) hC
+    D Θ hΘT x hx
+
+/-- **Compiled sufficiency, abstract form**: the frozen dyadic track outputs (with the `T-CORE`
+bridges `CondOneOfDeligneRibetProp` and `LValueBridgeProp`) imply `DyadicTargetOneSubConj`. -/
+theorem dyadicTargetOneSubConj_of_trackProps
+    (hEQ : DyadicEqualityProp) (hRIB : DyadicRibetTrackProp) (hRW : RitterWeissProp₂)
+    (hIR : IndistinguishableRibetProp) (hGal : DyadicGaloisRepProp)
+    (hCond : CondOneOfDeligneRibetProp) (hLV : LValueBridgeProp) : DyadicTargetOneSubConj :=
+  dyadicTargetOneSubConjFor_all_iff.mp <|
+    dyadicTargetOneSubConjFor_of_trackProps .all
+      (dyadicEqualityFor_all_iff.mpr hEQ)
+      (dyadicRibetTrackFor_all_iff.mpr hRIB)
+      hRW hIR
+      (dyadicGaloisRepFor_all_iff.mpr hGal)
+      hCond hLV
 
 /-! ### Arithmetic properties of `H_b = E(μ_{2^b})` over `F = E⁺` -/
 
@@ -248,11 +281,12 @@ end CallSite
 
 /-! ### Specialization to `H_b = E(μ_{2^b})` -/
 
-/-- **Compiled sufficiency** (`T-ASM`, dyadic): the frozen dyadic track outputs imply
-`DyadicTarget` (BS2 (0.2), `L22–23`, in the `(1 - c)`-form of the `G1` audit). -/
-theorem dyadicTarget_of_trackProps
-    (hEQ : DyadicEqualityProp) (hRIB : DyadicRibetTrackProp) (hRW : RitterWeissProp₂)
-    (hIR : IndistinguishableRibetProp) (hGal : DyadicGaloisRepProp)
+/-- **Compiled sufficiency** (`T-ASM`, dyadic) for any base-field class `C` containing the maximal
+real subfield of every `[CMFieldWithRoot5040 E]`. -/
+theorem dyadicTarget_of_trackPropsFor (C : BaseFieldClass)
+    (hC5040 : ∀ (E : Type) [Field E] [CMFieldWithRoot5040 E], C.pred (maximalRealSubfield E))
+    (hEQ : DyadicEqualityFor C) (hRIB : DyadicRibetTrackFor C) (hRW : RitterWeissProp₂)
+    (hIR : IndistinguishableRibetProp) (hGal : DyadicGaloisRepFor C)
     (hCond : CondOneOfDeligneRibetProp) : DyadicTarget := by
   intro E _ _ b q hqS hq_DR Θ hΘ g hτ x hx
   classical
@@ -288,11 +322,43 @@ theorem dyadicTarget_of_trackProps
     rw [hΘ χ]
     exact (smoothedLValueT_singleton F H S q χ).symm
   -- Steps 2–3: `T-DRIB`, `T-DYEQ`, and the push-forward to `Cl(H) / ⟨[Q] : Q ∣ 2⟩`.
-  have key := prod_mem_classesAboveTwo_of_dyadicAnnihilation (hEQ hRW (hRIB hRW hIR hGal)) D Θ hΘT
-    x hx
+  have key := prod_mem_classesAboveTwo_of_dyadicAnnihilationFor C (hEQ hRW (hRIB hRW hIR hGal))
+    (hC5040 E) D Θ hΘT x hx
   have hτD : D.τ = layerRestrictE 2 b g := hn
   rw [hτD] at key
   exact key
+
+/-- **Compiled sufficiency** (`T-ASM`, dyadic) from the dyadic track outputs over `.goodBase`, using
+`GoodBase.of_cmFieldWithRoot5040` to prove the unchanged `DyadicTarget`. -/
+theorem dyadicTarget_of_trackPropsFor_goodBase
+    (hEQ : DyadicEqualityFor .goodBase) (hRIB : DyadicRibetTrackFor .goodBase)
+    (hRW : RitterWeissProp₂) (hIR : IndistinguishableRibetProp)
+    (hGal : DyadicGaloisRepFor .goodBase) (hCond : CondOneOfDeligneRibetProp) : DyadicTarget :=
+  dyadicTarget_of_trackPropsFor .goodBase (fun E _ _ ↦ GoodBase.of_cmFieldWithRoot5040 E)
+    hEQ hRIB hRW hIR hGal hCond
+
+/-- **Compiled sufficiency** (`T-ASM`, dyadic): the frozen dyadic track outputs imply
+`DyadicTarget` (BS2 (0.2), `L22–23`, in the `(1 - c)`-form of the `G1` audit). -/
+theorem dyadicTarget_of_trackProps
+    (hEQ : DyadicEqualityProp) (hRIB : DyadicRibetTrackProp) (hRW : RitterWeissProp₂)
+    (hIR : IndistinguishableRibetProp) (hGal : DyadicGaloisRepProp)
+    (hCond : CondOneOfDeligneRibetProp) : DyadicTarget :=
+  dyadicTarget_of_trackPropsFor .all (fun _ _ _ ↦ trivial)
+    (dyadicEqualityFor_all_iff.mpr hEQ)
+    (dyadicRibetTrackFor_all_iff.mpr hRIB)
+    hRW hIR
+    (dyadicGaloisRepFor_all_iff.mpr hGal)
+    hCond
+
+/-- **Compiled sufficiency, consumer form**, from the dyadic track outputs over `.goodBase`. -/
+theorem dyadicTargetCycChar_of_trackPropsFor_goodBase
+    (hEQ : DyadicEqualityFor .goodBase) (hRIB : DyadicRibetTrackFor .goodBase)
+    (hRW : RitterWeissProp₂) (hIR : IndistinguishableRibetProp)
+    (hGal : DyadicGaloisRepFor .goodBase) (hCond : CondOneOfDeligneRibetProp)
+    (hIG : DyadicInertiaGrowthProp) : DyadicTargetCycChar :=
+  fun E _ _ b q hqS hq_DR Θ hΘ g hg x hx ↦
+    dyadicTarget_of_trackPropsFor_goodBase hEQ hRIB hRW hIR hGal hCond E b q hqS hq_DR Θ hΘ g
+      (hIG E b g hg) x hx
 
 /-- **Compiled sufficiency, consumer form**: with `InertiaGrowth₂` (`DyadicInertiaGrowthProp`),
 the frozen dyadic track outputs imply `DyadicTargetCycChar`, in which `τ = g|_{H_b}` is produced

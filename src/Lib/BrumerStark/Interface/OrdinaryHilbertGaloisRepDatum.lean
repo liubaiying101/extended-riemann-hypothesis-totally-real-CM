@@ -252,4 +252,40 @@ congruence datum (`#5`, which subsumes `#4-odd`) give the inclusion (60) of DK T
 def RibetTrackProp : Prop :=
   RitterWeissProp → OrdinaryHilbertGaloisRepProp → FittingInclusionProp
 
+/-- `OrdinaryHilbertGaloisRepProp` restricted to totally real base fields `F` in the class `C`. -/
+def OrdinaryHilbertGaloisRepFor (C : BaseFieldClass) : Prop :=
+  ∀ (ℓ : ℕ) [Fact ℓ.Prime]
+    (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H]
+    [Algebra F H] [IsAbelianGalois F H] (_hC : C.pred F)
+    (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
+    (_hSram : IsRamifiedPrimeSet F H Sram)
+    (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+    [Algebra ℤ_[ℓ] O] [Module.Finite ℤ_[ℓ] O]
+    (G' : Subgroup (H ≃ₐ[F] H)) (_hG'_coprime : Nat.Coprime (Nat.card G') ℓ)
+    (_hG'_index : ∃ k : ℕ, G'.index = ℓ ^ k)
+    (χ : G' →* Oˣ) (_hχ_faithful : Function.Injective χ)
+    (_hχ_odd : ∀ g : G', (g : H ≃ₐ[F] H) = cmConjAut F H → χ g = -1)
+    (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H Sram D.T Θ_sharp)
+    (_hΘ_not_unit :
+      ¬ IsUnit (trivialZeroFreeTheta
+        (algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (chiComponent O (H ≃ₐ[F] H) G' χ) Θ_sharp)))
+    (m : ℕ) [Algebra F New.Ω],
+    ∃ E : EisensteinCongruenceDatum ℓ F H D Sram O G' χ
+        (algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (chiComponent O (H ≃ₐ[F] H) G' χ) Θ_sharp) m,
+      Nonempty (OrdinaryHilbertGaloisRepDatum E)
+
+theorem ordinaryHilbertGaloisRepFor_all_iff :
+    OrdinaryHilbertGaloisRepFor .all ↔ OrdinaryHilbertGaloisRepProp :=
+  ⟨fun h ℓ _ F H _ _ _ _ _ _ _ _ ↦ h ℓ F H trivial,
+   fun h ℓ _ F H _ _ _ _ _ _ _ _ _ ↦ h ℓ F H⟩
+
+/-- `RibetTrackProp` restricted to an extension-closed base-field class `C`. -/
+def RibetTrackFor (C : BaseFieldClass) : Prop :=
+  RitterWeissProp → OrdinaryHilbertGaloisRepFor C → FittingInclusionFor C
+
+theorem ribetTrackFor_all_iff : RibetTrackFor .all ↔ RibetTrackProp :=
+  imp_congr_right fun _ ↦ imp_congr ordinaryHilbertGaloisRepFor_all_iff fittingInclusionFor_all_iff
+
 end Lib.BrumerStark

@@ -4,7 +4,7 @@ public import Lib.HilbertGalois.BaseChange.BaseChangeLocalDefs
 import Lib.HilbertGalois.BaseChange.IwahoriSphericalHelpers
 import Lib.HilbertGalois.Carayol.EvenDegreeLimit
 import Lib.HilbertGalois.Carayol.HeckeCorrespondence
-import Lib.HilbertGalois.Rational.GlueDvrHelpers
+import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
@@ -260,10 +260,10 @@ private lemma quatHeckeOp_local_eq_sum {D : QuatAlg F} {K : Subgroup D.QuatAdeli
 private lemma spherical_lift_ne_zero [NumberField.IsTotallyReal F] {ℓ : ℕ} [Fact ℓ.Prime] {k : ℕ} (hk3 : 3 ≤ k)
     {O' : Type} [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O'] [Algebra ℤ_[ℓ] O'] [Module.Finite ℤ_[ℓ] O'] {ι : O' →+* ℂ} (hι : Function.Injective ι) {v : New.FinPlace F} (hv : (ℓ : 𝓞 F) ∈ v.asIdeal)
     (Q : QuatOrdinaryData ℓ F k O' ι v) (hsq : (ι Q.α_v) ^ 2 = (Q.ω (New.locIdele v (New.uniformizer v)) : ℂ)) : False := by
-  have : New.ThePrime ℓ := ⟨⟩; obtain ⟨j, -, -⟩ := Lib.HilbertGalois.Rational.exists_padicIso_compatible_aux ι hι (S := ∅) Set.countable_empty; obtain ⟨c, hc⟩ := Q.ω_unif_val_O'
+  have : New.ThePrime ℓ := ⟨⟩; obtain ⟨j, -, -⟩ := Lib.HilbertGalois.Glue.exists_padicIso_compatible_aux ι hι (S := ∅) Set.countable_empty; obtain ⟨c, hc⟩ := Q.ω_unif_val_O'
   have hO' : Q.α_v ^ 2 = (c : O') * (v.q : O') ^ (k - 2) := hι (by rw [map_pow, map_mul, map_pow, map_natCast, hsq, hc])
   have hu : ‖j (Q.α_v ^ 2)‖ = 1 := by
-    obtain ⟨u, hu_eq⟩ := Q.α_v_unit; rw [← hu_eq]; have h1 := Lib.HilbertGalois.Rational.padicAlgHom_norm_le_one j (u : O'); have h2 := Lib.HilbertGalois.Rational.padicAlgHom_norm_le_one j ((u⁻¹ : O'ˣ) : O')
+    obtain ⟨u, hu_eq⟩ := Q.α_v_unit; rw [← hu_eq]; have h1 := Lib.HilbertGalois.Glue.padicAlgHom_norm_le_one j (u : O'); have h2 := Lib.HilbertGalois.Glue.padicAlgHom_norm_le_one j ((u⁻¹ : O'ˣ) : O')
     have hm : ‖j (u : O')‖ * ‖j ((u⁻¹ : O'ˣ) : O')‖ = 1 := by rw [← norm_mul, ← map_mul]; simp
     have hu1 : ‖j (u : O')‖ = 1 := (by nlinarith [norm_nonneg (j (u : O')), norm_nonneg (j ((u⁻¹ : O'ˣ) : O'))]); simp [map_pow, norm_pow, hu1]
   have hdvd : ℓ ∣ v.q := by
@@ -271,8 +271,8 @@ private lemma spherical_lift_ne_zero [NumberField.IsTotallyReal F] {ℓ : ℕ} [
     rw [Ideal.absNorm_span_singleton, show (ℓ : 𝓞 F) = algebraMap ℤ (𝓞 F) (ℓ : ℤ) by simp, Algebra.norm_algebraMap, NumberField.RingOfIntegers.rank, Int.natAbs_pow, Int.natAbs_natCast] at h1
     obtain ⟨m, _, hm⟩ := (Nat.dvd_prime_pow Fact.out).mp h1; cases m with | zero => exact absurd hm (by simp [v.one_lt_q.ne']) | succ m => exact ⟨ℓ ^ m, by simpa [New.FinPlace.q, pow_succ'] using hm⟩
   obtain ⟨q', hq'⟩ := hdvd
-  have hq_norm : ‖j (v.q : O')‖ ≤ (ℓ : ℝ)⁻¹ := by rw [hq', Nat.cast_mul, map_mul, map_natCast, map_natCast, norm_mul, New.norm_p_eq_inv]; exact mul_le_of_le_one_right (by positivity) (by simpa using Lib.HilbertGalois.Rational.padicAlgHom_norm_le_one j (q' : O'))
-  have hlt : ‖j ((c : O') * (v.q : O') ^ (k - 2))‖ < 1 := by rw [map_mul, map_pow, norm_mul, norm_pow]; exact (mul_le_mul (Lib.HilbertGalois.Rational.padicAlgHom_norm_le_one j (c : O')) (pow_le_pow_left₀ (norm_nonneg _) hq_norm _) (by positivity) (by positivity)).trans_lt (by rw [one_mul]; exact pow_lt_one₀ (by positivity) (inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : ℓ.Prime).one_lt)) (by omega))
+  have hq_norm : ‖j (v.q : O')‖ ≤ (ℓ : ℝ)⁻¹ := by rw [hq', Nat.cast_mul, map_mul, map_natCast, map_natCast, norm_mul, New.norm_p_eq_inv]; exact mul_le_of_le_one_right (by positivity) (by simpa using Lib.HilbertGalois.Glue.padicAlgHom_norm_le_one j (q' : O'))
+  have hlt : ‖j ((c : O') * (v.q : O') ^ (k - 2))‖ < 1 := by rw [map_mul, map_pow, norm_mul, norm_pow]; exact (mul_le_mul (Lib.HilbertGalois.Glue.padicAlgHom_norm_le_one j (c : O')) (pow_le_pow_left₀ (norm_nonneg _) hq_norm _) (by positivity) (by positivity)).trans_lt (by rw [one_mul]; exact pow_lt_one₀ (by positivity) (inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : ℓ.Prime).one_lt)) (by omega))
   rw [← hO', hu] at hlt; exact lt_irrefl 1 hlt
 
 variable [NumberField.IsTotallyReal F]

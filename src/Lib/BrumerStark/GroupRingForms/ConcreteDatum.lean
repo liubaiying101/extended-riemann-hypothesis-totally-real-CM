@@ -152,27 +152,36 @@ def ConcreteOddHeckeInput.toDatum {S : OddHMFSetup ℓ F H} {m : ℕ} (I : Concr
     simp only [QExpansion.coeff, Prod.fst_zero, Pi.zero_apply, sub_zero] at h1 ⊢
     change (y • heckeQSubPsiProd (↑I.k) S.𝔠 𝔫 S.ψ ψ (oddPprime S) I.Fk).1 𝔪 ∈ J; rw [← h2]; exact h1
 
-/-- Contract `#7` (`SillimanHMFProp`) produces a `ConcreteOddHeckeInput S m` on `oddOrdCuspForms`. -/
-theorem exists_concreteOddHeckeInput_of_silliman (S : OddHMFSetup ℓ F H)
+/-- `SillimanHMFFor C` produces a `ConcreteOddHeckeInput S m` on `oddOrdCuspForms` for `F` in `C`. -/
+theorem exists_concreteOddHeckeInput_of_sillimanFor (C : BaseFieldClass) (hC : C.pred F)
+    (S : OddHMFSetup ℓ F H)
     (h𝔠 : ∀ v : HeightOneSpectrum (𝓞 F), v.asIdeal ∣ S.𝔠.1 ↔ v ∈ S.Sram)
-    (hΘ_not_unit : ¬ IsUnit S.Θ) (hSill : SillimanHMFProp) (m : ℕ) :
+    (hΘ_not_unit : ¬ IsUnit S.Θ) (hSill : SillimanHMFFor C) (m : ℕ) :
     Nonempty (ConcreteOddHeckeInput S m) := by
   classical
   have : Module.Finite ℤ_[ℓ] S.R := moduleFinite_oddR_padicInt S; have : IsNoetherianRing S.R := isNoetherianRing_of_finite_padicInt (p := ℓ) S.R
   have : IsAdicComplete (Ideal.span {(ℓ : S.R)}) S.R := isAdicComplete_span_prime_of_finite (p := ℓ) S.R; have : Finite (S.R ⧸ Ideal.span {(ℓ : S.R)}) := finite_quot_span_prime_of_finite (p := ℓ) S.R
   rcases hSill with ⟨hFull, h1, h2, _, _, hRedOdd, _⟩
-  obtain ⟨k, hk, hk_cong, x, hx_nzd, Fk, hFk, hT_cong, hU_cong, hscal, hU_det⟩ := exists_odd_ordinary_cuspForm S h𝔠 h1 h2 m
+  obtain ⟨k, hk, hk_cong, x, hx_nzd, Fk, hFk, hT_cong, hU_cong, hscal, hU_det⟩ := exists_odd_ordinary_cuspForm S h𝔠 hC h1 h2 m
   let M : Submodule S.R (QExpansion F S.R) := oddOrdCuspForms S h𝔠 (k := (k : ℤ)) (by omega)
   have hM_le : M ≤ cuspFormsOverChar S.P (k : ℤ) (oddFullLevel S) S.R (oddFullChar S) := fun _ ⟨y, _, h⟩ ↦ h ▸ y.2
   have hM : ∀ v ∈ oddHeckePrimes S, ∀ c ∈ M, heckeQ (k : ℤ) (oddFullLevel S) (oddFullChar S) (primeIdeal0 v) c ∈ M :=
     fun v _ _ hc ↦ heckeQ_mem_ordCuspFormsOverChar S.P (Ideal.span {(ℓ : S.R)}) (by omega) (oddFullLevel S) (oddFullChar S)
-      (primesDividing F ℓ) (primesDividing_dvd_oddFullLevel S h𝔠) (hFull F S.P (k : ℤ) (by omega) (oddFullLevel S)).2
+      (primesDividing F ℓ) (primesDividing_dvd_oddFullLevel S h𝔠) (hFull F hC S.P (k : ℤ) (by omega) (oddFullLevel S)).2
       (complex_separates_oddR S) v hc
   have hU_bij := heckeQProd_bijOn_ordCuspFormsOverChar S.P (Ideal.span {(ℓ : S.R)}) (k := (k : ℤ)) (by omega)
     (oddFullLevel S) (oddFullChar S) (primesDividing F ℓ) (primesDividing_dvd_oddFullLevel S h𝔠)
-  have hRed := hRedOdd ℓ F H S (oddPprime S) (fun v hv ↦ ((mem_oddPprime S v).mp hv).1) .oneP
+  have hRed := hRedOdd ℓ F H hC S (oddPprime S) (fun v hv ↦ ((mem_oddPprime S v).mp hv).1) .oneP
     (k : ℤ) (by omega) (primesDividing F ℓ) (fun _ ↦ mem_primesDividing) M hM_le hM hU_bij
   exact ⟨⟨k, x, M, Fk, hM, ⟨h𝔠, hΘ_not_unit, hk, hk_cong, hx_nzd, hM_le, hU_bij, hRed, hFk, hT_cong, hU_cong, hscal, hU_det⟩⟩⟩
+
+/-- Contract `#7` (`SillimanHMFProp`) produces a `ConcreteOddHeckeInput S m` on `oddOrdCuspForms`. -/
+theorem exists_concreteOddHeckeInput_of_silliman (S : OddHMFSetup ℓ F H)
+    (h𝔠 : ∀ v : HeightOneSpectrum (𝓞 F), v.asIdeal ∣ S.𝔠.1 ↔ v ∈ S.Sram)
+    (hΘ_not_unit : ¬ IsUnit S.Θ) (hSill : SillimanHMFProp) (m : ℕ) :
+    Nonempty (ConcreteOddHeckeInput S m) :=
+  exists_concreteOddHeckeInput_of_sillimanFor .all trivial S h𝔠 hΘ_not_unit
+    (sillimanHMFFor_all_iff.mpr hSill) m
 
 end ConcreteOdd
 
@@ -360,17 +369,18 @@ def ConcreteDyadicHeckeInput.toDatum {D : DyadicData F H} {Θ_sharp : MonoidAlge
     (fun v hvS hvT ↦ by change eW.symm (mk_ann (genOp v)) = _; rw [hmk_T v hvS hvT, AlgEquiv.commutes eW.symm]; rfl)
     (fun v hvS ↦ by change eW.symm (mk_ann (genOp v)) = 1; rw [hmk_U v hvS, map_one])
 
-/-- Contract `#7` (`SillimanHMFProp`) produces a `ConcreteDyadicHeckeInput D Θ_sharp` on `dyadicOrdCuspForms`. -/
-theorem exists_concreteDyadicHeckeInput_of_silliman (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+/-- `SillimanHMFFor C` produces a `ConcreteDyadicHeckeInput D Θ_sharp` on `dyadicOrdCuspForms` for `F` in `C`. -/
+theorem exists_concreteDyadicHeckeInput_of_sillimanFor (C : BaseFieldClass) (hC : C.pred F)
+    (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
     (hΘ : IsStickelbergerSharpT F H D.S D.T Θ_sharp) {x₀ : dyadicHiRing F H D.τ}
     (hx₀_eq : (2 : dyadicHiRing F H D.τ) ^ Module.finrank ℚ F * x₀ = algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (dyadicHiRing F H D.τ) Θ_sharp)
-    (hx₀_nzd : x₀ ∈ (dyadicHiRing F H D.τ)⁰) (hx₀_nu : ¬ IsUnit x₀) (hSill : SillimanHMFProp) :
+    (hx₀_nzd : x₀ ∈ (dyadicHiRing F H D.τ)⁰) (hx₀_nu : ¬ IsUnit x₀) (hSill : SillimanHMFFor C) :
     Nonempty (ConcreteDyadicHeckeInput D Θ_sharp) := by
   classical
   obtain ⟨P⟩ := (inferInstance : Nonempty (PolarizationData F))
   obtain ⟨𝔠, hadm, h𝔠⟩ := exists_admissible_modulus_exact (F := F) (H := H) D.S D.hS_ram
   have hS_dvd : ∀ 𝔭 ∈ D.S, 𝔭.asIdeal ∣ (dyadicFullLevel D 𝔠).1 := fun 𝔭 h𝔭 ↦ dvd_mul_of_dvd_left ((h𝔠 𝔭).mpr h𝔭) _
-  obtain ⟨O₀, _, _, _, _, hfinO, hb2⟩ := hSill.2.2.2.1 F H D Θ_sharp hΘ P 𝔠 hadm (fun v hv ↦ (h𝔠 v).mp hv)
+  obtain ⟨O₀, _, _, _, _, hfinO, hb2⟩ := hSill.2.2.2.1 F H hC D Θ_sharp hΘ P 𝔠 hadm (fun v hv ↦ (h𝔠 v).mp hv)
   let R := dyadicHiRingOver F H O₀ D.τ; let x : R := dyadicHiRingBaseChange (F := F) (H := H) O₀ D.τ x₀
   have hx_eq : (2 : R) ^ Module.finrank ℚ F * x = algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) R Θ_sharp := by
     rw [← dyadicHiRingBaseChange_algebraMap (F := F) (H := H) O₀ D.τ Θ_sharp, ← hx₀_eq, map_mul, map_pow, map_ofNat]
@@ -384,12 +394,21 @@ theorem exists_concreteDyadicHeckeInput_of_silliman (D : DyadicData F H) (Θ_sha
   have hM_le : M ≤ cuspFormsOverChar P (k : ℤ) 𝔫 R ψ := Submodule.map_subtype_le _ _
   have hM : ∀ v ∈ dyadicHeckePrimes D, ∀ c ∈ M, heckeQ (k : ℤ) 𝔫 ψ (primeIdeal0 v) c ∈ M := fun v _ _ hc ↦
     heckeQ_mem_ordCuspFormsOverChar P (Ideal.span {(2 : R)}) (by omega) 𝔫 ψ D.S hS_dvd
-      (hSill.1 F P (k : ℤ) (by omega) 𝔫).2 (complex_separates_dyadicHiRingOver D O₀) v hc
+      (hSill.1 F hC P (k : ℤ) (by omega) 𝔫).2 (complex_separates_dyadicHiRingOver D O₀) v hc
   have hU_bij := heckeQProd_bijOn_ordCuspFormsOverChar P (Ideal.span {(2 : R)}) (k := (k : ℤ)) (by omega) 𝔫 ψ D.S hS_dvd
-  have hRed := hSill.2.2.2.2.2.2 F H D O₀ P 𝔠 hadm (fun v hv ↦ (h𝔠 v).mp hv)
+  have hRed := hSill.2.2.2.2.2.2 F H hC D O₀ P 𝔠 hadm (fun v hv ↦ (h𝔠 v).mp hv)
     ∅ (Finset.empty_subset _) .one (k : ℤ) (by omega : (2 : ℤ) ≤ k) M hM_le hM hU_bij
   exact ⟨⟨O₀, P, 𝔠, hadm, x, k, M, Fk, hM, ⟨hfinO, h𝔠, hx_eq, hx_nzd, hx_nu, hk_odd, hk3, hk_cong,
     hM_le, hU_bij, hRed, hFk, hT_cong, hU_cong, hFk_one⟩⟩⟩
+
+/-- Contract `#7` (`SillimanHMFProp`) produces a `ConcreteDyadicHeckeInput D Θ_sharp` on `dyadicOrdCuspForms`. -/
+theorem exists_concreteDyadicHeckeInput_of_silliman (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (hΘ : IsStickelbergerSharpT F H D.S D.T Θ_sharp) {x₀ : dyadicHiRing F H D.τ}
+    (hx₀_eq : (2 : dyadicHiRing F H D.τ) ^ Module.finrank ℚ F * x₀ = algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (dyadicHiRing F H D.τ) Θ_sharp)
+    (hx₀_nzd : x₀ ∈ (dyadicHiRing F H D.τ)⁰) (hx₀_nu : ¬ IsUnit x₀) (hSill : SillimanHMFProp) :
+    Nonempty (ConcreteDyadicHeckeInput D Θ_sharp) :=
+  exists_concreteDyadicHeckeInput_of_sillimanFor .all trivial D Θ_sharp hΘ hx₀_eq hx₀_nzd hx₀_nu
+    (sillimanHMFFor_all_iff.mpr hSill)
 
 end ConcreteDyadic
 

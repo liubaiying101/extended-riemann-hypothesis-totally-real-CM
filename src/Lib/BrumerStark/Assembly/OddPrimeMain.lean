@@ -158,14 +158,14 @@ end RayDual
 
 /-! ### The sufficiency theorem -/
 
-/-- **Compiled sufficiency** (`T-ASM`): the frozen odd track outputs imply `OddTarget`, i.e. the
-proposition of the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6)) (DK Thm 1.3, eq. (6), tensored with `ℤ_ℓ`, `ℓ` odd). -/
-theorem oddTarget_of_trackProps
-    (hCNF : InclusionImpliesEqualityProp) (hRIB : RibetTrackProp) (hRW : RitterWeissProp)
-    (hM6 : OrdinaryHilbertGaloisRepProp) (hSEL : SelmerToRayDualProp)
+/-- **Compiled sufficiency** (`T-ASM`) restricted to an extension-closed base-field class `C`:
+the odd track outputs over `C` imply `OddTargetFor C`. -/
+theorem oddTargetFor_of_trackProps (C : BaseFieldClass)
+    (hCNF : InclusionImpliesEqualityFor C) (hRIB : RibetTrackFor C) (hRW : RitterWeissProp)
+    (hM6 : OrdinaryHilbertGaloisRepFor C) (hSEL : SelmerToRayDualProp)
     (hEuler : EulerFactorDepletionProp) (hInt : StickelbergerIntegralityProp)
-    (hCond : CondOneOfDeligneRibetProp) (hLV : LValueBridgeProp) : OddTarget := by
-  intro ℓ _ hℓ F H _ _ _ _ _ _ _ _ S hS_ℓ hS_ram q hqS hq_ℓ hq_DR Θ hΘ
+    (hCond : CondOneOfDeligneRibetProp) (hLV : LValueBridgeProp) : OddTargetFor C := by
+  intro ℓ _ hℓ F H _ _ _ _ _ _ _ _ hC S hS_ℓ hS_ram q hqS hq_ℓ hq_DR Θ hΘ
   show MemFittingIdealZero (ellMinusGroupRing F H ℓ)
     (ellMinusGroupRing F H ℓ ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] rayDualModule F H q)
     (algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (ellMinusGroupRing F H ℓ) Θ)
@@ -184,8 +184,8 @@ theorem oddTarget_of_trackProps
       hT_cond1 := hCond F H q (hS_ram q hqS) hq_DR }
   -- Step 2: DK Thm 3.3 puts `Θ_{Sram,{q}}^#` into `Fitt(Sel)`.
   obtain ⟨Θ₀, hΘ₀⟩ := hInt ℓ F H D Sram hSram
-  have hKey : OddKeystoneProp := hCNF (hRIB hRW hM6)
-  have hSel := (hKey ℓ F H D Sram hSram Θ₀ hΘ₀ _).mpr (Ideal.subset_span rfl)
+  have hKey : OddKeystoneFor C := hCNF (hRIB hRW hM6)
+  have hSel := (hKey ℓ F H hC D Sram hSram Θ₀ hΘ₀ _).mpr (Ideal.subset_span rfl)
   -- Step 3: DK Lemma 3.1.
   have hDual : MemFittingIdealZero (ellMinusGroupRing F H ℓ)
       (ellMinusGroupRing F H ℓ ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] tauCetiRayDualModuleT F H {q})
@@ -207,5 +207,20 @@ theorem oddTarget_of_trackProps
   exact hMul.of_linearEquiv
     (LinearEquiv.baseChange (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (ellMinusGroupRing F H ℓ) _ _
       (tauCetiRayDualModuleTSingletonEquivRayDual F H q))
+
+/-- **Compiled sufficiency** (`T-ASM`): the frozen odd track outputs imply `OddTarget`, i.e. the
+proposition of the strong Brumer–Stark Fitting-ideal theorem (Dasgupta–Kakde 2023, Thm 1.3, eq. (6)) (DK Thm 1.3, eq. (6), tensored with `ℤ_ℓ`, `ℓ` odd). -/
+theorem oddTarget_of_trackProps
+    (hCNF : InclusionImpliesEqualityProp) (hRIB : RibetTrackProp) (hRW : RitterWeissProp)
+    (hM6 : OrdinaryHilbertGaloisRepProp) (hSEL : SelmerToRayDualProp)
+    (hEuler : EulerFactorDepletionProp) (hInt : StickelbergerIntegralityProp)
+    (hCond : CondOneOfDeligneRibetProp) (hLV : LValueBridgeProp) : OddTarget :=
+  oddTargetFor_all_iff.mp <|
+    oddTargetFor_of_trackProps .all
+      (inclusionImpliesEqualityFor_all_iff.mpr hCNF)
+      (ribetTrackFor_all_iff.mpr hRIB)
+      hRW
+      (ordinaryHilbertGaloisRepFor_all_iff.mpr hM6)
+      hSEL hEuler hInt hCond hLV
 
 end Lib.BrumerStark

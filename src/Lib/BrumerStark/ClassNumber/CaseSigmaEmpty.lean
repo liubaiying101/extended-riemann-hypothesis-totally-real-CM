@@ -212,7 +212,7 @@ theorem card_quotient_prod_chiComponent_eq_baseAscent_of_sigmaEll_empty
 /-- **Dasgupta–Kakde Theorem 5.1, §5.1 (`Σ_ℓ = ∅`):** assuming `FittingInclusionProp` and
 `sigmaEll F H Sram G' = ∅`, we have `Fitt_R(R ⊗ Sel_{Sram}^T(H)) = (Θ_{Sram,T}^#)`. -/
 theorem chiComponent_fittingIdeal_eq_of_sigmaEll_empty
-    (hfit : FittingInclusionProp)
+    {C : BaseFieldClass} (hfit : FittingInclusionFor C) (hC : C.pred F)
     (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
     (hSram : IsRamifiedPrimeSet F H Sram)
     (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
@@ -232,7 +232,7 @@ theorem chiComponent_fittingIdeal_eq_of_sigmaEll_empty
   let G := H ≃ₐ[F] H; let R := chiComponent O G G' χ; let Ψ := componentCharSet O G G' χ; let _ : Fintype Ψ := Fintype.ofFinite Ψ; let N := R ⊗[MonoidAlgebra ℤ G] SelmerModule F H Sram D.T
   have hcG' : cmConjAut F H ∈ G' := Ribet.cmConjAut_mem_G' D.hℓ_odd hG'_index; have hG'_unit : IsUnit (Nat.card G' : O) := isUnit_natCast_of_coprime_padicInt hG'_coprime
   have := charZero_of_isDVR_padicInt ℓ O; have hG_ne0 : (Nat.card G : O) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'; have : Finite (O ⧸ Ideal.span {(Nat.card G : O)}) := finite_quotient_span_natCast_of_isDVR_padicInt ℓ O Nat.card_pos.ne'
-  obtain ⟨hqp_R, hle_mem⟩ := hfit ℓ F H D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_sharp hΘ
+  obtain ⟨hqp_R, hle_mem⟩ := hfit ℓ F H hC D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_sharp hΘ
   have hle_R : TauCeti.fittingIdeal R N 0 ≤ Ideal.span {algebraMap (MonoidAlgebra ℤ G) R Θ_sharp} := fun x hx ↦ hle_mem x (memFittingIdealZero_of_mem_fittingIdeal hx)
   let eR : R ≃ₐ[O] Ψ.charGroupRing := chiComponentEquivCharGroupRing G' hG'_unit χ; let _ : Algebra R Ψ.charGroupRing := eR.toRingHom.toAlgebra; let N' := Ψ.charGroupRing ⊗[R] N
   let eLin : R ≃ₗ[R] Ψ.charGroupRing := { toFun := eR, invFun := eR.symm, left_inv := eR.left_inv, right_inv := eR.right_inv, map_add' := eR.map_add, map_smul' := fun r a ↦ map_mul eR r a }
@@ -252,7 +252,7 @@ theorem chiComponent_fittingIdeal_eq_of_sigmaEll_empty
   have hθ_eq : θ = Set.charGroupRing.proj Ψ (MonoidAlgebra.mapRingHom G (algebraMap ℤ O) Θ_sharp) := by dsimp only [θ, eR, chiComponentEquivCharGroupRing]; rw [IsScalarTower.algebraMap_apply (MonoidAlgebra ℤ G) (MonoidAlgebra O G) R, MonoidAlgebra.algebraMap_def]; rfl
   have hθ_coord : ∀ ψ : Ψ, (θ : Ψ → O) ψ = ψ.1.charEval (MonoidAlgebra.mapRingHom G (algebraMap ℤ O) Θ_sharp) := fun ψ ↦ by rw [hθ_eq, Set.charGroupRing.coe_proj_apply]
   have hθ_nzd : θ ∈ nonZeroDivisors Ψ.charGroupRing := mem_nonZeroDivisors_charGroupRing_of_ne_zero hG_ne0 fun ψ ↦ by rw [hθ_coord ψ]; exact hcoord_ne0 ψ
-  have hbij := selmerToRayDualT_chiComponent_bijective_of_sigmaEll_empty F H D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd hSig_empty; have hcard_N' : Nat.card N' = Nat.card (O ⧸ Ideal.span {∏ ψ : Ψ, (θ : Ψ → O) ψ}) := by rw [← Nat.card_congr eN.toEquiv, Nat.card_congr (Equiv.ofBijective _ hbij), card_rayDual_chiComponent_eq hfit F H D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_p hΘ_p]; simp_rw [hθ_coord]; convert hcard_O.symm
+  have hbij := selmerToRayDualT_chiComponent_bijective_of_sigmaEll_empty F H D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd hSig_empty; have hcard_N' : Nat.card N' = Nat.card (O ⧸ Ideal.span {∏ ψ : Ψ, (θ : Ψ → O) ψ}) := by rw [← Nat.card_congr eN.toEquiv, Nat.card_congr (Equiv.ofBijective _ hbij), card_rayDual_chiComponent_eq hfit F H hC D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_p hΘ_p]; simp_rw [hθ_coord]; convert hcard_O.symm
   have : Finite (R ⊗[MonoidAlgebra ℤ G] tauCetiRayDualModuleT F H D.T) := finite_chiComponent_tensor_of_finite (ℓ := ℓ) O G' χ; have hfin_N' : Finite N' := Finite.of_equiv _ ((Equiv.ofBijective _ hbij).symm.trans eN.toEquiv); have hfin_θ : Finite (Ψ.charGroupRing ⧸ Ideal.span {θ}) := (Set.charGroupRing.finite_quotient_span_iff hG_ne0 hθ_nzd).mpr (Nat.finite_of_card_ne_zero (hcard_N' ▸ Nat.card_pos.ne'))
   obtain ⟨det, hfitt_det⟩ := hP'.isPrincipal_fittingIdeal.principal
   have hdet_nzd : det ∈ nonZeroDivisors Ψ.charGroupRing := by

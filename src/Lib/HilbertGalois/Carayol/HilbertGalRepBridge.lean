@@ -2,20 +2,20 @@ module
 
 public import Lib.HilbertGalois.Carayol.IntegralOddDescent
 public import Lib.HilbertGalois.Carayol.OddnessArtinSign
-public import Lib.HilbertGalois.Carayol.UniquePlaceBaseChangeGlue
 public import Lib.HilbertGalois.Interface.CarayolShimura
+import Lib.HilbertGalois.Carayol.EvenDegreeLimit
 import Lib.HilbertGalois.Carayol.FieldOddDescent
-import Lib.HilbertGalois.Rational.GlueHelpers
+import Lib.HilbertGalois.Glue.GlueHelpers
 
 /-!
 # Final bridge: `QuaternionJLProp → CarayolShimuraProp → HilbertGalRepExistenceProp` (`G-#3b`)
 
-Assembles `UniquePlaceBaseChangeGlue` (`exists_geom_rep_all_degrees`), `FieldOddDescent`
+Assembles `EvenDegreeLimit` (`exists_geom_rep_even_two_places`), `FieldOddDescent`
 (`exists_arith_rep_of_geom`, `trace_mem_range_of_chebotarev`), `OddnessArtinSign`
 (`exists_complexConj_of_isTotallyReal`, `det_complexConj_eq_neg_one_of_cuspForm`), and
 `IntegralOddDescent` (`exists_integral_semisimple_of_odd_arith`) to discharge seam `G-#3b`
-(`HilbertGalRepExistenceProp`) for ALL primes `ℓ` (including `ℓ = 2`), all totally real fields
-`F` with `[F : ℚ] ≥ 2`, and all odd weights `k ≥ 3`.
+(`HilbertGalRepExistenceProp`) for ALL primes `ℓ` (including `ℓ = 2`), all totally real good base
+fields `F` (`Lib.BrumerStark.GoodBase F`), and all odd weights `k ≥ 3`.
 -/
 
 @[expose] public section
@@ -23,7 +23,7 @@ Assembles `UniquePlaceBaseChangeGlue` (`exists_geom_rep_all_degrees`), `FieldOdd
 noncomputable section
 
 open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix
-  Lib.HilbertModularForms Lib.BrumerStark Lib.HilbertGalois.Rational
+  Lib.HilbertModularForms Lib.BrumerStark Lib.HilbertGalois.Glue
 open scoped NumberField nonZeroDivisors Matrix
 
 namespace Lib.HilbertGalois.Carayol
@@ -40,15 +40,22 @@ theorem exists_padicAlgHom_of_finite_dvr {ℓ : ℕ} [New.ThePrime ℓ]
 
 /-- **Main Bridge Theorem (`G-#2` + `G-#3a` → `G-#3b`)**: `QuaternionJLProp` and
 `CarayolShimuraProp` imply `HilbertGalRepExistenceProp` for ALL primes `ℓ` (including `ℓ = 2`),
-all totally real `F` with `[F : ℚ] ≥ 2`, odd parallel weights `k ≥ 3`, and arbitrary nebentypus `ψ`. -/
+all totally real good base fields `F` (`Lib.BrumerStark.GoodBase F`), odd parallel weights `k ≥ 3`,
+and arbitrary nebentypus `ψ`.
+
+A good base field has even degree and two distinct places `u ≠ v₀` above `ℓ`, which is exactly the
+setting of the even-degree two-place geometric realization `exists_geom_rep_even_two_places`. -/
 theorem hilbertGalRepExistence_of_jl_and_carayol
     (hJL : QuaternionJLProp) (hCar : CarayolShimuraProp) :
     HilbertGalRepExistenceProp := by
-  intro ℓ hℓ F _ _ _ _ hdeg k hk_odd hk3 𝔫 h𝔫 O' _ _ _ _ _ ι hι ψ f hf hf0 a α ha hα hαu
+  intro ℓ hℓ F _ _ _ _ hGood k hk_odd hk3 𝔫 h𝔫 O' _ _ _ _ _ ι hι ψ f hf hf0 a α ha hα hαu
   have : New.ThePrime ℓ := ⟨⟩
+  have hdeg : 2 ≤ Module.finrank ℚ F := hGood.two_le_finrank
   obtain ⟨j⟩ := exists_padicAlgHom_of_finite_dvr (ℓ := ℓ) hι
+  obtain ⟨u, v₀, huv, hu, hv₀⟩ := hGood.exists_two_places ℓ
   obtain ⟨R_geom, hRg_cont, hRg_nd, hRg_good⟩ :=
-    exists_geom_rep_all_degrees hJL hCar hdeg hk_odd hk3 h𝔫 hι j hf hf0 ha hα hαu
+    exists_geom_rep_even_two_places hJL hCar hdeg hGood.1 hu hv₀ huv hk_odd hk3 h𝔫 hι j
+      hf hf0 ha hα hαu
   let S : Set (New.FinPlace F) := {v | v.asIdeal ∣ 𝔫.1 ∨ (ℓ : 𝓞 F) ∈ v.asIdeal}
   let dO' : New.FinPlace F → O' := fun v ↦
     charOnIdeal ψ v.asIdeal * (Ideal.absNorm v.asIdeal : O') ^ (k - 1)

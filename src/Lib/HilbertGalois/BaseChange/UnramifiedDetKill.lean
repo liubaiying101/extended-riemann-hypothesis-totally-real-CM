@@ -13,7 +13,7 @@ import Lib.ClassField.Global.NormTheorems
 import Lib.ClassField.Local.ArtinMap
 import Lib.HilbertGalois.Carayol.EvenDegreeLimit
 import Lib.HilbertGalois.Local.CrystallineChar
-import Lib.HilbertGalois.Rational.GlueDvrHelpers
+import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Characters
 import Lib.PadicHodge.Crystalline.Regularity
@@ -39,7 +39,7 @@ Proves `detMatrixRep_isKilledBy_of_unramified`: global Artin reciprocity + Chebo
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField Polynomial
-  Lib.HilbertGalois Lib.BrumerStark Lib.BrumerStark.Galois Lib.HilbertGalois.Rational
+  Lib.HilbertGalois Lib.BrumerStark Lib.BrumerStark.Galois Lib.HilbertGalois.Glue
 open scoped Quaternion Matrix nonZeroDivisors NumberField Lib.HilbertGalois
 
 namespace Lib.HilbertGalois.BaseChange

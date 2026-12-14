@@ -28,7 +28,7 @@ Proves:
 noncomputable section
 
 open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix
-  Lib.HilbertGalois.BaseChange Lib.HilbertModularForms Lib.HilbertGalois.Rational
+  Lib.HilbertGalois.BaseChange Lib.HilbertModularForms Lib.HilbertGalois.Glue
 open scoped NumberField nonZeroDivisors Matrix Pointwise
 
 namespace Lib.HilbertGalois.Carayol

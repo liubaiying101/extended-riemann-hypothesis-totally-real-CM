@@ -3,7 +3,7 @@ module
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 public import Lib.HilbertGalois.Interface.WildOrdinarity
-public import Lib.HilbertGalois.Rational.GlueDvrHelpers
+public import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Lib.HilbertGalois.Carayol.FieldOddDescent
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Ring.IsFormallyReal
@@ -15,7 +15,7 @@ import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 /-!
 # Integral `GL₂(O')` model and `IsSemisimpleGalRep` over arbitrary `F` (`W3c_Existence`, part 5)
 
-Generalizes `Lib.HilbertGalois.Rational.GlueIntegralModel` from `ℚ` to any number field `F` and
+Generalizes `Lib.HilbertGalois.Glue.GlueIntegralModel` from `ℚ` to any number field `F` and
 ALL primes `ℓ` (including `ℓ = 2`), and proves `IsSemisimpleGalRep ρ` from
 `New.IsTraceNondeg (map j ∘ ρ)`.
 -/
@@ -25,7 +25,7 @@ ALL primes `ℓ` (including `ℓ = 2`), and proves `IsSemisimpleGalRep ρ` from
 noncomputable section
 
 open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix
-  Lib.BrumerStark Lib.HilbertGalois.Rational
+  Lib.BrumerStark Lib.HilbertGalois.Glue
 open scoped NumberField Matrix Topology
 
 namespace Lib.HilbertGalois.Carayol

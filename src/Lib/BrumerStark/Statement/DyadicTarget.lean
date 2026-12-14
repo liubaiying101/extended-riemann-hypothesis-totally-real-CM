@@ -3,6 +3,7 @@ module
 public import Lib.BrumerStark.Interface.EisensteinCongruenceDatum
 public import Lib.BrumerStark.Interface.RitterWeissDatum
 public import Lib.BrumerStark.LayerFields
+public import Lib.BrumerStark.Statement.GoodBase
 
 /-!
 # Dyadic Brumer–Stark Target and Component Propositions
@@ -105,6 +106,39 @@ def DyadicTargetOneSubConj : Prop :=
         (Θ_sharp.coeff (σ * γ ^ n) - Θ_sharp.coeff σ
           - Θ_sharp.coeff (σ * (γ ^ n * cmConjAut F H)) + Θ_sharp.coeff (σ * cmConjAut F H)) ∈
       classesAboveTwo H
+
+/-- `DyadicTargetOneSubConj` restricted to totally real base fields `F` in the class `C`. -/
+def DyadicTargetOneSubConjFor (C : BaseFieldClass) : Prop :=
+  ∀ (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H]
+    [Algebra F H] [IsAbelianGalois F H] (_hC : C.pred F) (_hF : 1 < Module.finrank ℚ F)
+    (_hG_two : IsPGroup 2 (H ≃ₐ[F] H))
+    (S : Finset (HeightOneSpectrum (𝓞 F)))
+    (_hS_two : ∀ v ∈ S, (2 : 𝓞 F) ∈ v.asIdeal)
+    (_hS_all : ∀ v : HeightOneSpectrum (𝓞 F), (2 : 𝓞 F) ∈ v.asIdeal → v ∈ S)
+    (_hS_ram : ∀ v : HeightOneSpectrum (𝓞 F), v ∉ S → Algebra.IsUnramifiedIn (𝓞 H) v.asIdeal)
+    (q : HeightOneSpectrum (𝓞 F)) (_hqS : q ∉ S)
+    (_hq_DR : ∃ r : ℕ, r.Prime ∧ (r : 𝓞 F) ∈ q.asIdeal ∧ Module.finrank ℚ F + 1 < r)
+    (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : ∀ χ : (H ≃ₐ[F] H) →* ℂˣ,
+      IsSmoothedLValueAtZero F H S q χ (∑ σ : H ≃ₐ[F] H, (Θ_sharp.coeff σ : ℂ) * (χ σ : ℂ)))
+    (γ : H ≃ₐ[F] H)
+    (_hγ : ∀ σ : H ≃ₐ[F] H, ∃ (ε : Bool) (k : ℕ),
+      σ = (if ε then cmConjAut F H else 1) * γ ^ k)
+    (_hc : ∀ k : ℕ, γ ^ k ≠ cmConjAut F H)
+    (n : ℕ)
+    (_hτ : ∀ Q : Ideal (𝓞 H), Q.IsPrime → (2 : 𝓞 H) ∈ Q → ∀ a : 𝓞 H,
+      RingOfIntegers.mapRingEquiv (γ ^ n).toRingEquiv a - a ∈ Q)
+    (x : ClassGroup (𝓞 H)) (_hx_two : ∃ k : ℕ, x ^ (2 ^ k) = 1),
+    ∏ σ : H ≃ₐ[F] H, galoisActClassGroup σ⁻¹ x ^
+        (Θ_sharp.coeff (σ * γ ^ n) - Θ_sharp.coeff σ
+          - Θ_sharp.coeff (σ * (γ ^ n * cmConjAut F H)) + Θ_sharp.coeff (σ * cmConjAut F H)) ∈
+      classesAboveTwo H
+
+theorem dyadicTargetOneSubConjFor_all_iff :
+    DyadicTargetOneSubConjFor .all ↔ DyadicTargetOneSubConj :=
+  ⟨fun h F H _ _ _ _ _ _ _ _ ↦ h F H trivial,
+   fun h F H _ _ _ _ _ _ _ _ _ ↦ h F H⟩
 
 /-- **`DyadicTarget`** (`2-RAM`, `(1 - c)`-form) at the live call site. For arbitrary
 `[CMFieldWithRoot5040 E]`, `H_b = layerField 2 E b = E(μ_{2^b})`, `F = E⁺`,
@@ -228,6 +262,27 @@ def DyadicFittingHiProp : Prop :=
           (dyadicHiRing F H D.τ ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] RW.Nabla) x →
         x ∈ Ideal.span {θ}
 
+/-- `DyadicFittingHiProp` restricted to totally real base fields `F` in the class `C`. -/
+def DyadicFittingHiFor (C : BaseFieldClass) : Prop :=
+  ∀ (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (_hC : C.pred F)
+    (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H D.S D.T Θ_sharp)
+    (RW : RitterWeissDatum₂ F H D.S D.T),
+    ∃ θ : dyadicHiRing F H D.τ,
+      (2 : dyadicHiRing F H D.τ) ^ Module.finrank ℚ F * θ =
+        algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H)) (dyadicHiRing F H D.τ)
+          (groupRingInvolution ℤ (H ≃ₐ[F] H) Θ_sharp) ∧
+      ∀ x : dyadicHiRing F H D.τ,
+        MemFittingIdealZero (dyadicHiRing F H D.τ)
+          (dyadicHiRing F H D.τ ⊗[MonoidAlgebra ℤ (H ≃ₐ[F] H)] RW.Nabla) x →
+        x ∈ Ideal.span {θ}
+
+theorem dyadicFittingHiFor_all_iff : DyadicFittingHiFor .all ↔ DyadicFittingHiProp :=
+  ⟨fun h F H _ _ _ _ _ _ _ _ ↦ h F H trivial,
+   fun h F H _ _ _ _ _ _ _ _ _ ↦ h F H⟩
+
 /-! ### Annihilation of the `2`-part of `Cl_S^T(H)` -/
 
 /-- **Annihilation of `Cl_S^T(H)[2^∞]` by `(1 - c)(τ - 1) Θ_{S,T}`** (BS2 (0.2) `L22–23`, first
@@ -261,6 +316,29 @@ def DyadicAnnihilationProp : Prop :=
 BS2 `L358–360`). -/
 def DyadicEqualityProp : Prop :=
   RitterWeissProp₂ → DyadicFittingHiProp → DyadicAnnihilationProp
+
+/-- `DyadicAnnihilationProp` restricted to totally real base fields `F` in the class `C`. -/
+def DyadicAnnihilationFor (C : BaseFieldClass) : Prop :=
+  ∀ (F H : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F]
+    [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra F H] [IsAbelianGalois F H]
+    (_hC : C.pred F)
+    (D : DyadicData F H) (Θ_sharp : MonoidAlgebra ℤ (H ≃ₐ[F] H))
+    (_hΘ : IsStickelbergerSharpT F H D.S D.T Θ_sharp)
+    (y : RayClassGroupS F H D.S D.T) (_hy : ∃ k : ℕ, y ^ (2 ^ k) = 1),
+    ∏ σ : H ≃ₐ[F] H, rayClassAutS F H D.S D.T σ⁻¹ y ^
+        (Θ_sharp.coeff (σ * D.τ) - Θ_sharp.coeff σ
+          - Θ_sharp.coeff (σ * (D.τ * cmConjAut F H)) + Θ_sharp.coeff (σ * cmConjAut F H)) = 1
+
+theorem dyadicAnnihilationFor_all_iff : DyadicAnnihilationFor .all ↔ DyadicAnnihilationProp :=
+  ⟨fun h F H _ _ _ _ _ _ _ _ ↦ h F H trivial,
+   fun h F H _ _ _ _ _ _ _ _ _ ↦ h F H⟩
+
+/-- `DyadicEqualityProp` restricted to an extension-closed base-field class `C`. -/
+def DyadicEqualityFor (C : BaseFieldClass) : Prop :=
+  RitterWeissProp₂ → DyadicFittingHiFor C → DyadicAnnihilationFor C
+
+theorem dyadicEqualityFor_all_iff : DyadicEqualityFor .all ↔ DyadicEqualityProp :=
+  imp_congr_right fun _ ↦ imp_congr dyadicFittingHiFor_all_iff dyadicAnnihilationFor_all_iff
 
 /-! ### Inertia growth and cyclotomic-congruence target -/
 

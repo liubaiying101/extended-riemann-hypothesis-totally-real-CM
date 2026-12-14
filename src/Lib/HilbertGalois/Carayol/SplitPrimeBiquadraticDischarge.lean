@@ -32,7 +32,7 @@ cyclic base change (`TotallyRealRamifiedCyclicStep` + `V0CyclicBaseChangeStep`) 
 noncomputable section
 
 open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix Polynomial
-  Lib.HilbertGalois.BaseChange Lib.HilbertModularForms Lib.HilbertGalois.Rational
+  Lib.HilbertGalois.BaseChange Lib.HilbertModularForms Lib.HilbertGalois.Glue
 open scoped NumberField nonZeroDivisors Matrix Pointwise
 
 namespace Lib.HilbertGalois.Carayol
@@ -360,7 +360,7 @@ theorem splitPrimeBiquadraticBridgeProp_proved : SplitPrimeBiquadraticBridgeProp
 eliminates `SphericalAtUQuatCongruenceProp` and `SplitPrimeBiquadraticBridgeProp` completely. -/
 theorem hilbertGalRepExistence_of_jl_and_splitPrimeCarayol_proved (hJL : QuaternionJLProp)
     (hCar : CarayolSplitPrimeShimuraProp) : HilbertGalRepExistenceProp :=
-  hilbertGalRepExistence_of_jl_and_splitPrimeCarayol_of_twoPlace hJL
+  hilbertGalRepExistence_of_jl_and_splitPrimeCarayol_of_twoPlace
     (@exists_geom_rep_even_two_places_splitPrime_proved hJL hCar)
 
 end BiquadDischarge

@@ -59,11 +59,12 @@ private theorem hv_mem_C_pkChar {F : Type} [Field F] [NumberField F] [NumberFiel
   rwa [hP_const, smul_smul, inv_mul_cancel₀ hx_ne0, one_smul] at hsmul
 
 private theorem F_q_mem_forms {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
-    (hLat : IntegralLatticeFullProp) (P : PolarizationData F) (p : ℕ) [Fact p.Prime]
+    (P : PolarizationData F) (p : ℕ) [Fact p.Prime]
     (𝔠 : (Ideal (𝓞 F))⁰) (T : Finset (HeightOneSpectrum (𝓞 F)))
     (R : Type) [CommRing R] [IsReduced R] [Algebra ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
     (hsep : ∀ r : R, (∀ φ : R →+* ℂ, φ r = 0) → r = 0)
-    (ψR : NarrowRayClassGroup 𝔠 →* Rˣ) {x : R} {k' : ℕ} (hk'_pos : 0 < k')
+    (ψR : NarrowRayClassGroup 𝔠 →* Rˣ) {x : R} {k' : ℕ}
+    (hFull : IntegralLatticeFull P (1 + (k' : ℤ)) (wkLevel 𝔠 T ∅ .one))
     (v : GL (Fin 2) 𝔸ᶠ[𝓞 F, F] → R) (P_q G_k : QExpansion F R)
     (hspec_P : ∀ φ : R →+* ℂ,
       ∃ fP ∈ ModularFormsChar (1 + k') (wkLevel 𝔠 T ∅ .one)
@@ -76,7 +77,7 @@ private theorem F_q_mem_forms {F : Type} [Field F] [NumberField F] [NumberField.
   let 𝔫 := wkLevel 𝔠 T ∅ .one
   let ψₙ := wkChar 𝔠 T ∅ .one ψR
   have hP_forms : P_q ∈ formsOverChar P (1 + k') 𝔫 R ψₙ := by
-    refine mem_formsOverChar_of_integral_classical P (by omega) 𝔫 hLat hsep ψₙ P_q fun φ ↦ ?_
+    refine mem_formsOverChar_of_integralLatticeFull P 𝔫 hFull hsep ψₙ P_q fun φ ↦ ?_
     obtain ⟨fP, hfP_char, hqP, _⟩ := hspec_P φ
     exact Submodule.mem_map.mpr ⟨⟨fP, ModularForms_le_holomorphic _ _ hfP_char.1⟩, hfP_char, hqP⟩
   exact (formsOverChar P (1 + k') 𝔫 R ψₙ).sub_mem hP_forms
@@ -118,7 +119,6 @@ private theorem F_q_cusp_and_cong {F : Type} [Field F] [NumberField F] [NumberFi
 
 /-- Shared opaque-`R` congruence engine for `OddCase2` and `DyadicCongruence`. -/
 theorem cuspCongruence_of_W1_pure
-    (hLat : IntegralLatticeFullProp)
     (hOrd : OrdinaryCuspidalityProp)
     (p : ℕ) [Fact p.Prime] {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
     (P : PolarizationData F) (𝔠 : (Ideal (𝓞 F))⁰) (T : Finset (HeightOneSpectrum (𝓞 F)))
@@ -132,6 +132,7 @@ theorem cuspCongruence_of_W1_pure
     (ψR : NarrowRayClassGroup 𝔠 →* Rˣ)
     {x : R} (_hx_nzd : x ∈ R⁰) {m : ℕ} (hm : (p : R) ^ m ∈ Ideal.span {x})
     (k' : ℕ) (hk'_pos : 0 < k') (hk_par : (1 + k') % 2 = 1)
+    (hFull : IntegralLatticeFull P (1 + (k' : ℤ)) (wkLevel 𝔠 T ∅ .one))
     (hadmR : IsAdmissibleWeight p (1 + k') (wkLevel 𝔠 T ∅ .one) R)
     (K₀ : ℕ) (hK₀_le : K₀ ≤ 1 + k')
     (hK₀ : ∀ (k : ℕ), K₀ ≤ k → k % 2 = 1 → IsAdmissibleWeight p k (wkLevel 𝔠 T ∅ .one) R →
@@ -180,7 +181,7 @@ theorem cuspCongruence_of_W1_pure
   rw [Nat.cast_add, Nat.cast_one, ← hψₙ_factor] at hGk_forms hGk_const
   change G_k ∈ formsOverChar P (1 + k') 𝔫 R ψₙ at hGk_forms
   have hk_cast : ((1 + k' : ℕ) : ℤ) = 1 + (k' : ℤ) := by push_cast; ring
-  have hF_forms := F_q_mem_forms hLat P p 𝔠 T R hsep ψR hk'_pos v P_q G_k hspec_P hGk_forms
+  have hF_forms := F_q_mem_forms P p 𝔠 T R hsep ψR hFull v P_q G_k hspec_P hGk_forms
   have hF_van := diff_constTerm_vanish P p 𝔫 ψₙ x P_q G_k v hspec_P hGk_forms hGk_const
   have hF_cong := diff_coeffModEq P p 𝔠 T ψR hm V hV_c hV_0 G_k
   exact F_q_cusp_and_cong hOrd P p 𝔠 T hS_𝔠 hS_T R hsep ψR (by omega : 2 ≤ 1 + k') (P_q - x • G_k)

@@ -236,12 +236,244 @@ section OLevelGeomInput
 
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
 
+private lemma exists_and4_of_exists_and5 {α : Type*} {P₁ P₂ P₃ P₄ P₅ : α → Prop}
+    (h : ∃ x, P₁ x ∧ P₂ x ∧ P₃ x ∧ P₄ x ∧ P₅ x) :
+    ∃ x, P₁ x ∧ P₂ x ∧ P₃ x ∧ P₄ x :=
+  let ⟨x, h1, h2, h3, h4, _⟩ := h
+  ⟨x, h1, h2, h3, h4⟩
+
+private lemma elim_exists_and5 {α : Type*} {P₁ P₂ P₃ P₄ P₅ : α → Prop} {C : Prop}
+    (h : ∃ x, P₁ x ∧ P₂ x ∧ P₃ x ∧ P₄ x ∧ P₅ x)
+    (hC : ∀ x, P₁ x → P₂ x → P₄ x → P₅ x → C) : C :=
+  let ⟨x, h1, h2, _, h4, h5⟩ := h
+  hC x h1 h2 h4 h5
+
+private def mkS7AnalyticBridgeInput_extRing {p : ℕ} [Fact p.Prime] {P : PolarizationData F}
+    {𝔫 : (Ideal (𝓞 F))⁰} (E : UnramifiedPadicExt p)
+    (R : Type) [CommRing R] [IsReduced R] [Nontrivial R]
+    [Algebra ℤ_[p] R] [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
+    (ψ : NarrowRayClassGroup 𝔫 →* Rˣ)
+    (B : S7BaseChangeInput p 𝔫 (extRing E R))
+    (uScale : ∀ r : Fin B.m, ℕ →
+      C_pkSpace p (2 * r.1 + 1 : ℤ) 𝔫 (extRing E R) ≃ₗ[extRing E R]
+        C_pkSpace p (2 * r.1 + 1 : ℤ) 𝔫 (extRing E R))
+    (huScale_eq : ∀ (r : Fin B.m) (q : ℕ) (g : NarrowRayClassGroup 𝔫) x,
+      uScale r q (diamondCuspAction p (2 * r.1 + 1 : ℤ) 𝔫 (extRing E R) g x) =
+        diamondCuspAction p (2 * r.1 + 1 : ℤ) 𝔫 (extRing E R) g (uScale r q x))
+    (huScale_A : ∀ (r : Fin B.m) (q : ℕ) (a : B.A_bdry) x,
+      uScale r q (cuspPointwiseAct (2 * r.1 + 1 : ℤ) (B.σ_cusp a) x) =
+        cuspPointwiseAct (2 * r.1 + 1 : ℤ) (B.σ_cusp a) (uScale r q x))
+    (qExpSec : ∀ (q : ℕ) (r : Fin B.m),
+      Γ((TauCeti.tensorPow B.ℒ q).obj ⊗ B.ℰ r, ⊤) → QExpansion F (extRing E R))
+    (hqExpSec_mem : ∀ (q : ℕ) (r : Fin B.m)
+      (s : Γ((TauCeti.tensorPow B.ℒ q).obj ⊗ B.ℰ r, ⊤)),
+      2 ≤ 2 * (B.m * q + r.1) + 1 →
+      (∀ g : NarrowRayClassGroup 𝔫,
+        sectionsAction ⊤ (tensorLeftAction (TauCeti.tensorPow B.ℒ q).obj (B.ρℰ r)) g s =
+          B.eR' (((Units.map (algebraMap R (extRing E R)).toMonoidHom).comp ψ g :
+            (extRing E R)ˣ) : extRing E R) • s) →
+      qExpSec q r s ∈ formsOverChar P (2 * (B.m * q + r.1) + 1 : ℤ) 𝔫 (extRing E R)
+        ((Units.map (algebraMap R (extRing E R)).toMonoidHom).comp ψ))
+    (hconstSec : ∀ (q : ℕ) (r : Fin B.m)
+      (s : Γ((TauCeti.tensorPow B.ℒ q).obj ⊗ B.ℰ r, ⊤)),
+      2 ≤ 2 * (B.m * q + r.1) + 1 →
+      (∀ g : NarrowRayClassGroup 𝔫,
+        sectionsAction ⊤ (tensorLeftAction (TauCeti.tensorPow B.ℒ q).obj (B.ρℰ r)) g s =
+          B.eR' (((Units.map (algebraMap R (extRing E R)).toMonoidHom).comp ψ g :
+            (extRing E R)ˣ) : extRing E R) • s) →
+      ∀ (φ' : extRing E R →+* ℂ) (f : AdelicFn F),
+        f ∈ ModularFormsChar (2 * (B.m * q + r.1) + 1 : ℤ) 𝔫
+          ((Units.map φ'.toMonoidHom).comp
+            ((Units.map (algebraMap R (extRing E R)).toMonoidHom).comp ψ)) →
+        qExp P (2 * (B.m * q + r.1) + 1 : ℤ) f = QExpansion.map φ' (qExpSec q r s) →
+        constTermMap P p (2 * (B.m * q + r.1) + 1 : ℤ) 𝔫 f =
+          φ' ∘ ((cuspBdryEquiv B r (uScale r) (huScale_eq r) (huScale_A r) q).symm
+            (((sectionsFunctor ⊤).map
+              ((tensorLeft (TauCeti.tensorPow B.ℒ q).obj).map (B.φ r))).hom s)).1) :
+    S7AnalyticBridgeInput P
+      ((Units.map (algebraMap R (extRing E R)).toMonoidHom).comp ψ) B where
+  uScale := uScale
+  huScale_eq := huScale_eq
+  huScale_A := huScale_A
+  qExpSec := qExpSec
+  hqExpSec_mem := hqExpSec_mem
+  hconstSec := hconstSec
+
+private def oLevel_uScale {p : ℕ} [Fact p.Prime] {P : PolarizationData F} {𝔫 : (Ideal (𝓞 F))⁰}
+    {L : S7LevelCoverInput p F 𝔫} {Q : S7QuotientProjModel L}
+    {D : S7OLevelBoundaryData P L Q} (F_an : S7OLevelAnalyticFrameInput D)
+    (R : Type) [CommRing R] [IsReduced R] [Nontrivial R]
+    [Algebra ℤ_[p] R] [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
+    (hpos : ∀ u : (𝓞 F)ˣ, (u : 𝓞 F) - 1 ∈ (pPartIdeal p 𝔫).1 →
+      0 < Algebra.norm ℚ ((u : 𝓞 F) : F))
+    (r : Fin (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m) (q : ℕ) :
+    C_pkSpace p (2 * r.1 + 1 : ℤ) 𝔫 (extRing L.E R) ≃ₗ[extRing L.E R]
+      C_pkSpace p (2 * r.1 + 1 : ℤ) 𝔫 (extRing L.E R) :=
+  cuspUnitMulEquiv (fun g ↦ uNormOfFrame F_an R hpos r g ^ q)
+    (fun g w hw ↦ congrArg (· ^ q) (uNormOfFrame_K1 F_an R hpos r g w hw))
+    (fun g b hb ↦ congrArg (· ^ q) (uNormOfFrame_borel F_an R hpos r g b hb))
+
+private theorem oLevel_huScale_eq {p : ℕ} [Fact p.Prime] {P : PolarizationData F}
+    {𝔫 : (Ideal (𝓞 F))⁰} {L : S7LevelCoverInput p F 𝔫} {Q : S7QuotientProjModel L}
+    {D : S7OLevelBoundaryData P L Q} (F_an : S7OLevelAnalyticFrameInput D)
+    (R : Type) [CommRing R] [IsReduced R] [Nontrivial R]
+    [Algebra ℤ_[p] R] [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
+    (hpos : ∀ u : (𝓞 F)ˣ, (u : 𝓞 F) - 1 ∈ (pPartIdeal p 𝔫).1 →
+      0 < Algebra.norm ℚ ((u : 𝓞 F) : F))
+    (r : Fin (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m) (q : ℕ)
+    (g : NarrowRayClassGroup 𝔫) x :
+    oLevel_uScale F_an R hpos r q
+        (diamondCuspAction p (2 * r.1 + 1 : ℤ) 𝔫 (extRing L.E R) g x) =
+      diamondCuspAction p (2 * r.1 + 1 : ℤ) 𝔫 (extRing L.E R) g
+        (oLevel_uScale F_an R hpos r q x) :=
+  cuspUnitMulEquiv_diamond (fun g ↦ uNormOfFrame F_an R hpos r g ^ q)
+    (fun g w hw ↦ congrArg (· ^ q) (uNormOfFrame_K1 F_an R hpos r g w hw))
+    (fun g b hb ↦ congrArg (· ^ q) (uNormOfFrame_borel F_an R hpos r g b hb))
+    (fun 𝔞 g ↦ congrArg (· ^ q) (uNormOfFrame_dia F_an R hpos r 𝔞 g)) g x
+
+private theorem oLevel_huScale_A {p : ℕ} [Fact p.Prime] {P : PolarizationData F}
+    {𝔫 : (Ideal (𝓞 F))⁰} {L : S7LevelCoverInput p F 𝔫} {Q : S7QuotientProjModel L}
+    {D : S7OLevelBoundaryData P L Q} (F_an : S7OLevelAnalyticFrameInput D)
+    (R : Type) [CommRing R] [IsReduced R] [Nontrivial R]
+    [Algebra ℤ_[p] R] [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
+    (hpos : ∀ u : (𝓞 F)ˣ, (u : 𝓞 F) - 1 ∈ (pPartIdeal p 𝔫).1 →
+      0 < Algebra.norm ℚ ((u : 𝓞 F) : F))
+    (r : Fin (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m) (q : ℕ)
+    (a : (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).A_bdry) x :
+    oLevel_uScale F_an R hpos r q
+        (cuspPointwiseAct (2 * r.1 + 1 : ℤ)
+          ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).σ_cusp a) x) =
+      cuspPointwiseAct (2 * r.1 + 1 : ℤ)
+        ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).σ_cusp a)
+        (oLevel_uScale F_an R hpos r q x) :=
+  cuspUnitMulEquiv_pointwise (fun g ↦ uNormOfFrame F_an R hpos r g ^ q)
+    (fun g w hw ↦ congrArg (· ^ q) (uNormOfFrame_K1 F_an R hpos r g w hw))
+    (fun g b hb ↦ congrArg (· ^ q) (uNormOfFrame_borel F_an R hpos r g b hb))
+    ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).σ_cusp a) x
+
+private theorem oLevel_hqExpSec_mem {p : ℕ} [Fact p.Prime] {P : PolarizationData F}
+    {𝔫 : (Ideal (𝓞 F))⁰}
+    (hg : 2 ≤ Module.finrank ℚ F) (hLat : ∀ k : ℤ, 2 ≤ k → IntegralLatticeFull P k 𝔫)
+    (T : S7AutCTransportInput p F P 𝔫) (hsqf : PrimeToPSquarefreeProp F p 𝔫)
+    {L : S7LevelCoverInput p F 𝔫} {Q : S7QuotientProjModel L}
+    (D : S7OLevelBoundaryData P L Q) (F_an : S7OLevelAnalyticFrameInput D)
+    (R : Type) [CommRing R] [IsReduced R] [Nontrivial R]
+    [Algebra ℤ_[p] R] [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
+    (hpos : ∀ u : (𝓞 F)ˣ, (u : 𝓞 F) - 1 ∈ (pPartIdeal p 𝔫).1 →
+      0 < Algebra.norm ℚ ((u : 𝓞 F) : F))
+    (ψ₀ : NarrowRayClassGroup (pPartIdeal p 𝔫) →* Rˣ)
+    (q : ℕ) (r : Fin (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m)
+    (s : Γ((TauCeti.tensorPow (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).ℒ q).obj ⊗
+      (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).ℰ r, ⊤))
+    (hk2 : 2 ≤ 2 * ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m * q + r.1) + 1)
+    (ha_eig : ∀ g : NarrowRayClassGroup 𝔫,
+      sectionsAction ⊤ (tensorLeftAction
+        (TauCeti.tensorPow (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).ℒ q).obj
+        ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).ρℰ r)) g s =
+        (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).eR'
+          (((Units.map (algebraMap R (extRing L.E R)).toMonoidHom).comp
+            ((ψ₀.comp (TauCeti.GlobalNumberFields.classMap (narrowRayModulus_pPartIdeal_dvd p 𝔫))) :
+              NarrowRayClassGroup 𝔫 →* Rˣ) g :
+            (extRing L.E R)ˣ) : extRing L.E R) • s) :
+    qExpSecOfFrame F_an R hpos q r s ∈
+      formsOverChar P
+        (2 * ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m * q + r.1) + 1 : ℤ)
+        𝔫 (extRing L.E R)
+        ((Units.map (algebraMap R (extRing L.E R)).toMonoidHom).comp
+          ((ψ₀.comp (TauCeti.GlobalNumberFields.classMap (narrowRayModulus_pPartIdeal_dvd p 𝔫))) :
+            NarrowRayClassGroup 𝔫 →* Rˣ)) :=
+  mem_formsOverChar_extRing_of_holo_components hg L.E P
+    𝔫 (hLat _ (Int.ofNat_le.mpr hk2)) R _ (qExpSecOfFrame F_an R hpos q r s) fun φ' ↦
+    exists_and4_of_exists_and5
+      (holoSpec_of_oLevelFrame hg P D F_an T hsqf R hpos ψ₀ q r s hk2 ha_eig φ')
+
+private theorem oLevel_hconstSec {p : ℕ} [Fact p.Prime] {P : PolarizationData F}
+    {𝔫 : (Ideal (𝓞 F))⁰}
+    (hg : 2 ≤ Module.finrank ℚ F)
+    (T : S7AutCTransportInput p F P 𝔫) (hsqf : PrimeToPSquarefreeProp F p 𝔫)
+    {L : S7LevelCoverInput p F 𝔫} {Q : S7QuotientProjModel L}
+    (D : S7OLevelBoundaryData P L Q) (F_an : S7OLevelAnalyticFrameInput D)
+    (R : Type) [CommRing R] [IsReduced R] [Nontrivial R]
+    [Algebra ℤ_[p] R] [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
+    (hpos : ∀ u : (𝓞 F)ˣ, (u : 𝓞 F) - 1 ∈ (pPartIdeal p 𝔫).1 →
+      0 < Algebra.norm ℚ ((u : 𝓞 F) : F))
+    (ψ₀ : NarrowRayClassGroup (pPartIdeal p 𝔫) →* Rˣ)
+    (q : ℕ) (r : Fin (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m)
+    (s : Γ((TauCeti.tensorPow (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).ℒ q).obj ⊗
+      (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).ℰ r, ⊤))
+    (hk2 : 2 ≤ 2 * ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m * q + r.1) + 1)
+    (ha_eig : ∀ g : NarrowRayClassGroup 𝔫,
+      sectionsAction ⊤ (tensorLeftAction
+        (TauCeti.tensorPow (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).ℒ q).obj
+        ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).ρℰ r)) g s =
+        (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).eR'
+          (((Units.map (algebraMap R (extRing L.E R)).toMonoidHom).comp
+            ((ψ₀.comp (TauCeti.GlobalNumberFields.classMap (narrowRayModulus_pPartIdeal_dvd p 𝔫))) :
+              NarrowRayClassGroup 𝔫 →* Rˣ) g :
+            (extRing L.E R)ˣ) : extRing L.E R) • s)
+    (φ' : extRing L.E R →+* ℂ) (f : AdelicFn F)
+    (hf : f ∈ ModularFormsChar
+      (2 * ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m * q + r.1) + 1 : ℤ) 𝔫
+      ((Units.map φ'.toMonoidHom).comp
+        ((Units.map (algebraMap R (extRing L.E R)).toMonoidHom).comp
+          ((ψ₀.comp (TauCeti.GlobalNumberFields.classMap (narrowRayModulus_pPartIdeal_dvd p 𝔫))) :
+            NarrowRayClassGroup 𝔫 →* Rˣ))))
+    (hq : qExp P
+        (2 * ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m * q + r.1) + 1 : ℤ) f =
+      QExpansion.map φ' (qExpSecOfFrame F_an R hpos q r s)) :
+    constTermMap P p
+        (2 * ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).m * q + r.1) + 1 : ℤ) 𝔫 f =
+      φ' ∘ ((cuspBdryEquiv (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos) r
+        (oLevel_uScale F_an R hpos r)
+        (oLevel_huScale_eq F_an R hpos r)
+        (oLevel_huScale_A F_an R hpos r) q).symm
+        (((sectionsFunctor ⊤).map
+          ((tensorLeft (TauCeti.tensorPow
+            (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).ℒ q).obj).map
+            ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).φ r))).hom s)).1 :=
+  elim_exists_and5
+    (holoSpec_of_oLevelFrame hg P D F_an T hsqf R hpos ψ₀ q r s hk2 ha_eig φ')
+    fun _ hholo hgam hqI hconstI ↦
+      (constTermMap_eq_of_holo_components (p := p) hg P hf hholo hgam
+        (hq.trans hqI.symm)).trans hconstI
+
+/-- Existence of `S7AnalyticBridgeInput` on `extRing L.E R` from `O_unr`-level analytic frame data
+`F_an`, keeping the `cuspBdryEquiv` proof outside `def`-level proof abstraction. -/
+theorem nonempty_s7AnalyticBridge_oLevel {p : ℕ} [Fact p.Prime] {P : PolarizationData F}
+    {𝔫 : (Ideal (𝓞 F))⁰}
+    (hg : 2 ≤ Module.finrank ℚ F) (hLat : ∀ k : ℤ, 2 ≤ k → IntegralLatticeFull P k 𝔫)
+    (T : S7AutCTransportInput p F P 𝔫) (hsqf : PrimeToPSquarefreeProp F p 𝔫)
+    {L : S7LevelCoverInput p F 𝔫} {Q : S7QuotientProjModel L}
+    (D : S7OLevelBoundaryData P L Q) (F_an : S7OLevelAnalyticFrameInput D)
+    (R : Type) [CommRing R] [IsReduced R] [Nontrivial R]
+    [Algebra ℤ_[p] R] [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
+    (hpos : ∀ u : (𝓞 F)ˣ, (u : 𝓞 F) - 1 ∈ (pPartIdeal p 𝔫).1 →
+      0 < Algebra.norm ℚ ((u : 𝓞 F) : F))
+    (ψ₀ : NarrowRayClassGroup (pPartIdeal p 𝔫) →* Rˣ) :
+    let ψ : NarrowRayClassGroup 𝔫 →* Rˣ :=
+      ψ₀.comp (TauCeti.GlobalNumberFields.classMap (narrowRayModulus_pPartIdeal_dvd p 𝔫))
+    let ψ' : NarrowRayClassGroup 𝔫 →* (extRing L.E R)ˣ :=
+      (Units.map (algebraMap R (extRing L.E R)).toMonoidHom).comp ψ
+    Nonempty (S7AnalyticBridgeInput P ψ'
+      (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos)) := by
+  have h1 := mkS7AnalyticBridgeInput_extRing (P := P) L.E R
+    ((ψ₀.comp (TauCeti.GlobalNumberFields.classMap (narrowRayModulus_pPartIdeal_dvd p 𝔫))) :
+      NarrowRayClassGroup 𝔫 →* Rˣ)
+    (D.toQuotientBoundarySheafData.toBaseChangeInput R hpos)
+    (oLevel_uScale F_an R hpos)
+    (oLevel_huScale_eq F_an R hpos)
+    (oLevel_huScale_A F_an R hpos)
+    (qExpSecOfFrame F_an R hpos)
+    (oLevel_hqExpSec_mem hg hLat T hsqf D F_an R hpos ψ₀)
+  have h2 := oLevel_hconstSec hg T hsqf D F_an R hpos ψ₀
+  exact ⟨h1 h2⟩
+
 /-- Direct constructor of `S7GeomInput p F P 𝔫` for ANY projective quotient model
 `Q : S7QuotientProjModel L` (not restricted to `mkS7QuotientProjPowModel`) from
 `D : S7OLevelBoundaryData P L Q`, `F_an : S7OLevelAnalyticFrameInput D`, and `O_unr`-level
 `S7OLevelCuspChartInput` charts. -/
 def s7GeomInput_of_oLevel {p : ℕ} [Fact p.Prime] {P : PolarizationData F} {𝔫 : (Ideal (𝓞 F))⁰}
-    (hg : 2 ≤ Module.finrank ℚ F) (hLat : IntegralLatticeFullProp)
+    (hg : 2 ≤ Module.finrank ℚ F) (hLat : ∀ k : ℤ, 2 ≤ k → IntegralLatticeFull P k 𝔫)
     (T : S7AutCTransportInput p F P 𝔫) (hsqf : PrimeToPSquarefreeProp F p 𝔫)
     {L : S7LevelCoverInput p F 𝔫} {Q : S7QuotientProjModel L}
     (D : S7OLevelBoundaryData P L Q)
@@ -255,32 +487,7 @@ def s7GeomInput_of_oLevel {p : ℕ} [Fact p.Prime] {P : PolarizationData F} {�
   cuspSplit := fun R _ _ _ _ _ _ hpos r y hy ↦
     cuspSplit_of_oLevel_charts D hCharts R hpos r y hy
   analyticBridge := fun R _ _ _ _ _ _ hpos ψ₀ ↦
-    { uScale := fun r q ↦
-        cuspUnitMulEquiv (fun g ↦ uNormOfFrame F_an R hpos r g ^ q)
-          (fun g w hw ↦ by rw [uNormOfFrame_K1 F_an R hpos r g w hw])
-          (fun g b hb ↦ by rw [uNormOfFrame_borel F_an R hpos r g b hb])
-      huScale_eq := fun r q ↦
-        cuspUnitMulEquiv_diamond (fun g ↦ uNormOfFrame F_an R hpos r g ^ q)
-          (fun g w hw ↦ by rw [uNormOfFrame_K1 F_an R hpos r g w hw])
-          (fun g b hb ↦ by rw [uNormOfFrame_borel F_an R hpos r g b hb])
-          (fun 𝔞 g ↦ by rw [uNormOfFrame_dia F_an R hpos r 𝔞 g])
-      huScale_A := fun r q a ↦
-        cuspUnitMulEquiv_pointwise (fun g ↦ uNormOfFrame F_an R hpos r g ^ q)
-          (fun g w hw ↦ by rw [uNormOfFrame_K1 F_an R hpos r g w hw])
-          (fun g b hb ↦ by rw [uNormOfFrame_borel F_an R hpos r g b hb])
-          ((D.toQuotientBoundarySheafData.toBaseChangeInput R hpos).σ_cusp a)
-      qExpSec := fun q r s ↦ qExpSecOfFrame F_an R hpos q r s
-      hqExpSec_mem := fun q r s hk2 ha_eig ↦ by
-        refine mem_formsOverChar_extRing_of_holo_components hg L.E P
-          (by exact_mod_cast hk2) 𝔫 hLat R _ (qExpSecOfFrame F_an R hpos q r s) fun φ' ↦ ?_
-        obtain ⟨fComp, hholo, hgam, hdia, hq, _⟩ :=
-          holoSpec_of_oLevelFrame hg P D F_an T hsqf R hpos ψ₀ q r s hk2 ha_eig φ'
-        exact ⟨fComp, hholo, hgam, hdia, hq⟩
-      hconstSec := fun q r s hk2 ha_eig φ' f hf hq ↦ by
-        obtain ⟨fComp, hholo, hgam, _, hqI, hconstI⟩ :=
-          holoSpec_of_oLevelFrame hg P D F_an T hsqf R hpos ψ₀ q r s hk2 ha_eig φ'
-        have h1 := constTermMap_eq_of_holo_components (p := p) hg P hf hholo hgam (hq.trans hqI.symm)
-        exact h1.trans hconstI }
+    (nonempty_s7AnalyticBridge_oLevel hg hLat T hsqf D F_an R hpos ψ₀).some
 
 end OLevelGeomInput
 
@@ -343,12 +550,21 @@ def toOLevelBoundaryData (C : Design2NormModelContract P p 𝔫 hg) :
     S7OLevelBoundaryData P C.levelCover C.Q :=
   mkOLevelBoundaryData_ofMultiCusp (P := P) C.hπ_over C.chart C.hsec_dia C.hodge C.cuspMap
 
+/-- Assembles `S7GeomInput p F P 𝔫` directly from `Design2NormModelContract`, fixed-`(F, P, 𝔫)`
+integral-lattice fullness `hLat`, `T : S7AutCTransportInput p F P 𝔫`, and
+`hsqf : PrimeToPSquarefreeProp F p 𝔫`. -/
+def toS7GeomInputOfFull (C : Design2NormModelContract P p 𝔫 hg)
+    (hLat : ∀ k : ℤ, 2 ≤ k → IntegralLatticeFull P k 𝔫)
+    (T : S7AutCTransportInput p F P 𝔫) (hsqf : PrimeToPSquarefreeProp F p 𝔫) :
+    S7GeomInput p F P 𝔫 :=
+  s7GeomInput_of_oLevel hg hLat T hsqf C.toOLevelBoundaryData C.frame C.hCharts
+
 /-- Assembles `S7GeomInput p F P 𝔫` directly from `Design2NormModelContract`, `hLat`,
 `T : S7AutCTransportInput p F P 𝔫`, and `hsqf : PrimeToPSquarefreeProp F p 𝔫`. -/
 def toS7GeomInput (C : Design2NormModelContract P p 𝔫 hg) (hLat : IntegralLatticeFullProp)
     (T : S7AutCTransportInput p F P 𝔫) (hsqf : PrimeToPSquarefreeProp F p 𝔫) :
     S7GeomInput p F P 𝔫 :=
-  s7GeomInput_of_oLevel hg hLat T hsqf C.toOLevelBoundaryData C.frame C.hCharts
+  C.toS7GeomInputOfFull (fun k hk ↦ (hLat F P k hk 𝔫).1) T hsqf
 
 end Design2NormModelContract
 

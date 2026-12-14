@@ -121,7 +121,8 @@ private theorem oddFullChar_eq_comp_wkChar (S : OddHMFSetup ℓ F H) :
 congruences (108)–(109), scalar detection, and `U`-detection. -/
 theorem exists_odd_ordinary_cuspForm_case1 (S : OddHMFSetup ℓ F H)
     (h𝔠 : ∀ v : HeightOneSpectrum (𝓞 F), v.asIdeal ∣ S.𝔠.1 ↔ v ∈ S.Sram)
-    (hSram : S.Sram = ∅) (h1 : EisCuspCongruenceCase1Prop) (m : ℕ) :
+    (hSram : S.Sram = ∅) {C : BaseFieldClass} (hC : C.pred F)
+    (h1 : EisCuspCongruenceCase1For C) (m : ℕ) :
     ∃ (k : ℕ) (hk : 1 < k), (ℓ - 1) * ℓ ^ m ∣ k - 1 ∧
       ∃ x ∈ S.R⁰, ∃ Fk ∈ oddOrdCuspForms S h𝔠 (k := (k : ℤ)) (by omega),
         (∀ v : HeightOneSpectrum (𝓞 F), v ∉ S.D.T → (ℓ : 𝓞 F) ∉ v.asIdeal →
@@ -143,7 +144,7 @@ theorem exists_odd_ordinary_cuspForm_case1 (S : OddHMFSetup ℓ F H)
   have : IsAdicComplete (Ideal.span {(ℓ : S.R)}) S.R := isAdicComplete_span_prime_of_finite (p := ℓ) S.R
   have : Finite (S.R ⧸ Ideal.span {(ℓ : S.R)}) := finite_quot_span_prime_of_finite (p := ℓ) S.R
   obtain ⟨m_Θ, hm_Θ⟩ := Ribet.exists_pow_ell_mem_span_theta S.hG'_coprime S.hG'_index S.χ _
-  obtain ⟨M₁, N₁, hM₁, hN₁⟩ := h1 ℓ F H S hSram
+  obtain ⟨M₁, N₁, hM₁, hN₁⟩ := h1 ℓ F H hC S hSram
   obtain ⟨k, hk, hdvd_m, hdvd_N1, hk_tot, hm_le_k⟩ := pick_odd_weight ℓ hM₁ N₁ m m_Θ
   obtain ⟨x, hx, Ftilde, hFtilde_mem, hFtilde_cong⟩ := hN₁ k hk hdvd_N1
   have hFtilde_lift : Ftilde ∈ cuspFormsOverChar S.P k (oddFullLevel S) S.R (oddFullChar S) :=
@@ -288,7 +289,8 @@ theorem exists_odd_ordinary_cuspForm_case1 (S : OddHMFSetup ℓ F H)
 (108)–(109), scalar detection, and `U`-detection. -/
 theorem exists_odd_ordinary_cuspForm_case2 (S : OddHMFSetup ℓ F H)
     (h𝔠 : ∀ v : HeightOneSpectrum (𝓞 F), v.asIdeal ∣ S.𝔠.1 ↔ v ∈ S.Sram)
-    (hSram : S.Sram.Nonempty) (h2 : EisCuspCongruenceCase2Prop) (m : ℕ) :
+    (hSram : S.Sram.Nonempty) {C : BaseFieldClass} (hC : C.pred F)
+    (h2 : EisCuspCongruenceCase2For C) (m : ℕ) :
     ∃ (k : ℕ) (hk : 1 < k), (ℓ - 1) * ℓ ^ m ∣ k - 1 ∧
       ∃ x ∈ S.R⁰, ∃ Fk ∈ oddOrdCuspForms S h𝔠 (k := (k : ℤ)) (by omega),
         (∀ v : HeightOneSpectrum (𝓞 F), v ∉ S.D.T → (ℓ : 𝓞 F) ∉ v.asIdeal →
@@ -310,7 +312,7 @@ theorem exists_odd_ordinary_cuspForm_case2 (S : OddHMFSetup ℓ F H)
   have : IsAdicComplete (Ideal.span {(ℓ : S.R)}) S.R := isAdicComplete_span_prime_of_finite (p := ℓ) S.R
   have : Finite (S.R ⧸ Ideal.span {(ℓ : S.R)}) := finite_quot_span_prime_of_finite (p := ℓ) S.R
   obtain ⟨m_Θ, hm_Θ⟩ := Ribet.exists_pow_ell_mem_span_theta S.hG'_coprime S.hG'_index S.χ _
-  obtain ⟨M₂, N₂, hM₂, hN₂⟩ := h2 ℓ F H S hSram
+  obtain ⟨M₂, N₂, hM₂, hN₂⟩ := h2 ℓ F H hC S hSram
   obtain ⟨k, hk, hdvd_m, hdvd_N2, hk_tot, _⟩ := pick_odd_weight ℓ hM₂ N₂ m m_Θ
   obtain ⟨Ftilde, hFtilde_mem, hFtilde_cong⟩ := hN₂ k hk hdvd_N2
   have hFtilde_lift : Ftilde ∈ cuspFormsOverChar S.P k (oddFullLevel S) S.R (oddFullChar S) :=
@@ -376,7 +378,8 @@ theorem exists_odd_ordinary_cuspForm_case2 (S : OddHMFSetup ℓ F H)
 /-- Unified odd-`ℓ` ordinary cusp form existence (Cases 1 and 2 combined). -/
 theorem exists_odd_ordinary_cuspForm (S : OddHMFSetup ℓ F H)
     (h𝔠 : ∀ v : HeightOneSpectrum (𝓞 F), v.asIdeal ∣ S.𝔠.1 ↔ v ∈ S.Sram)
-    (h1 : EisCuspCongruenceCase1Prop) (h2 : EisCuspCongruenceCase2Prop) (m : ℕ) :
+    {C : BaseFieldClass} (hC : C.pred F)
+    (h1 : EisCuspCongruenceCase1For C) (h2 : EisCuspCongruenceCase2For C) (m : ℕ) :
     ∃ (k : ℕ) (hk : 1 < k), (ℓ - 1) * ℓ ^ m ∣ k - 1 ∧
       ∃ x ∈ S.R⁰, ∃ Fk ∈ oddOrdCuspForms S h𝔠 (k := (k : ℤ)) (by omega),
         (∀ v : HeightOneSpectrum (𝓞 F), v ∉ S.D.T → (ℓ : 𝓞 F) ∉ v.asIdeal →
@@ -392,8 +395,8 @@ theorem exists_odd_ordinary_cuspForm (S : OddHMFSetup ℓ F H)
           (y • heckeQSubPsiProd k S.𝔠 (oddFullLevel S) S.ψ (oddFullChar S) (oddPprime S) Fk) 0 →
           y ∈ Ideal.span {S.Θ}) := by
   rcases S.Sram.eq_empty_or_nonempty with h | h
-  · exact exists_odd_ordinary_cuspForm_case1 S h𝔠 h h1 m
-  · exact exists_odd_ordinary_cuspForm_case2 S h𝔠 h h2 m
+  · exact exists_odd_ordinary_cuspForm_case1 S h𝔠 h hC h1 m
+  · exact exists_odd_ordinary_cuspForm_case2 S h𝔠 h hC h2 m
 
 end OddCongruence
 

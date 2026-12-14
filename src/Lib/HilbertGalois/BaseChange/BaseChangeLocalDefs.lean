@@ -3,7 +3,7 @@ module
 public import Lib.Adelic.Adeles.IdeleModulus
 public import Lib.HilbertGalois.BaseChange.BaseChangeDefs
 public import Lib.HilbertGalois.BaseChange.BaseChangeQuatDefs
-public import Lib.HilbertGalois.Rational.GlueHelpers
+public import Lib.HilbertGalois.Glue.GlueHelpers
 
 /-!
 # Local level, norm, and test-function definitions
@@ -268,7 +268,7 @@ attached to an arithmetic-Frobenius representation `ρ : Gal(New.Ω/F) →* GL�
 def dualDecompRepK [Algebra F New.Ω] {O' : Type} [CommRing O'] [IsDomain O']
     (ρ : Gal(New.Ω/F) →* GL (Fin 2) O') (A : New.ClosurePlace) :
     New.decompGroup Gal(New.Ω/F) A →* GL (Fin 2) (FractionRing O') :=
-  (Lib.HilbertGalois.Rational.dualGL2.comp
+  (Lib.HilbertGalois.Glue.dualGL2.comp
     ((Matrix.GeneralLinearGroup.map (algebraMap O' (FractionRing O'))).comp ρ)).comp
     (New.decompGroup Gal(New.Ω/F) A).subtype
 

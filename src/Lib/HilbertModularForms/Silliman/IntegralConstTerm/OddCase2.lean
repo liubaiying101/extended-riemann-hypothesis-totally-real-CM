@@ -169,18 +169,17 @@ private theorem oddCase2_W1_spec
       unfold deltaCInfty; exact ite_eq_right hnot]
     ring
 
-/-- **Route C++ Contract `#7(b2)` (`DK Thm 8.18`):** pure-algebra char-0 proof of
-`EisCuspCongruenceCase2Prop` with zero `AlgHMFData`, zero `qexpAlg_descent`, zero
-`flatBridge_to`, zero `diamondIntegralCuspStable`, and zero `ω`. -/
-theorem eisCuspCongruenceCase2_of_routeCpp_seams
+/-- **Route C++ Contract `#7(b2)` (`DK Thm 8.18`)** restricted to an extension-closed
+base-field class `C`. -/
+theorem eisCuspCongruenceCase2_of_routeCpp_seamsFor (C : BaseFieldClass)
     (hEis : EisensteinConstTermProp)
-    (hLat : IntegralLatticeFullProp)
+    (hLat : IntegralLatticeFullFor C)
     (hHasse : RouteCppHasseLiftProp)
-    (hConst : RouteCppConstTermLiftProp)
+    (hConst : RouteCppConstTermLiftFor C)
     (hOrd : OrdinaryCuspidalityProp) :
-    Lib.BrumerStark.EisCuspCongruenceCase2Prop := by
+    Lib.BrumerStark.EisCuspCongruenceCase2For C := by
   classical
-  intro ℓ _ F H _ _ _ _ _ _ _ _ S hSram
+  intro ℓ _ F H _ _ _ _ _ _ _ _ hC S hSram
   by_cases hsub : Subsingleton S.R
   · refine ⟨1, 0, one_pos, fun k _ _ ↦ ⟨0, Submodule.zero_mem _, fun 𝔪 ↦ ?_⟩⟩
     rw [Subsingleton.elim ((0 : QExpansion F S.R).coeff 𝔪 - _) 0]; exact Ideal.zero_mem _
@@ -229,7 +228,7 @@ theorem eisCuspCongruenceCase2_of_routeCpp_seams
   have hm_span : (ℓ : R) ^ m ∈ Ideal.span {x'} := by simpa using hm
   obtain ⟨M₀, N_V, hM₀, -, hN_V⟩ := hHasse ℓ S.P m
   let ψ₀ : NarrowRayClassGroup (pPartIdeal ℓ 𝔫) →* Rˣ := castRayClassHom hpPart_𝔫 S.ψ
-  obtain ⟨K₀, hK₀⟩ := hConst ℓ S.P 𝔫 (primeToPSquarefree_wkLevel ℓ S.D.T h𝔠_p) R ψ₀
+  obtain ⟨K₀, hK₀⟩ := hConst ℓ hC S.P 𝔫 (primeToPSquarefree_wkLevel ℓ S.D.T h𝔠_p) R ψ₀
   let N : ℕ := max N_V (Nat.log ℓ K₀ + 2)
   refine ⟨M₀, N, hM₀, fun k hk1 hdvd ↦ ?_⟩
   obtain ⟨k', rfl⟩ : ∃ k', k = 1 + k' := ⟨k - 1, by omega⟩
@@ -265,12 +264,28 @@ theorem eisCuspCongruenceCase2_of_routeCpp_seams
     hT_p 𝔭 hT (Finset.mem_filter.mp h𝔭).2
   have hadmR : IsAdmissibleWeight ℓ (1 + k') 𝔫 R :=
     isAdmissibleWeight_of_isAdmissibleModulus ℓ (1 + k') S.hadm (by rw [hpPart_𝔫]) R
-  obtain ⟨Fk, hFk_cusp, hFk_cong⟩ := cuspCongruence_of_W1_pure hLat hOrd ℓ S.P S.𝔠 S.D.T
+  obtain ⟨Fk, hFk_cusp, hFk_cong⟩ := cuspCongruence_of_W1_pure hOrd ℓ S.P S.𝔠 S.D.T
     hpPart_𝔫 hdiv h𝔫 hS_𝔠 hS_T R (complex_separates_oddR S) S.ψ hx'_nzd hm_span k' hk'_pos hk_par
+    (hLat F hC S.P (1 + (k' : ℤ)) (by omega) 𝔫).1
     hadmR K₀ hk'_geK₀ hK₀ V cV hV_forms hV_c hV_0 hcV_Cpk hcV_const
     (fun φ ↦ ⟨_, oddCase2_W1_spec hEis S hS_supp h𝔠_p h𝔠_ne1 hT_p hpPart_𝔫 hdiv h𝔫 hx'_mul φ⟩)
   refine ⟨Fk, hFk_cusp, ?_⟩
   rwa [← hspan_x']
+
+/-- **Route C++ Contract `#7(b2)` (`DK Thm 8.18`):** pure-algebra char-0 proof of
+`EisCuspCongruenceCase2Prop` with zero `AlgHMFData`, zero `qexpAlg_descent`, zero
+`flatBridge_to`, zero `diamondIntegralCuspStable`, and zero `ω`. -/
+theorem eisCuspCongruenceCase2_of_routeCpp_seams
+    (hEis : EisensteinConstTermProp)
+    (hLat : IntegralLatticeFullProp)
+    (hHasse : RouteCppHasseLiftProp)
+    (hConst : RouteCppConstTermLiftProp)
+    (hOrd : OrdinaryCuspidalityProp) :
+    Lib.BrumerStark.EisCuspCongruenceCase2Prop :=
+  eisCuspCongruenceCase2For_all_iff.mp <|
+    eisCuspCongruenceCase2_of_routeCpp_seamsFor .all hEis
+      (integralLatticeFullFor_all_iff.mpr hLat) hHasse
+      (routeCppConstTermLiftFor_all_iff.mpr hConst) hOrd
 
 end OddCase2Pure
 

@@ -286,8 +286,9 @@ theorem indefQuatHeckeT_comm (D : QuatAlg F) (τ₀ : InfinitePlace F)
   exact congrFun (congrFun (quatHeckeT_comm D hne φ₁ φ₂ K hopen hcpt hp₁ hp₂
     (fun u hu x ↦ hf u hu z x)) g) idx
 
-/-- Exact central-character transformation formula for `f ∈ IndefQuatFormsChar D τ₀ hsplit e k 𝔫 ψ`
-matching the conclusion of `QuaternionJLProp.shimizu_bergman_jl_odd`. -/
+/-- Exact central-character transformation formula for `f ∈ IndefQuatFormsChar D τ₀ hsplit e k 𝔫 ψ`:
+the indefinite (Shimura-curve) analogue, pointwise in `z : ℍ`, of the central-character clause of
+`QuaternionJLProp.shimizu_bergman_jl_even`. -/
 theorem indefQuatFormsChar_centralChar (D : QuatAlg F) (τ₀ : InfinitePlace F)
     (hsplit : D.IsSplitAtInfPlace τ₀) (e : AdelicSplitIso D)
     {k : ℕ} (hk : 2 ≤ k) {𝔫 : (Ideal (𝓞 F))⁰} {ψ : NarrowRayClassGroup 𝔫 →* ℂˣ}

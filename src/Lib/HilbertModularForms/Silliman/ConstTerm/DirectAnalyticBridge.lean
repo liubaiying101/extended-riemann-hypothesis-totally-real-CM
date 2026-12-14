@@ -51,8 +51,8 @@ principle (`koecher_isBigO_slash_of_Gamma`) + `hLat : IntegralLatticeFullProp` (
 GAGA needed!). -/
 theorem mem_formsOverChar_extRing_of_holo_components
     {p : ℕ} [Fact p.Prime] (hg : 2 ≤ Module.finrank ℚ F) (E : UnramifiedPadicExt p)
-    (P : PolarizationData F) {k : ℤ} (hk : 2 ≤ k) (𝔫 : (Ideal (𝓞 F))⁰)
-    (hLat : IntegralLatticeFullProp)
+    (P : PolarizationData F) {k : ℤ} (𝔫 : (Ideal (𝓞 F))⁰)
+    (hFull : IntegralLatticeFull P k 𝔫)
     (R : Type) [CommRing R] [IsReduced R] [Algebra ℤ_[p] R]
     [Module.Finite ℤ_[p] R] [Module.IsTorsionFree ℤ_[p] R]
     (ψ' : NarrowRayClassGroup 𝔫 →* (extRing E R)ˣ)
@@ -67,7 +67,7 @@ theorem mem_formsOverChar_extRing_of_holo_components
               ofComponents P k 𝔫 fComp) ∧
         qExp P k (ofComponents P k 𝔫 fComp) = QExpansion.map φ' q) :
     q ∈ formsOverChar P k 𝔫 (extRing E R) ψ' := by
-  refine mem_formsOverChar_of_integral_classical P hk 𝔫 hLat
+  refine mem_formsOverChar_of_integralLatticeFull P 𝔫 hFull
     (complex_separates_extRing E R) ψ' q fun φ' ↦ ?_
   obtain ⟨fComp, hholo, hgam, hdia, hq⟩ := hspec φ'
   let ψℂ := (Units.map φ'.toMonoidHom).comp ψ'
@@ -211,7 +211,7 @@ def s7GeomInput_of_directFrontier {p : ℕ} [Fact p.Prime] {F : Type} [Field F] 
       qExpSec := fun q r s ↦ Fr.qExpSec R hpos q r s
       hqExpSec_mem := fun q r s hk2 ha_eig ↦ by
         refine mem_formsOverChar_extRing_of_holo_components hg Fr.levelCover.E P
-          (by exact_mod_cast hk2) 𝔫 Fr.hLat R _ (Fr.qExpSec R hpos q r s) fun φ' ↦ ?_
+          𝔫 (Fr.hLat F P _ (by exact_mod_cast hk2) 𝔫).1 R _ (Fr.qExpSec R hpos q r s) fun φ' ↦ ?_
         obtain ⟨fComp, hholo, hgam, hdia, hq, _⟩ :=
           Fr.holoSpec R hpos ψ₀ q r s hk2 ha_eig φ'
         exact ⟨fComp, hholo, hgam, hdia, hq⟩

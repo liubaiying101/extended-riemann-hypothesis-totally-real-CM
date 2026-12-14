@@ -176,7 +176,7 @@ when `Σ_ℓ ≠ ∅` and `I ≠ ⊥` is an `ℓ`-subgroup contained in every in
 every `α ∈ componentNormCharSet O G G' I χ` satisfies `α(Θ_{Sram,T}^#) ≠ 0`, and
 `#(R_I ⊗ Cl^T(H)^∨) = #(O ⧸ (∏_{α ∈ Ψ_χ, α(I) ≠ 1} α(Θ_{Sram,T}^#)))`. -/
 theorem card_rayDual_chiComponentModNorm_eq
-    (hfit : FittingInclusionProp)
+    {C : BaseFieldClass} (hfit : FittingInclusionFor C) (hC : C.pred F)
     (D : DKSData ℓ F H) (Sram : Finset (HeightOneSpectrum (𝓞 F)))
     (hSram : IsRamifiedPrimeSet F H Sram)
     (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
@@ -376,8 +376,8 @@ theorem card_rayDual_chiComponentModNorm_eq
   have hprod_I_ne0 : prod_I ≠ 0 := Finset.prod_ne_zero_iff.mpr fun α _ ↦ hpart1 α
   have hcard_mul_O : Nat.card (O ⧸ Ideal.span {prod_I}) * Nat.card (O ⧸ Ideal.span {y_sub}) = Nat.card (O ⧸ Ideal.span {y_full}) := by
     rw [← Ideal.natCard_quotient_span_singleton_mul (mem_nonZeroDivisors_of_ne_zero hprod_I_ne0) y_sub, hprod_eq, Ideal.span_singleton_mul_right_unit hE_unit]
-  have hcard_full := card_rayDual_chiComponent_eq hfit F H D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_p hΘ_p
-  have hcard_sub := card_rayDual_chiComponent_eq hfit F H_I D_I Sram_I hSram_I O G'_I hG'_I_cop hG'_I_idx χ_I hχ_I_inj hχ_I_odd Θ_Ip hΘ_Ip
+  have hcard_full := card_rayDual_chiComponent_eq hfit F H hC D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd Θ_p hΘ_p
+  have hcard_sub := card_rayDual_chiComponent_eq hfit F H_I hC D_I Sram_I hSram_I O G'_I hG'_I_cop hG'_I_idx χ_I hχ_I_inj hχ_I_odd Θ_Ip hΘ_Ip
   have hcard_rel := card_rayDual_chiComponentModNorm_mul_fixedField F H D Sram hSram O G' hG'_coprime hG'_index χ hχ_faithful hχ_odd I hI_ne hI_ell hSig_nonempty hI_inertia
   have _ : Finite (chiComponent O G_I G'_I χ_I ⊗[MonoidAlgebra ℤ G_I] tauCetiRayDualModuleT F H_I D_I.T) := finite_chiComponent_tensor_of_finite (ℓ := ℓ) O G'_I χ_I
   have hy_sub_pos : 0 < Nat.card (O ⧸ Ideal.span {y_sub}) := by change 0 < Nat.card (O ⧸ Ideal.span {χ_Ip.charEval (MonoidAlgebra.mapRingHom _ (algebraMap ℤ O) Θ_Ip)}); rw [← hcard_sub]; exact Nat.card_pos

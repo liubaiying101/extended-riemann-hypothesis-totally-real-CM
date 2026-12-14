@@ -5,7 +5,6 @@ public import Lib.HilbertModularForms.Geometry.Engine.GAGA.AllCuspNormConst
 public import Lib.HilbertModularForms.Geometry.Engine.RMConcreteCyclotomicModelInst
 public import Lib.HilbertModularForms.Geometry.Engine.RMFlatBridgeAndShimura
 public import Lib.HilbertModularForms.Silliman.Rationality.ComplexGAGAEngine
-public import Lib.HilbertModularForms.Silliman.Rationality.DegreeOneWiring
 public import Lib.HilbertModularForms.Silliman.Rationality.N3GalLReciprocity
 public import Lib.HilbertModularForms.Silliman.Rationality.PureGalL
 public import Lib.HilbertModularForms.Silliman.Rationality.SubgroupAlgDep
@@ -302,19 +301,22 @@ theorem clause1_of_s3RatModel (hF : 2 ≤ Module.finrank ℚ F)
     change qExp P k (an (1 ⊗ₜ[K] tensorGalAct D.galL D.hgal_smul σ x)).1 = _
     rw [han_qExp 1 _, one_smul, hgal_qM σ x, ← QExpansion.map_comp]
 
-/-- **Diamond-free Full `S3` Assembly (`g = 1` + `g ≥ 2` → `IntegralLatticeFullProp`):**
-discharges `Lib.BrumerStark.IntegralLatticeFullProp` for ALL totally real `F` without requiring
-any diamond operator `diaK`. -/
-theorem integralLatticeFull_of_s3RatModels
+/-- **Diamond-free `S3` Assembly (`g ≥ 2` → `IntegralLatticeFullFor C`):**
+discharges `Lib.BrumerStark.IntegralLatticeFullFor C` for any base-field class `C` whose totally
+real members satisfy `2 ≤ [F : ℚ]`, without requiring any diamond operator `diaK`. -/
+theorem integralLatticeFullFor_of_s3RatModels (C : BaseFieldClass)
+    (hge2 : ∀ (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F],
+      C.pred F → 2 ≤ Module.finrank ℚ F)
     (hModels : ∀ (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F],
       2 ≤ Module.finrank ℚ F →
       ∀ (P : PolarizationData F) (k : ℤ), 2 ≤ k → ∀ (𝔫 : (Ideal (𝓞 F))⁰),
         ∃ (m : ℕ) (_ : NeZero m) (_ : Algebra (CyclotomicField m ℚ) ℂ),
           Nonempty (S3CyclotomicRatModelData P k 𝔫 m)) :
-    Lib.BrumerStark.IntegralLatticeFullProp :=
-  integralLatticeFullProp_of_geTwo fun F _ _ _ hF P k hk 𝔫 ↦ by
-    obtain ⟨m, _, _, ⟨D⟩⟩ := hModels F hF P k hk 𝔫
-    exact clause1_of_s3RatModel hF D
+    Lib.BrumerStark.IntegralLatticeFullFor C := by
+  intro F _ _ _ hC P k hk 𝔫
+  have hF : 2 ≤ Module.finrank ℚ F := hge2 F hC
+  obtain ⟨m, _, _, ⟨D⟩⟩ := hModels F hF P k hk 𝔫
+  exact clause1_of_s3RatModel hF D
 
 end RatModelDescent
 

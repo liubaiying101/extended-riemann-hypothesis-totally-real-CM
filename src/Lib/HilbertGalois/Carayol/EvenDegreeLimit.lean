@@ -3,7 +3,7 @@ module
 public import Lib.ClassField.Places.Ideles
 public import Lib.HilbertGalois.Interface.CarayolShimura
 import Lib.GaloisRep.Main.Defs
-import Lib.HilbertGalois.Rational.GlueDvrHelpers
+import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
@@ -25,7 +25,7 @@ conventions) unramified off `𝔫ℓ` with exact `trace = j (a v)` and
 noncomputable section
 
 open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix Polynomial
-  Lib.HilbertModularForms Lib.HilbertGalois.Rational
+  Lib.HilbertModularForms Lib.HilbertGalois.Glue
 open scoped NumberField nonZeroDivisors Matrix
 
 namespace Lib.HilbertGalois.Carayol

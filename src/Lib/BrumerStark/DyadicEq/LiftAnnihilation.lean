@@ -202,14 +202,14 @@ end LiftAnnihilation
 
 end DyadicEq
 
-/-- **Main `T-DYEQ` theorem (`DyadicEqualityProp`)**: given dyadic Ritter–Weiss data
-(`RitterWeissProp₂`), the Fitting inclusion on `R_hi` (`DyadicFittingHiProp`) implies dyadic
-annihilation of `Cl_S^T(H)[2^∞]` (`DyadicAnnihilationProp`). -/
-theorem dyadicEquality : DyadicEqualityProp := by
-  intro hRW hFit F H _ _ _ _ _ _ _ _ D Θ_sharp hΘ y hy
+/-- **Main `T-DYEQ` theorem (`DyadicEqualityFor`)**: given dyadic Ritter–Weiss data
+(`RitterWeissProp₂`), the Fitting inclusion on `R_hi` (`DyadicFittingHiFor C`) implies dyadic
+annihilation of `Cl_S^T(H)[2^∞]` (`DyadicAnnihilationFor C`). -/
+theorem dyadicEqualityFor (C : BaseFieldClass) : DyadicEqualityFor C := by
+  intro hRW hFit F H _ _ _ _ _ _ _ _ hC D Θ_sharp hΘ y hy
   obtain ⟨RW⟩ := hRW F H D.S D.T D.hST (fun v hvS _ ↦ D.hS_ram v hvS)
     (fun v hvT ↦ D.hS_ram v (Finset.disjoint_right.mp D.hST hvT)) D.hT_cond1 D.S_nonempty
-  obtain ⟨θ, hθ_eq, hθ_le⟩ := hFit F H D Θ_sharp hΘ RW
+  obtain ⟨θ, hθ_eq, hθ_le⟩ := hFit F H hC D Θ_sharp hΘ RW
   have hann := DyadicEq.annihilates_twoMinus_rayClassSModule D Θ_sharp hΘ RW θ hθ_eq hθ_le
   let ZG := MonoidAlgebra ℤ (H ≃ₐ[F] H)
   let R₂ := twoMinusGroupRing F H
@@ -269,5 +269,11 @@ theorem dyadicEquality : DyadicEqualityProp := by
   have hres := congrArg (fun u ↦ ((rayClassSRep F H D.S D.T).asModuleEquiv u).toMul) hprod_smul
   rw [DyadicEq.smul_rayClassSModule_eq_ofMul_prod, map_zero, toMul_zero] at hres
   exact hres
+
+/-- **Main `T-DYEQ` theorem (`DyadicEqualityProp`)**: given dyadic Ritter–Weiss data
+(`RitterWeissProp₂`), the Fitting inclusion on `R_hi` (`DyadicFittingHiProp`) implies dyadic
+annihilation of `Cl_S^T(H)[2^∞]` (`DyadicAnnihilationProp`). -/
+theorem dyadicEquality : DyadicEqualityProp :=
+  dyadicEqualityFor_all_iff.mp (dyadicEqualityFor .all)
 
 end Lib.BrumerStark

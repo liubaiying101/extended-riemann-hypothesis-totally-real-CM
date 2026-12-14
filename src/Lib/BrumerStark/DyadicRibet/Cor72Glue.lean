@@ -19,15 +19,14 @@ open scoped NumberField MonoidAlgebra AlgebraMonoidAlgebra TensorProduct IsMulCo
 
 namespace Lib.BrumerStark.DyadicRibet
 
-/-- **BS2 Corollary 7.2 (`L530–533`)**: `RitterWeissProp₂ → IndistinguishableRibetProp →
-DyadicGaloisRepProp → DyadicFittingHiProp` (`DyadicRibetTrackProp`). -/
-theorem dyadicRibetTrack : Lib.BrumerStark.DyadicRibetTrackProp := by
-  intro _hRW hIR hGal F H _ _ _ _ _ _ _ _ D Θ_sharp hΘ RW
+/-- **BS2 Corollary 7.2 (`L530–533`)** restricted to an extension-closed base-field class `C`. -/
+theorem dyadicRibetTrackFor (C : BaseFieldClass) : Lib.BrumerStark.DyadicRibetTrackFor C := by
+  intro _hRW hIR hGal F H _ _ _ _ _ _ _ _ hC D Θ_sharp hΘ RW
   let : Algebra H New.Ω := (IsAlgClosed.lift (M := New.Ω) (R := ℚ) (S := H)).toRingHom.toAlgebra
   let : Algebra F New.Ω :=
     ((algebraMap H New.Ω).comp (algebraMap F H)).toAlgebra
   have : IsScalarTower F H New.Ω := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  rcases hGal F H D Θ_sharp hΘ with hunit | ⟨E, ⟨G⟩⟩
+  rcases hGal F H hC D Θ_sharp hΘ with hunit | ⟨E, ⟨G⟩⟩
   · exact cor72_unit_case D Θ_sharp RW hunit
   · have : IsNoetherianRing E.Hecke := dyadicHecke_isNoetherian E
     have : IsReduced E.Hecke := E.isReduced
@@ -43,5 +42,10 @@ theorem dyadicRibetTrack : Lib.BrumerStark.DyadicRibetTrackProp := by
     obtain ⟨f, hf⟩ := exists_surj_nabla_to_NBarSharp E RW Drib
     exact cor72_descent_from_O₀ D Θ_sharp RW E
       (fitting_nabla_over_O₀_le E RW Drib f hf)
+
+/-- **BS2 Corollary 7.2 (`L530–533`)**: `RitterWeissProp₂ → IndistinguishableRibetProp →
+DyadicGaloisRepProp → DyadicFittingHiProp` (`DyadicRibetTrackProp`). -/
+theorem dyadicRibetTrack : Lib.BrumerStark.DyadicRibetTrackProp :=
+  dyadicRibetTrackFor_all_iff.mp (dyadicRibetTrackFor .all)
 
 end Lib.BrumerStark.DyadicRibet

@@ -168,19 +168,18 @@ private theorem dyadic_W1_spec
       unfold deltaCInfty; exact ite_eq_right hnot]
     ring
 
-/-- **Route C++ Contract `#7(b₂)` (`BS2 Theorem 5.2`):** pure-algebra char-0 proof of
-`DyadicEisCuspCongruenceProp` with `O₀ = ℤ_[2]`, zero `AlgHMFData`, zero `qexpAlg_descent`,
-zero `flatBridge_to`, and zero `diamondIntegralCuspStable`. -/
-theorem dyadicEisCuspCongruence_of_routeCpp_seams
+/-- **Route C++ Contract `#7(b₂)` (`BS2 Theorem 5.2`)** restricted to an extension-closed
+base-field class `C`. -/
+theorem dyadicEisCuspCongruence_of_routeCpp_seamsFor (C : BaseFieldClass)
     (hEis : EisensteinConstTermProp)
-    (hLat : IntegralLatticeFullProp)
+    (hLat : IntegralLatticeFullFor C)
     (hHasse : RouteCppHasseLiftProp)
-    (hConst : RouteCppConstTermLiftProp)
+    (hConst : RouteCppConstTermLiftFor C)
     (hOrd : OrdinaryCuspidalityProp)
     (hPow : Lib.BrumerStark.DyadicPowerTwoProp) :
-    Lib.BrumerStark.DyadicEisCuspCongruenceProp := by
+    Lib.BrumerStark.DyadicEisCuspCongruenceFor C := by
   classical
-  intro F H _ _ _ _ _ _ _ _ D Θ_sharp hΘ P 𝔠 hadm h𝔠
+  intro F H _ _ _ _ _ _ _ _ hC D Θ_sharp hΘ P 𝔠 hadm h𝔠
   by_cases hτ : D.τ = 1
   · exact dyadicEisCuspCongruence_of_tau_eq_one D hτ Θ_sharp P 𝔠 hadm
   have h𝔠_iff := (dyadicData_dvd_conductor_iff_of_tau_ne_one D hτ hadm h𝔠).1
@@ -230,7 +229,7 @@ theorem dyadicEisCuspCongruence_of_routeCpp_seams
   obtain ⟨M₀, N_V, hM₀, -, hN_V⟩ := hHasse 2 P m
   let ψR := canonicalHMFChar hadm R₁
   let ψ₀ : NarrowRayClassGroup (pPartIdeal 2 𝔫) →* R₁ˣ := castRayClassHom hpPart_𝔫 ψR
-  obtain ⟨K₀, hK₀⟩ := hConst 2 P 𝔫 (primeToPSquarefree_wkLevel 2 D.T h𝔠_p) R₁ ψ₀
+  obtain ⟨K₀, hK₀⟩ := hConst 2 hC P 𝔫 (primeToPSquarefree_wkLevel 2 D.T h𝔠_p) R₁ ψ₀
   let N : ℕ := max (max N_V (m + 1)) (Nat.log 2 K₀ + 2)
   let k' : ℕ := M₀ * 2 ^ N
   let k : ℕ := 1 + k'
@@ -270,12 +269,28 @@ theorem dyadicEisCuspCongruence_of_routeCpp_seams
     hT_p 𝔭 hT (Finset.mem_filter.mp h𝔭).2
   have hadmR₁ : IsAdmissibleWeight 2 (1 + k') 𝔫 R₁ :=
     isAdmissibleWeight_of_isAdmissibleModulus 2 (1 + k') hadm (by rw [hpPart_𝔫]) R₁
-  obtain ⟨Fk, hFk_cusp, hFk_cong⟩ := cuspCongruence_of_W1_pure hLat hOrd 2 P 𝔠 D.T
+  obtain ⟨Fk, hFk_cusp, hFk_cong⟩ := cuspCongruence_of_W1_pure hOrd 2 P 𝔠 D.T
     hpPart_𝔫 hdiv h𝔫 hS_𝔠 hS_T R₁ (complex_separates_dyadicHiRingOver D ℤ_[2]) ψR hx_nzd
-    hm_span k' hk'_pos hk_par hadmR₁ K₀ hk_geK₀ hK₀
+    hm_span k' hk'_pos hk_par (hLat F hC P (1 + (k' : ℤ)) (by omega) 𝔫).1 hadmR₁ K₀ hk_geK₀ hK₀
     V cV hV_forms hV_c hV_0 hcV_Cpk hcV_const
     (fun φ ↦ ⟨_, dyadic_W1_spec hEis D Θ_sharp hΘ P 𝔠 hadm hS_supp h𝔠_p h𝔠_ne1 hT_p hpPart_𝔫 hdiv h𝔫 hx φ⟩)
   exact ⟨k, hk_odd, hk_ge3, hunit, Fk, hFk_cusp, hFk_cong⟩
+
+/-- **Route C++ Contract `#7(b₂)` (`BS2 Theorem 5.2`):** pure-algebra char-0 proof of
+`DyadicEisCuspCongruenceProp` with `O₀ = ℤ_[2]`, zero `AlgHMFData`, zero `qexpAlg_descent`,
+zero `flatBridge_to`, and zero `diamondIntegralCuspStable`. -/
+theorem dyadicEisCuspCongruence_of_routeCpp_seams
+    (hEis : EisensteinConstTermProp)
+    (hLat : IntegralLatticeFullProp)
+    (hHasse : RouteCppHasseLiftProp)
+    (hConst : RouteCppConstTermLiftProp)
+    (hOrd : OrdinaryCuspidalityProp)
+    (hPow : Lib.BrumerStark.DyadicPowerTwoProp) :
+    Lib.BrumerStark.DyadicEisCuspCongruenceProp :=
+  dyadicEisCuspCongruenceFor_all_iff.mp <|
+    dyadicEisCuspCongruence_of_routeCpp_seamsFor .all hEis
+      (integralLatticeFullFor_all_iff.mpr hLat) hHasse
+      (routeCppConstTermLiftFor_all_iff.mpr hConst) hOrd hPow
 
 end DyadicCongruencePure
 

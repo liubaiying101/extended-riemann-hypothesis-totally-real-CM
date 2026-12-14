@@ -119,10 +119,10 @@ as `ℓ` odd), so `E` is CM (`isCMField_fixedField`), `D_E := dksData_fixedField
 with `ρ ∘ res = B.toComplex α` (`CharBridge.ker_toComplex`),
 `smoothedLValueT_baseAscent_ramified_eq_empty` and `smoothedLValueT_intermediate_eq`. -/
 theorem exists_bridged_dvd_card_rayDual_odd
-    (hfit : FittingInclusionProp) {ℓ : ℕ} [Fact ℓ.Prime]
+    {C : BaseFieldClass} (hfit : FittingInclusionFor C) {ℓ : ℕ} [Fact ℓ.Prime]
     (K H : Type) [Field K] [NumberField K] [NumberField.IsTotallyReal K]
     [Field H] [NumberField H] [NumberField.IsCMField H] [Algebra K H] [IsAbelianGalois K H]
-    (D : DKSData ℓ K H)
+    (hC : C.pred K) (D : DKSData ℓ K H)
     (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [Algebra ℤ_[ℓ] O] [Module.Finite ℤ_[ℓ] O]
     [HasEnoughRootsOfUnity O (Monoid.exponent (H ≃ₐ[K] H))]
@@ -186,7 +186,7 @@ theorem exists_bridged_dvd_card_rayDual_odd
     HasEnoughRootsOfUnity.of_dvd O <| Monoid.exponent_dvd_iff_forall_pow_eq_one.mpr fun x ↦ by
       obtain ⟨g, rfl⟩ := hres_surj x
       rw [← map_pow, Monoid.pow_exponent_eq_one, map_one]
-  have hdvd_E := card_quotient_charEval_dvd_card_rayDual hfit K E D_E Sram_E hSram_E O
+  have hdvd_E := card_quotient_charEval_dvd_card_rayDual hfit K E hC D_E Sram_E hSram_E O
     hcop_E β hβ_inj hβ_odd Θ_E hΘ_E
   have heq_card := card_chiComponent_rayDual_intermediate_eq K H D.T
     (fun v hv ↦ D.hram v (D.hT_ℓ v hv)) O hcop E β

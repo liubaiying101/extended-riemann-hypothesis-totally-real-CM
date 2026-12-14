@@ -152,10 +152,10 @@ Proof sketch:
    `hU_det`). -/
 theorem nonempty_eisensteinCongruenceDatum_of_setup {ℓ : ℕ} [Fact ℓ.Prime]
     {H : Type} [NumberField.IsTotallyReal F] [Field H] [NumberField H] [NumberField.IsCMField H]
-    [Algebra F H] [IsAbelianGalois F H]
+    [Algebra F H] [IsAbelianGalois F H] {C : BaseFieldClass} (hC : C.pred F)
     (S : OddHMFSetup ℓ F H)
     (h𝔠 : ∀ v : HeightOneSpectrum (𝓞 F), v.asIdeal ∣ S.𝔠.1 ↔ v ∈ S.Sram)
-    (hΘ_not_unit : ¬ IsUnit S.Θ) (hSill : SillimanHMFProp) (m : ℕ) :
+    (hΘ_not_unit : ¬ IsUnit S.Θ) (hSill : SillimanHMFFor C) (m : ℕ) :
     Nonempty (EisensteinCongruenceDatum ℓ F H S.D S.Sram S.O S.G' S.χ
       (algebraMap (MonoidAlgebra ℤ (H ≃ₐ[F] H))
         (chiComponent S.O (H ≃ₐ[F] H) S.G' S.χ) S.Θ_sharp) m) := by
@@ -174,7 +174,7 @@ theorem nonempty_eisensteinCongruenceDatum_of_setup {ℓ : ℕ} [Fact ℓ.Prime]
   have : Module.Finite S.O S.R := moduleFinite_oddR_O S
   rcases hSill with ⟨hFull, h1, h2, _, _, hRedOdd, _⟩
   obtain ⟨k, hk, hk_cong, x, hx_nzd, Fk, hFk, hT_cong, hU_cong, hscal, hU_det⟩ :=
-    exists_odd_ordinary_cuspForm S h𝔠 h1 h2 m
+    exists_odd_ordinary_cuspForm S h𝔠 hC h1 h2 m
   let Sgood : Set (HeightOneSpectrum (𝓞 F)) := {w | w ∉ S.D.T ∧ (ℓ : 𝓞 F) ∉ w.asIdeal}
   let Sord : Finset (HeightOneSpectrum (𝓞 F)) := primesDividing F ℓ
   let M : Submodule S.R (QExpansion F S.R) := oddOrdCuspForms S h𝔠 (k := (k : ℤ)) (by omega)
@@ -182,7 +182,7 @@ theorem nonempty_eisensteinCongruenceDatum_of_setup {ℓ : ℕ} [Fact ℓ.Prime]
       heckeQ (k : ℤ) (oddFullLevel S) (oddFullChar S) (primeIdeal0 v) c ∈ M := fun v _ _ hc ↦
     heckeQ_mem_ordCuspFormsOverChar S.P (Ideal.span {(ℓ : S.R)}) (by omega) (oddFullLevel S)
       (oddFullChar S) Sord (primesDividing_dvd_oddFullLevel S h𝔠)
-      (hFull F S.P (k : ℤ) (by omega) (oddFullLevel S)).2 (complex_separates_oddR S) v hc
+      (hFull F hC S.P (k : ℤ) (by omega) (oddFullLevel S)).2 (complex_separates_oddR S) v hc
   have hM_le : M ≤ cuspFormsOverChar S.P (k : ℤ) (oddFullLevel S) S.R (oddFullChar S) := by
     rintro _ ⟨y, _, rfl⟩
     exact y.2
@@ -195,7 +195,7 @@ theorem nonempty_eisensteinCongruenceDatum_of_setup {ℓ : ℕ} [Fact ℓ.Prime]
   let _instAlgO : Algebra S.O Ttilde_glob := Algebra.compHom Ttilde_glob (algebraMap S.O S.R)
   have : IsScalarTower S.O S.R Ttilde_glob := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have hRed_glob : IsReduced Ttilde_glob :=
-    hRedOdd ℓ F H S (oddPprime S) (fun v hv ↦ (mem_oddPprime S v).mp hv |>.1) .oneP
+    hRedOdd ℓ F H hC S (oddPprime S) (fun v hv ↦ (mem_oddPprime S v).mp hv |>.1) .oneP
       (k : ℤ) (by omega) Sord (fun _ ↦ mem_primesDividing) M hM_le hM
       (heckeQProd_bijOn_ordCuspFormsOverChar S.P (Ideal.span {(ℓ : S.R)}) (by omega)
         (oddFullLevel S) (oddFullChar S) Sord (primesDividing_dvd_oddFullLevel S h𝔠))
@@ -315,10 +315,11 @@ theorem nonempty_eisensteinCongruenceDatum_of_setup {ℓ : ℕ} [Fact ℓ.Prime]
     rw [← h2]
     exact h1
 
-/-- **DK Theorem 8.23 (`T-GRF` odd output)**: Contract `#7` (`SillimanHMFProp`) implies Contract
-`#4-odd` (`EisensteinCongruenceProp`). -/
-theorem eisensteinCongruence_of_silliman : SillimanHMFProp → EisensteinCongruenceProp := by
-  intro hSill ℓ _ F H _ _ _ _ _ _ _ _ D Sram hSram O _ _ _ _ _ G' hG'_cop hG'_idx χ hχ_f hχ_odd
+/-- **DK Theorem 8.23 (`T-GRF` odd output)** restricted to an extension-closed base-field class
+`C`: `SillimanHMFFor C` implies `EisensteinCongruenceFor C`. -/
+theorem eisensteinCongruenceFor_of_silliman (C : BaseFieldClass) :
+    SillimanHMFFor C → EisensteinCongruenceFor C := by
+  intro hSill ℓ _ F H _ _ _ _ _ _ _ _ hC D Sram hSram O _ _ _ _ _ G' hG'_cop hG'_idx χ hχ_f hχ_odd
     Θ_sharp hΘ hΘ_nu m
   obtain ⟨P⟩ := (inferInstance : Nonempty (PolarizationData F))
   obtain ⟨𝔠, hadm, h𝔠⟩ := exists_admissible_modulus_exact (F := F) (H := H) Sram
@@ -341,7 +342,13 @@ theorem eisensteinCongruence_of_silliman : SillimanHMFProp → EisensteinCongrue
       𝔠 := 𝔠
       hadm := hadm
       h𝔠 := fun v hv ↦ (h𝔠 v).mp hv }
-  exact nonempty_eisensteinCongruenceDatum_of_setup S h𝔠 hΘ_nu hSill m
+  exact nonempty_eisensteinCongruenceDatum_of_setup hC S h𝔠 hΘ_nu hSill m
+
+/-- **DK Theorem 8.23 (`T-GRF` odd output)**: Contract `#7` (`SillimanHMFProp`) implies Contract
+`#4-odd` (`EisensteinCongruenceProp`). -/
+theorem eisensteinCongruence_of_silliman : SillimanHMFProp → EisensteinCongruenceProp :=
+  fun hSill ↦ eisensteinCongruenceFor_all_iff.mp
+    (eisensteinCongruenceFor_of_silliman .all (sillimanHMFFor_all_iff.mpr hSill))
 
 end OddHeckeHom
 

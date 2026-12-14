@@ -29,9 +29,13 @@ provides `Lib.BrumerStark.grfTrack : GRFTrackProp`.
 
 namespace Lib.BrumerStark
 
+/-- **`T-GRF` main theorem** restricted to an extension-closed base-field class `C`. -/
+theorem grfTrackFor (C : BaseFieldClass) : GRFTrackFor C :=
+  fun h ↦ ⟨eisensteinCongruenceFor_of_silliman C h, dyadicCongruenceFor_of_silliman C h⟩
+
 /-- **`T-GRF` main theorem** (M5b-upper): Contract `#7` (`SillimanHMFProp`) implies Contracts
 `#4-odd` (`EisensteinCongruenceProp`) and `#4₂` (`DyadicCongruenceProp`). -/
 theorem grfTrack : GRFTrackProp :=
-  fun h ↦ ⟨eisensteinCongruence_of_silliman h, dyadicCongruence_of_silliman h⟩
+  grfTrackFor_all_iff.mp (grfTrackFor .all)
 
 end Lib.BrumerStark
