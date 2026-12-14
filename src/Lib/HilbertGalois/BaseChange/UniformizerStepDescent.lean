@@ -9,7 +9,7 @@ public import Lib.HilbertGalois.BaseChange.UnramifiedOrdinarity
 public import Lib.HilbertGalois.Carayol.CarayolSplitPrimeShimura
 import Lib.ClassField.Local.ArtinMap
 import Lib.HilbertGalois.BaseChange.UniformizerStepInduction
-import Lib.HilbertGalois.Carayol.UniquePlaceBaseChangeGlue
+import Lib.HilbertGalois.Glue.GaloisFixingSubgroup
 import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 
@@ -33,7 +33,7 @@ Re-exports `IsUniformizerOrdinaryLine` from `UniformizerStepLine`.
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
-  Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Carayol
+  Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Carayol Lib.HilbertGalois.Glue
 open scoped Quaternion Matrix nonZeroDivisors NumberField Lib.HilbertGalois
 
 namespace Lib.HilbertGalois.BaseChange
@@ -58,7 +58,7 @@ theorem descend_unique_line_one_cyclic_step {F L₁ : Type}
     (ρ : Gal(New.Ω/F) →* GL (Fin 2) O')
     (hL₁ : ∃! V₁ : Submodule (FractionRing O') (Fin 2 → FractionRing O'),
       IsUniformizerOrdinaryLine
-        (ρ.comp ((quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom))
+        (ρ.comp ((galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom))
         (ω.comp (Units.map (New.adeleNorm F L₁))) α_v (v := w₁) A x₁ V₁) :
     ∃! V_x : Submodule (FractionRing O') (Fin 2 → FractionRing O'),
       IsUniformizerOrdinaryLine ρ ω α_v (v := v) A x V_x := by

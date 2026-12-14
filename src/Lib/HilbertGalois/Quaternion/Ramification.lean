@@ -18,9 +18,8 @@ import Mathlib.Tactic.TypeStar
 # Existence of global quaternion algebras with prescribed ramification
 
 Proves `exists_quatAlg_with_ramification` for any prescribed even-cardinality ramification
-`(S_inf, S_fin)` and derives the three Shimura/Jacquet–Langlands quaternion algebras:
+`(S_inf, S_fin)` and derives the two Shimura/Jacquet–Langlands quaternion algebras:
 * `exists_definite_quatAlg_of_even_finrank` (`D_∞`),
-* `exists_indefinite_quatAlg_of_odd_finrank` (`D₁`),
 * `exists_indefinite_quatAlg_ramAt_one_finPlace` (`D_{v₀}`).
 -/
 
@@ -333,19 +332,6 @@ private lemma isIndefiniteCurveQuat_of_ramInfPlaces_eq {D : QuatAlg F} {τ₀ : 
       hinf ▸ hns
     simp at hmem
   · exact show τ ∈ D.ramInfPlaces from hinf.symm ▸ by simp [hne]
-
-/-- Existence of the indefinite Shimura-curve quaternion algebra `D₁/F` split at `τ₀` and at all
-finite places when `[F : ℚ]` is odd. -/
-theorem exists_indefinite_quatAlg_of_odd_finrank (h : Odd (Module.finrank ℚ F))
-    (τ₀ : InfinitePlace F) :
-    ∃ D : QuatAlg F, D.IsIndefiniteCurveQuat τ₀ ∧ D.ramFinPlaces = ∅ := by
-  have hev : Even ((Finset.univ.erase τ₀).card + (∅ : Finset (New.FinPlace F)).card) := by
-    rw [Finset.card_empty, add_zero, Finset.card_erase_of_mem (Finset.mem_univ τ₀),
-      Finset.card_univ, card_infinitePlace_eq_finrank F]
-    obtain ⟨k, hk⟩ := h
-    exact ⟨k, by omega⟩
-  obtain ⟨D, hinf, hfin⟩ := exists_quatAlg_with_ramification (F := F) (Finset.univ.erase τ₀) ∅ hev
-  exact ⟨D, isIndefiniteCurveQuat_of_ramInfPlaces_eq hinf, by simpa using hfin⟩
 
 /-- Existence of the indefinite Shimura-curve quaternion algebra `D_{v₀}/F` split at `τ₀` and
 ramified at the single finite place `v₀` (and all `τ ≠ τ₀`) when `[F : ℚ]` is even. -/

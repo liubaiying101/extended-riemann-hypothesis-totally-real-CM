@@ -2,7 +2,7 @@ module
 
 public import Lib.HilbertGalois.BaseChange.BaseChangeLocalDefs
 public import Lib.HilbertGalois.BaseChange.UniformizerStepArtin
-public import Lib.HilbertGalois.Carayol.UniquePlaceBaseChangeGlue
+public import Lib.HilbertGalois.Glue.GaloisFixingSubgroup
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Lib.ClassField.Local.ArtinMap
 import Lib.HilbertGalois.BaseChange.UniformizerStepHelpers
@@ -32,7 +32,7 @@ transfer properties along a Galois extension `L₁ / F` with `w₁ ∣ v`, `w₁
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
-  Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Carayol
+  Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Glue
 open scoped Quaternion Matrix nonZeroDivisors NumberField Lib.HilbertGalois
 
 namespace Lib.HilbertGalois.BaseChange
@@ -71,14 +71,14 @@ omit [NumberField F] [NumberField L₁] in
 theorem dualDecompRepK_comp_eq (ρ : Gal(New.Ω/F) →* GL (Fin 2) O') (A : New.ClosurePlace)
     (h : New.decompGroup Gal(New.Ω/L₁) A) :
     dualDecompRepK
-      (ρ.comp ((quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom)) A h =
+      (ρ.comp ((galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom)) A h =
       dualDecompRepK ρ A (decompIncl F L₁ A h) :=
   rfl
 
 omit [NumberField F] [NumberField L₁] in
 private lemma decompIncl_injective (A : New.ClosurePlace) :
     Function.Injective (decompIncl F L₁ A) := fun _ _ hab ↦
-  Subtype.ext <| (quadFixingEquiv F L₁).injective <| Subtype.ext <|
+  Subtype.ext <| (galoisFixingEquiv F L₁).injective <| Subtype.ext <|
     congrArg (fun x : New.decompGroup Gal(New.Ω/F) A ↦ (x : Gal(New.Ω/F))) hab
 
 omit [IsDomain O'] in
@@ -118,7 +118,7 @@ theorem IsUniformizerOrdinaryLine.restrict (hw₁ : w₁.below F = v) (hw₁_q :
     (hx₁ : localNormAt hw₁ x₁ = x) (hAw₁ : New.IsPlaceOver A w₁)
     (hV : IsUniformizerOrdinaryLine ρ ω α_v (v := v) A x V) :
     IsUniformizerOrdinaryLine
-      (ρ.comp ((quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom))
+      (ρ.comp ((galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom))
       (ω.comp (Units.map (New.adeleNorm F L₁))) α_v (v := w₁) A x₁ V := by
   rcases hV with ⟨hfin, η, hη_act, hη_x, hη_ker⟩
   refine ⟨hfin, η.comp (decompIncl F L₁ A), ?_, ?_, ?_⟩
@@ -137,10 +137,10 @@ line `V₁` of `ρ|_{L₁}` at `x₁` is again an ordinary line of `ρ|_{L₁}` 
 theorem IsUniformizerOrdinaryLine.conj_restrict [IsGalois F L₁] (hw₁ : w₁.below F = v)
     (hw₁_q : w₁.q = v.q) (hAw₁ : New.IsPlaceOver A w₁) (g : New.decompGroup Gal(New.Ω/F) A)
     (hV : IsUniformizerOrdinaryLine
-      (ρ.comp ((quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom))
+      (ρ.comp ((galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom))
       (ω.comp (Units.map (New.adeleNorm F L₁))) α_v (v := w₁) A x₁ V) :
     IsUniformizerOrdinaryLine
-      (ρ.comp ((quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom))
+      (ρ.comp ((galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom))
       (ω.comp (Units.map (New.adeleNorm F L₁))) α_v (v := w₁) A x₁
       (V.map (Matrix.mulVecLin
         (dualDecompRepK ρ A g : Matrix (Fin 2) (Fin 2) (FractionRing O')))) := by
@@ -248,7 +248,7 @@ theorem IsUniformizerOrdinaryLine.descend [IsGalois F L₁] (hw₁ : w₁.below 
       Units.map (New.LocInt v).subtype.toMonoidHom u ∈ (localNormAt hw₁).range)
     (hx₁ : localNormAt hw₁ x₁ = x) (hAw₁ : New.IsPlaceOver A w₁)
     (hV : IsUniformizerOrdinaryLine
-      (ρ.comp ((quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom))
+      (ρ.comp ((galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom))
       (ω.comp (Units.map (New.adeleNorm F L₁))) α_v (v := w₁) A x₁ V)
     (hstab : ∀ g : New.decompGroup Gal(New.Ω/F) A, ∀ y ∈ V,
       (dualDecompRepK ρ A g : Matrix (Fin 2) (Fin 2) (FractionRing O')) *ᵥ y ∈ V) :

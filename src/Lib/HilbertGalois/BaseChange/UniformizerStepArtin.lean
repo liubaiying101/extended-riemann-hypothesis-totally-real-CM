@@ -1,7 +1,7 @@
 module
 
 public import Lib.HilbertGalois.BaseChange.BaseChangeLocalDefs
-public import Lib.HilbertGalois.Carayol.UniquePlaceBaseChangeGlue
+public import Lib.HilbertGalois.Glue.GaloisFixingSubgroup
 import Lib.ClassField.Local.ArtinMap
 import Lib.ClassField.Places.LocalFields
 import Lib.PadicComparison.Descent.TestCategory
@@ -27,7 +27,7 @@ Class-field-theoretic helpers for the one-step uniformizer descent along `L₁ /
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
-  Lib.HilbertGalois Lib.HilbertGalois.Carayol
+  Lib.HilbertGalois Lib.HilbertGalois.Glue
 open scoped NumberField Lib.HilbertGalois
 
 namespace Lib.HilbertGalois.BaseChange
@@ -35,11 +35,11 @@ namespace Lib.HilbertGalois.BaseChange
 section UniformizerStepArtin
 
 /-- The inclusion `D_{L₁}(A) →* D_F(A)` of decomposition groups induced by
-`Gal(New.Ω/L₁) ≃* quadFixingSubgroup F L₁ ≤ Gal(New.Ω/F)`. -/
+`Gal(New.Ω/L₁) ≃* galoisFixingSubgroup F L₁ ≤ Gal(New.Ω/F)`. -/
 def decompIncl (F L₁ : Type) [Field F] [Field L₁] [Algebra F L₁] [Algebra F New.Ω]
     [Algebra L₁ New.Ω] [IsScalarTower F L₁ New.Ω] (A : New.ClosurePlace) :
     New.decompGroup Gal(New.Ω/L₁) A →* New.decompGroup Gal(New.Ω/F) A :=
-  (((quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom).comp
+  (((galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom).comp
     (New.decompGroup Gal(New.Ω/L₁) A).subtype).codRestrict _ fun h ↦
       New.mem_decompGroup_iff.mpr fun z ↦ New.mem_decompGroup_iff.mp h.2 z
 
@@ -86,45 +86,29 @@ variable {F L₁ : Type} [Field F] [NumberField F] [Algebra F New.Ω]
   [Field L₁] [NumberField L₁] [Algebra F L₁] [Algebra L₁ New.Ω] [IsScalarTower F L₁ New.Ω]
   {v : New.FinPlace F} {w₁ : New.FinPlace L₁} {A : New.ClosurePlace}
 
-/-- For Galois `L₁ / F`, the subgroup of `Gal(New.Ω/F)` fixing `L₁` is normal. -/
-theorem quadFixingSubgroup_normal [IsGalois F L₁] : (quadFixingSubgroup F L₁).Normal := by
-  have _ := ‹NumberField F›
-  have _ := ‹NumberField L₁›
-  refine ⟨fun n hn g x ↦ ?_⟩
-  have hg : g⁻¹ (algebraMap L₁ New.Ω x) = algebraMap L₁ New.Ω ((g⁻¹.restrictNormal L₁) x) :=
-    (AlgEquiv.restrictNormal_commutes g⁻¹ L₁ x).symm
-  change g (n (g⁻¹ (algebraMap L₁ New.Ω x))) = algebraMap L₁ New.Ω x
-  rw [hg, hn ((g⁻¹.restrictNormal L₁) x), ← hg]
-  change (g * g⁻¹) (algebraMap L₁ New.Ω x) = algebraMap L₁ New.Ω x
-  simp
-
 /-- For Galois `L₁ / F`, `decompIncl` is continuous with normal finite-index range in `D_F(A)`. -/
 theorem decompIncl_properties [IsGalois F L₁] (A : New.ClosurePlace) :
     Continuous (decompIncl F L₁ A) ∧ (decompIncl F L₁ A).range.Normal ∧
       (decompIncl F L₁ A).range.FiniteIndex := by
   let incl : Gal(New.Ω/L₁) →* Gal(New.Ω/F) :=
-    (quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom
+    (galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom
   have h_cont_incl : Continuous incl :=
     New.continuous_of_equivariant_emb (RingHom.id New.Ω) fun _ _ ↦ rfl
   have h_cont : Continuous (decompIncl F L₁ A) :=
     continuous_induced_rng.mpr (h_cont_incl.comp continuous_subtypeVal)
   have h_range : (decompIncl F L₁ A).range =
-      (quadFixingSubgroup F L₁).subgroupOf (New.decompGroup Gal(New.Ω/F) A) := by
+      (galoisFixingSubgroup F L₁).subgroupOf (New.decompGroup Gal(New.Ω/F) A) := by
     ext g
-    refine ⟨?_, fun hg ↦ ⟨⟨(quadFixingEquiv F L₁).symm ⟨g.1, hg⟩,
+    refine ⟨?_, fun hg ↦ ⟨⟨(galoisFixingEquiv F L₁).symm ⟨g.1, hg⟩,
       New.mem_decompGroup_iff.mpr fun z ↦ New.mem_decompGroup_iff.mp g.2 z⟩, Subtype.ext rfl⟩⟩
     rintro ⟨h, rfl⟩
-    exact ((quadFixingEquiv F L₁) h.1).2
+    exact ((galoisFixingEquiv F L₁) h.1).2
   have h_norm : (decompIncl F L₁ A).range.Normal := by
     rw [h_range]
-    have := quadFixingSubgroup_normal (F := F) (L₁ := L₁)
+    have := galoisFixingSubgroup_normal (F := F) (L := L₁)
     infer_instance
   have : Module.Finite F L₁ := Module.Finite.of_restrictScalars_finite ℚ F L₁
-  have h_open_quad : (quadFixingSubgroup F L₁).IsOpen := by
-    have hr : incl.range = quadFixingSubgroup F L₁ := by
-      rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr (quadFixingEquiv F L₁).surjective,
-        ← MonoidHom.range_eq_map, Subgroup.range_subtype]
-    exact hr ▸ (New.isOpenEmbedding_galois_restrict incl fun _ _ ↦ rfl).isOpen_range
+  have h_open_quad : (galoisFixingSubgroup F L₁).IsOpen := galoisFixingSubgroup_isOpen
   have h_open_range : (decompIncl F L₁ A).range.IsOpen := by
     rw [h_range]
     exact h_open_quad.preimage continuous_subtypeVal
@@ -137,7 +121,7 @@ theorem localArtin_localNormAt_decompIncl (hw₁ : w₁.below F = v) (hAw₁ : N
     (hy : New.localArtin Gal(New.Ω/L₁) A w₁ y = h) :
     New.localArtin Gal(New.Ω/F) A v (localNormAt hw₁ y) = decompIncl F L₁ A h :=
   localArtin_localNormAt_of_equivariant
-    ((quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom)
+    ((galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom)
     (RingHom.id New.Ω) (fun _ _ ↦ rfl) (fun x ↦ IsScalarTower.algebraMap_apply F L₁ New.Ω x)
     (SetLike.ext fun _ ↦ Iff.rfl) hw₁ hAw₁ y h hy (decompIncl F L₁ A h) rfl
 
@@ -166,28 +150,28 @@ theorem exists_localArtin_conj [IsGalois F L₁] (hw₁ : w₁.below F = v)
     change A.valuation (algebraMap L₁ New.Ω (φ (a : L₁))) < 1 ↔
       A.valuation (algebraMap L₁ New.Ω (a : L₁)) < 1
     rw [← hj, ← New.comap_apply_lt_one_iff (A' := A) (j := j), hB]
-  have h_quad_norm : (quadFixingSubgroup F L₁).Normal := quadFixingSubgroup_normal
+  have h_quad_norm : (galoisFixingSubgroup F L₁).Normal := galoisFixingSubgroup_normal
   let ψ : Gal(New.Ω/L₁) →* Gal(New.Ω/L₁) :=
-    { toFun := fun γ ↦ (quadFixingEquiv F L₁).symm
-        ⟨g.1 * (quadFixingEquiv F L₁ γ).1 * g.1⁻¹,
-          h_quad_norm.conj_mem _ ((quadFixingEquiv F L₁ γ).2) g.1⟩
+    { toFun := fun γ ↦ (galoisFixingEquiv F L₁).symm
+        ⟨g.1 * (galoisFixingEquiv F L₁ γ).1 * g.1⁻¹,
+          h_quad_norm.conj_mem _ ((galoisFixingEquiv F L₁ γ).2) g.1⟩
       map_one' := by
         ext x
         change (g.1 * 1 * g.1⁻¹) x = x
         simp
       map_mul' := fun γ₁ γ₂ ↦ by
         ext x
-        change (g.1 * ((quadFixingEquiv F L₁ (γ₁ * γ₂)).1) * g.1⁻¹) x =
-          (g.1 * (quadFixingEquiv F L₁ γ₁).1 * g.1⁻¹)
-            ((g.1 * (quadFixingEquiv F L₁ γ₂).1 * g.1⁻¹) x)
+        change (g.1 * ((galoisFixingEquiv F L₁ (γ₁ * γ₂)).1) * g.1⁻¹) x =
+          (g.1 * (galoisFixingEquiv F L₁ γ₁).1 * g.1⁻¹)
+            ((g.1 * (galoisFixingEquiv F L₁ γ₂).1 * g.1⁻¹) x)
         simp only [map_mul, Subgroup.coe_mul, AlgEquiv.mul_apply, mul_assoc]
-        change g.1 ((quadFixingEquiv F L₁ γ₁).1 ((quadFixingEquiv F L₁ γ₂).1 (g.1⁻¹ x))) =
-          g.1 ((quadFixingEquiv F L₁ γ₁).1 ((g.1⁻¹ * g.1)
-            ((quadFixingEquiv F L₁ γ₂).1 (g.1⁻¹ x))))
+        change g.1 ((galoisFixingEquiv F L₁ γ₁).1 ((galoisFixingEquiv F L₁ γ₂).1 (g.1⁻¹ x))) =
+          g.1 ((galoisFixingEquiv F L₁ γ₁).1 ((g.1⁻¹ * g.1)
+            ((galoisFixingEquiv F L₁ γ₂).1 (g.1⁻¹ x))))
         simp }
   have hψ : ∀ (γ : Gal(New.Ω/L₁)) (x : New.Ω), j (ψ γ • x) = γ • j x := fun γ x ↦ by
-    change (g.1⁻¹ * g.1) ((quadFixingEquiv F L₁ γ).1 (g.1⁻¹ x)) = γ (g.1⁻¹ x)
-    simp; rfl
+    change (g.1⁻¹ * g.1) ((galoisFixingEquiv F L₁ γ).1 (g.1⁻¹ x)) = γ (g.1⁻¹ x)
+    simp
   let h' : New.decompGroup Gal(New.Ω/L₁) A :=
     ⟨ψ h.1, New.mem_decompGroup_iff.mpr fun z ↦
       New.mem_decompGroup_iff.mp (mul_mem (mul_mem g.2 (decompIncl F L₁ A h).2) (inv_mem g.2)) z⟩

@@ -4,7 +4,7 @@ public import Lib.Adelic.Adeles.Basic
 public import Lib.BrumerStark.Interface.OrdinaryHilbertGaloisRepDatum
 import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.Places.DecompositionCompletion
-import Lib.HilbertGalois.Carayol.UniquePlaceBaseChangeGlue
+import Lib.HilbertGalois.Glue.GaloisFixingSubgroup
 import Mathlib.LinearAlgebra.Vandermonde
 
 /-!
@@ -28,17 +28,6 @@ namespace Lib.HilbertGalois.BaseChange
 section CyclicHelpers
 
 variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω]
-
-private lemma isProGalois_quadFixing (F L : Type) [Field F] [NumberField F] [Field L] [NumberField L]
-    [Algebra F L] [Algebra F New.Ω] [Algebra L New.Ω] [IsScalarTower F L New.Ω]
-    (hopen : (Lib.HilbertGalois.Carayol.quadFixingSubgroup F L).IsOpen) :
-    New.IsProGalois (Lib.HilbertGalois.Carayol.quadFixingSubgroup F L) L New.Ω :=
-  { toIsGaloisGroup := IsGaloisGroup.of_mulEquiv
-      (Lib.HilbertGalois.Carayol.quadFixingEquiv F L).symm fun _ _ ↦ rfl
-    toCompactSpace := isCompact_iff_compactSpace.mp
-      ((Lib.HilbertGalois.Carayol.quadFixingSubgroup F L).isClosed_of_isOpen hopen).isCompact
-    isOpen_stabilizer := fun x ↦
-      (New.IsProGalois.isOpen_stabilizer (Γ := Gal(New.Ω/F)) x).preimage continuous_subtypeVal }
 
 /-- **Chebotarev split regularity prime `q₀`**: since `trace(ρ 1) = 2 ≠ 0` in the characteristic-`0`
 DVR `O'` (works even at `ℓ = 2`!), there is a prime-norm place `q₀ ∉ S_bad` (`q₀ ∤ ℓ`) splitting
@@ -88,15 +77,9 @@ theorem exists_good_split_prime_trace_ne_zero {ℓ : ℕ} [Fact ℓ.Prime]
     rw [hk, pow_succ] at hr
     have hu_eq : (u : O') = π * r := mul_left_cancel₀ (pow_ne_zero k hπ.ne_zero) (by linear_combination hr)
     exact hπ.not_isUnit (isUnit_of_dvd_unit ⟨r, hu_eq⟩ u.isUnit)
-  let U : Subgroup Gal(New.Ω/F) := Lib.HilbertGalois.Carayol.quadFixingSubgroup F L
-  let φ := U.subtype.comp (Lib.HilbertGalois.Carayol.quadFixingEquiv F L).toMonoidHom
-  have hφ_eq : ∀ (g : Gal(New.Ω/L)) (x : New.Ω), φ g • x = g • x := fun _ _ ↦ rfl
+  let U : Subgroup Gal(New.Ω/F) := Lib.HilbertGalois.Glue.galoisFixingSubgroup F L
   have : FiniteDimensional F L := .of_finrank_pos (hdeg ▸ hp.pos)
-  have hrange : φ.range = U := by
-    rw [MonoidHom.range_comp,
-      MonoidHom.range_eq_top.mpr (Lib.HilbertGalois.Carayol.quadFixingEquiv F L).surjective,
-      ← MonoidHom.range_eq_map, Subgroup.range_subtype]
-  have hU_open : U.IsOpen := hrange ▸ (New.isOpenEmbedding_galois_restrict φ hφ_eq).isOpen_range
+  have hU_open : IsOpen (U : Set Gal(New.Ω/F)) := Lib.HilbertGalois.Glue.galoisFixingSubgroup_isOpen
   let W : Set Gal(New.Ω/F) := (U : Set Gal(New.Ω/F)) ∩
     {g | ∀ i j : Fin 2, (ρ g : Matrix (Fin 2) (Fin 2) O') i j -
       (1 : Matrix (Fin 2) (Fin 2) O') i j ∈ IsLocalRing.maximalIdeal O' ^ (k + 1)}
@@ -129,8 +112,8 @@ theorem exists_good_split_prime_trace_ne_zero {ℓ : ℕ} [Fact ℓ.Prime]
     exact U.mul_mem_cancel_left hσW.1 |>.mp (h_all (σ * g) hsg).1
   have hdec : New.decompGroup Gal(New.Ω/F) A ≤ U :=
     hA.decompGroup_le hσ_frob hU_open hI hσW.1
-  let _ : Fact U.IsOpen := ⟨hU_open⟩
-  let _ : New.IsProGalois U L New.Ω := isProGalois_quadFixing F L hU_open
+  let _ : Fact (IsOpen (U : Set Gal(New.Ω/F))) := ⟨hU_open⟩
+  let _ : New.IsProGalois U L New.Ω := Lib.HilbertGalois.Glue.isProGalois_galoisFixingSubgroup F L hU_open
   obtain ⟨w', hw', hw'_b⟩ := hA.exists_above (L := L)
   have hrel := (hA.ramification_in_tower U hw').2.2
   rw [Subgroup.relIndex_eq_one.mpr hdec] at hrel

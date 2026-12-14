@@ -4,7 +4,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Trace
 import Lib.HilbertGalois.BaseChange.CyclicBaseChangeLinAlg
 import Lib.HilbertGalois.BaseChange.GenEigenspaceTrace
-import Mathlib.Tactic.Lemma
+import Lib.HilbertGalois.BaseChange.TwistedTraceAlgebra
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -33,76 +33,6 @@ variable {α β : Type*} [DecidableEq α] {p : ℕ}
   {V_F : Fin p → Type*} [∀ i, AddCommGroup (V_F i)] [∀ i, Module ℂ (V_F i)]
   [∀ i, FiniteDimensional ℂ (V_F i)]
 
-private lemma mem_iInf_sub {κ V : Type*} [AddCommGroup V] [Module ℂ V] {M : κ → Submodule ℂ V} {x : V} :
-    x ∈ ⨅ i, M i ↔ ∀ i, x ∈ M i := by simp [← SetLike.mem_coe, Submodule.coe_iInf]
-private lemma mem_biInf_sub {κ V : Type*} [AddCommGroup V] [Module ℂ V] {P : κ → Prop} {M : κ → Submodule ℂ V} {x : V} :
-    x ∈ ⨅ (i) (_ : P i), M i ↔ ∀ i, P i → x ∈ M i := by simp [← SetLike.mem_coe, Submodule.coe_iInf]
-private lemma commute_aeval_left {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
-    {X Y : Module.End ℂ V} (h : Commute X Y) (P : ℂ[X]) : Commute (aeval X P) Y := by
-  simpa using commute_aeval_of_commute h P Polynomial.X
-private lemma commute_aeval_list_left {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V] {γ : Type*}
-    {L : List γ} {f : γ → Module.End ℂ V} {P : γ → ℂ[X]} {Y : Module.End ℂ V} (h : ∀ u ∈ L, Commute (f u) Y) :
-    Commute (L.map fun u ↦ aeval (f u) (P u)).prod Y :=
-  Commute.list_prod_left _ _ fun _ hy ↦ by obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hy; exact commute_aeval_left (h u hu) _
-private lemma commute_aeval_list_right {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V] {γ : Type*}
-    {L : List γ} {f : γ → Module.End ℂ V} {P : γ → ℂ[X]} {Y : Module.End ℂ V} (h : ∀ u ∈ L, Commute Y (f u)) :
-    Commute Y (L.map fun u ↦ aeval (f u) (P u)).prod := (commute_aeval_list_left fun u hu ↦ (h u hu).symm).symm
-private lemma commute_aeval_list_list {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V] {γ : Type*}
-    {L₁ L₂ : List γ} {f₁ f₂ : γ → Module.End ℂ V} {P₁ P₂ : γ → ℂ[X]} (h : ∀ u₁ ∈ L₁, ∀ u₂ ∈ L₂, Commute (f₁ u₁) (f₂ u₂)) :
-    Commute (L₁.map fun u ↦ aeval (f₁ u) (P₁ u)).prod (L₂.map fun u ↦ aeval (f₂ u) (P₂ u)).prod :=
-  Commute.list_prod_left _ _ fun _ hy ↦ Commute.list_prod_right _ _ fun _ hz ↦ by
-    obtain ⟨u₁, hu₁, rfl⟩ := List.mem_map.mp hy; obtain ⟨u₂, hu₂, rfl⟩ := List.mem_map.mp hz; exact commute_aeval_of_commute (h u₁ hu₁ u₂ hu₂) _ _
-private lemma mem_maxGenEigenspace_list_aeval {V : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V] {γ : Type*}
-    (L : List γ) (f : γ → Module.End ℂ V) (c : γ → ℂ) (P : γ → ℂ[X]) (hcomm : ∀ x ∈ L, ∀ y ∈ L, Commute (f x) (f y))
-    {v : V} (hv : ∀ x ∈ L, v ∈ (f x).maxGenEigenspace (c x)) :
-    v ∈ (L.map fun x ↦ aeval (f x) (P x)).prod.maxGenEigenspace (L.map fun x ↦ (P x).eval (c x)).prod := by
-  have h := mem_maxGenEigenspace_list_prod (L.map fun x ↦ (aeval (f x) (P x), (P x).eval (c x)))
-    (fun _ ha _ hb ↦ by
-      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp ha; obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hb
-      exact commute_aeval_of_commute (hcomm x hx y hy) _ _)
-    (fun _ ha ↦ by obtain ⟨x, hx, rfl⟩ := List.mem_map.mp ha; exact mem_maxGenEigenspace_aeval (hv x hx) (P x))
-  rwa [List.map_map, Function.comp_def, List.map_map, Function.comp_def] at h
-private lemma list_prod_eq_mul_of_mem {R : Type*} [Monoid R] {γ : Type*} (L : List γ) (f : γ → R)
-    (hcomm : ∀ x ∈ L, ∀ y ∈ L, Commute (f x) (f y)) {u : γ} (hu : u ∈ L) : ∃ g : R, (L.map f).prod = f u * g := by
-  induction L with
-  | nil => simp at hu
-  | cons a t ih =>
-    rcases List.mem_cons.mp hu with h | hu
-    · subst h; exact ⟨(t.map f).prod, rfl⟩
-    · obtain ⟨g, hg⟩ := ih (fun x hx y hy ↦ hcomm x (by simp [hx]) y (by simp [hy])) hu
-      exact ⟨f a * g, by simp only [List.map_cons, List.prod_cons, hg, ← mul_assoc]; rw [(hcomm a (by simp) u (by simp [hu])).eq]⟩
-private lemma list_prod_eq_right_mul_of_mem {R : Type*} [Monoid R] {γ : Type*} (L : List γ) (f : γ → R)
-    (hcomm : ∀ x ∈ L, ∀ y ∈ L, Commute (f x) (f y)) {u : γ} (hu : u ∈ L) : ∃ g : R, (L.map f).prod = g * f u := by
-  induction L with
-  | nil => simp at hu
-  | cons a t ih =>
-    rcases List.mem_cons.mp hu with h | hu
-    · subst h; exact ⟨(t.map f).prod, by simpa using (Commute.list_prod_right _ _ fun _ hy ↦ by
-        obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy; exact hcomm u (by simp) z (by simp [hz])).eq⟩
-    · obtain ⟨g, hg⟩ := ih (fun x hx y hy ↦ hcomm x (by simp [hx]) y (by simp [hy])) hu
-      exact ⟨f a * g, by simp [hg, mul_assoc]⟩
-private def endPiAlgHom {p : ℕ} {V_F : Fin p → Type*} [∀ i, AddCommGroup (V_F i)] [∀ i, Module ℂ (V_F i)] :
-    (∀ i : Fin p, Module.End ℂ (V_F i)) →ₐ[ℂ] Module.End ℂ (∀ i : Fin p, V_F i) where
-  toFun f := LinearMap.pi fun i ↦ (f i).comp (LinearMap.proj i)
-  map_one' := by ext v i; rfl
-  map_mul' f g := by ext v i; rfl
-  map_zero' := by ext v i; rfl
-  map_add' f g := by ext v i; rfl
-  commutes' c := by ext v i; rfl
-private lemma fst_prod {A B : Type*} [Monoid A] [Monoid B] {γ : Type*} (L : List γ) (f : γ → A × B) :
-    (L.map f).prod.1 = (L.map fun u ↦ (f u).1).prod := by induction L <;> simp [*]
-private lemma snd_prod {A : Type*} {B : Fin p → Type*} [Monoid A] [∀ i, Monoid (B i)] {γ : Type*} (L : List γ)
-    (f : γ → A × (∀ i : Fin p, B i)) (i : Fin p) : (L.map f).prod.2 i = (L.map fun u ↦ (f u).2 i).prod := by induction L <;> simp [*]
-private lemma fst_pow {A B : Type*} [Monoid A] [Monoid B] (a : A) (b : B) (n : ℕ) : ((a, b) ^ n).1 = a ^ n := by
-  induction n <;> simp [pow_succ, *]
-private lemma snd_pow {A : Type*} {B : Fin p → Type*} [Monoid A] [∀ i, Monoid (B i)] (a : A) (b : ∀ i : Fin p, B i)
-    (n : ℕ) (i : Fin p) : ((a, b) ^ n).2 i = b i ^ n := by induction n <;> simp [pow_succ, *]
-private lemma fst_aeval {A B : Type*} [Ring A] [Ring B] [Algebra ℂ A] [Algebra ℂ B] (a : A) (b : B) (P : ℂ[X]) :
-    (aeval (a, b) P).1 = aeval a P := by change AlgHom.fst ℂ A B _ = _; rw [← aeval_algHom_apply]; rfl
-private lemma snd_aeval {A : Type*} {B : Fin p → Type*} [Ring A] [Algebra ℂ A] [∀ i, Ring (B i)] [∀ i, Algebra ℂ (B i)]
-    (a : A) (b : ∀ i : Fin p, B i) (P : ℂ[X]) (i : Fin p) : (aeval (a, b) P).2 i = aeval (b i) P := by
-  change ((Pi.evalAlgHom ℂ B i).comp (AlgHom.snd ℂ A _)) _ = _; rw [← aeval_algHom_apply]; rfl
-
 /-- Lifts a monomial twisted-trace identity for all `M ≥ r₀`, `M_aux u ≥ 1` (`u ∈ Ram`), and
 `e : α → ℕ` on a `Nodup` list `T` to arbitrary polynomial factors `X ^ r₀ * P_v`, `X * P_aux u`,
 and `P_T u`. -/
@@ -127,41 +57,32 @@ theorem twisted_trace_poly_lift (C : ℂ) (r₀ : ℕ) (Ram T : List α) (hRam :
       (T_q₀_F i ∘ₗ aeval (U_v_F i) (X ^ r₀ * P_v) ∘ₗ
         (Ram.map fun u ↦ aeval (U_aux_F i u) (X * P_aux u)).prod ∘ₗ
         (T.map fun u ↦ aeval (T_F i u) (P_T u)).prod) := by
-  have _ : True := (fun (_ : FiniteDimensional ℂ V_L) (_ : ∀ i : Fin p, FiniteDimensional ℂ (V_F i)) ↦ trivial) inferInstance inferInstance
-  let φ : (Module.End ℂ V_L × (∀ i : Fin p, Module.End ℂ (V_F i))) →ₗ[ℂ] ℂ :=
-    { toFun := fun z ↦ LinearMap.trace ℂ V_L z.1 - C * ∑ i : Fin p, LinearMap.trace ℂ (V_F i) (z.2 i)
-      map_add' := fun x y ↦ by simp [map_add, Finset.sum_add_distrib, mul_add]; ring
-      map_smul' := fun c x ↦ by
-        change LinearMap.trace ℂ V_L (c • x.1) - C * ∑ i, LinearMap.trace ℂ (V_F i) (c • x.2 i) = _
-        simp only [LinearMap.map_smul, smul_eq_mul, RingHom.id_apply, mul_sub, Finset.mul_sum]
-        congr 1; exact Finset.sum_congr rfl fun i _ ↦ by ring }
-  have h1 : ∀ M ≥ r₀, ∀ (M_aux : α → ℕ), (∀ u ∈ Ram, 1 ≤ M_aux u) →
-      φ ((I ∘ₗ T_q₀_L ∘ₗ (U_v_L ^ M) ∘ₗ (Ram.map fun u ↦ U_aux_L u ^ M_aux u).prod,
-          fun i ↦ T_q₀_F i ∘ₗ (U_v_F i ^ M) ∘ₗ (Ram.map fun u ↦ U_aux_F i u ^ M_aux u).prod) *
-        (T.map fun u ↦ aeval (T_pick_L u, fun i ↦ T_F i u) (X ^ 0 * P_T u)).prod * 1) = 0 := fun M hM M_aux hM_aux ↦
-    map_mul_list_prod_aeval_eq_zero φ T hT (fun _ ↦ 0) (fun u ↦ (T_pick_L u, fun i ↦ T_F i u)) _ 1 (fun e _ ↦ by
-      simp only [φ, LinearMap.coe_mk, AddHom.coe_mk, mul_one, Prod.fst_mul, Prod.snd_mul, Pi.mul_apply,
-        fst_prod, snd_prod, fst_pow, snd_pow, Module.End.mul_eq_comp, LinearMap.comp_assoc]
-      exact sub_eq_zero.mpr (htrace M hM M_aux hM_aux e)) P_T
-  have h2 : ∀ M ≥ r₀, φ ((I ∘ₗ T_q₀_L ∘ₗ (U_v_L ^ M), fun i ↦ T_q₀_F i ∘ₗ (U_v_F i ^ M)) *
-        (Ram.map fun u ↦ aeval (U_aux_L u, fun i ↦ U_aux_F i u) (X ^ 1 * P_aux u)).prod *
-        ((T.map fun u ↦ aeval (T_pick_L u) (P_T u)).prod, fun i ↦ (T.map fun u ↦ aeval (T_F i u) (P_T u)).prod)) = 0 :=
-    fun M hM ↦ map_mul_list_prod_aeval_eq_zero φ Ram hRam (fun _ ↦ 1) (fun u ↦ (U_aux_L u, fun i ↦ U_aux_F i u)) _ _
-      (fun M_aux hM_aux ↦ by
-        simpa only [φ, LinearMap.coe_mk, AddHom.coe_mk, mul_one, Prod.fst_mul, Prod.snd_mul, fst_prod, snd_prod,
-          fst_aeval, snd_aeval, pow_zero, one_mul, fst_pow, snd_pow, Pi.mul_apply, Module.End.mul_eq_comp,
-          LinearMap.comp_assoc] using h1 M hM M_aux hM_aux) P_aux
-  have h3 := map_mul_list_prod_aeval_eq_zero φ [()] (List.nodup_singleton ()) (fun _ ↦ r₀) (fun _ ↦ (U_v_L, U_v_F))
-    (I ∘ₗ T_q₀_L, T_q₀_F) ((Ram.map fun u ↦ aeval (U_aux_L u) (X * P_aux u)).prod ∘ₗ (T.map fun u ↦ aeval (T_pick_L u) (P_T u)).prod,
-      fun i ↦ (Ram.map fun u ↦ aeval (U_aux_F i u) (X * P_aux u)).prod ∘ₗ (T.map fun u ↦ aeval (T_F i u) (P_T u)).prod)
+  let L : List (Unit ⊕ (α ⊕ α)) :=
+    ([()] : List Unit).map Sum.inl ++ (Ram.map Sum.inl ++ T.map Sum.inr).map Sum.inr
+  have hL : L.Nodup :=
+    nodup_append_sum (List.nodup_singleton ()) (nodup_append_sum hRam hT)
+  let m : Unit ⊕ (α ⊕ α) → ℕ :=
+    Sum.elim (fun _ ↦ r₀) (Sum.elim (fun _ ↦ 1) (fun _ ↦ 0))
+  let op_L : Unit ⊕ (α ⊕ α) → Module.End ℂ V_L :=
+    Sum.elim (fun _ ↦ U_v_L) (Sum.elim U_aux_L T_pick_L)
+  let op_F (i : Fin p) : Unit ⊕ (α ⊕ α) → Module.End ℂ (V_F i) :=
+    Sum.elim (fun _ ↦ U_v_F i) (Sum.elim (U_aux_F i) (T_F i))
+  let P : Unit ⊕ (α ⊕ α) → ℂ[X] :=
+    Sum.elim (fun _ ↦ P_v) (Sum.elim P_aux P_T)
+  have h := trace_identity_poly_lift C L hL m (I ∘ₗ T_q₀_L) T_q₀_F op_L op_F
     (fun e he ↦ by
-      simpa only [φ, LinearMap.coe_mk, AddHom.coe_mk, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
-        mul_one, Prod.fst_mul, Prod.snd_mul, fst_prod, snd_prod, fst_aeval, snd_aeval, pow_one, fst_pow, snd_pow,
-        Pi.mul_apply, Module.End.mul_eq_comp, LinearMap.comp_assoc] using h2 (e ()) (he () (by simp))) (fun _ ↦ P_v)
-  simp only [φ, LinearMap.coe_mk, AddHom.coe_mk, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
-    mul_one, Prod.fst_mul, Prod.snd_mul, fst_aeval, snd_aeval, Pi.mul_apply, Module.End.mul_eq_comp,
-    LinearMap.comp_assoc] at h3
-  exact sub_eq_zero.mp h3
+      simp only [L, List.map_append, List.prod_append, List.map_map, Function.comp_def,
+        List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, op_L, op_F,
+        Sum.elim_inl, Sum.elim_inr, Module.End.mul_eq_comp, LinearMap.comp_assoc]
+      exact htrace (e (Sum.inl ())) (he (Sum.inl ()) (by simp [L]))
+        (fun u ↦ e (Sum.inr (Sum.inl u)))
+        (fun u hu ↦ he (Sum.inr (Sum.inl u)) (by simp [L, hu]))
+        (fun u ↦ e (Sum.inr (Sum.inr u)))) P
+  simp only [L, List.map_append, List.prod_append, List.map_map, Function.comp_def,
+    List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, m, op_L, op_F, P,
+    Sum.elim_inl, Sum.elim_inr, pow_one, pow_zero, one_mul, Module.End.mul_eq_comp,
+    LinearMap.comp_assoc] at h
+  exact h
 
 /-- **Abstract twisted-trace elimination**: given commuting families on `V_L` and `V_F i`, a
 permuting intertwiner `I` transitive on split fibers, a nonzero witness eigenform on `V_F i₀`,
@@ -227,11 +148,11 @@ theorem exists_twisted_trace_joint_eigenvector (Ram : List α) (hRam : Ram.Nodup
   by_contra hno; let S_fix := S_L.filter fun χ ↦ ∀ i, χ (π_κ i) = χ i
   have hχ_elim : ∀ χ ∈ S_fix, χ (Sum.inl ()) ≠ α_v ∨ ∃ u : α, ∃ hu : u ∈ Split, χ (Sum.inr ⟨w_pick u, (hw_pick hu).1⟩) ≠ a_T u := by
     intro χ hχ; obtain ⟨v, hvE, hv_ne, hv_eig⟩ := exists_common_eigenvector X_L hX_L _ ((hS_mem χ).mp (Finset.mem_filter.mp hχ).1)
-      fun i v hv ↦ mem_iInf_sub.mpr fun j ↦ Module.End.mapsTo_maxGenEigenspace_of_comm (hX_L j i) (χ j) (mem_iInf_sub.mp hv j)
+      fun i v hv ↦ (Submodule.mem_iInf _).mpr fun j ↦ Module.End.mapsTo_maxGenEigenspace_of_comm (hX_L j i) (χ j) ((Submodule.mem_iInf _).mp hv j)
     have hv_eq : ∀ i, X_L i v = χ i • v := fun i ↦ by
       obtain ⟨c, hc⟩ := hv_eig i
       have hci : c = χ i := by by_contra hne; exact hv_ne (Submodule.disjoint_def.mp (Module.End.disjoint_genEigenspace (X_L i) hne ⊤ ⊤) v
-        (Module.End.eigenspace_le_maxGenEigenspace (Module.End.mem_eigenspace_iff.mpr hc)) (mem_iInf_sub.mp hvE i))
+        (Module.End.eigenspace_le_maxGenEigenspace (Module.End.mem_eigenspace_iff.mpr hc)) ((Submodule.mem_iInf _).mp hvE i))
       rw [hc, hci]
     by_contra hcontra; push Not at hcontra; obtain ⟨hα, haT⟩ := hcontra
     have hχ_iter : ∀ (m : ℕ) (w : {w : β // w ∈ Off}), χ (Sum.inr (π_Off^[m] w)) = χ (Sum.inr w) := fun m w ↦ by
@@ -290,7 +211,7 @@ theorem exists_twisted_trace_joint_eigenvector (Ram : List α) (hRam : Ram.Nodup
     refine trace_comp_eq_zero_of_perm X_L S_L hS_mem hS_indep hS_top π_κ I A_L hI_L hA_L_comm ?_
     intro χ hχS hχπ v hv; have hχ : χ ∈ S_fix := Finset.mem_filter.mpr ⟨hχS, hχπ⟩
     by_cases hv_case : χ (Sum.inl ()) ≠ α_v
-    · have hv0 : aeval U_v_L P_v_L v = 0 := hprod_annih (Finset.mem_filter.mpr ⟨hχ, hv_case⟩ : χ ∈ S_fix_v) (mem_iInf_sub.mp hv (Sum.inl ()))
+    · have hv0 : aeval U_v_L P_v_L v = 0 := hprod_annih (Finset.mem_filter.mpr ⟨hχ, hv_case⟩ : χ ∈ S_fix_v) ((Submodule.mem_iInf _).mp hv (Sum.inl ()))
       have hcomm_RT : Commute (aeval U_v_L P_v_L) ((Ram.map fun u ↦ aeval (U_aux_L u) (X * P_aux u)).prod ∘ₗ (T.map fun u ↦ aeval (T_L (w_pick u)) (P_T u)).prod) :=
         Commute.mul_right (commute_aeval_list_right fun u hu ↦ commute_aeval_left (hL_v_aux u hu) _) (commute_aeval_list_right fun u hu ↦ commute_aeval_left (hL_v_T _ (hT_mem u hu).2.2.1) _)
       have hPv_fac : aeval U_v_L (X ^ r₀ * P_v) = aeval U_v_L (X ^ r₀ * P_v_F) ∘ₗ aeval U_v_L P_v_L := by rw [← Module.End.mul_eq_comp, ← map_mul]; congr 1; dsimp only [P_v]; ring
@@ -300,7 +221,7 @@ theorem exists_twisted_trace_joint_eigenvector (Ram : List α) (hRam : Ram.Nodup
       have hu_T : u ∈ T := Finset.mem_toList.mpr (Finset.mem_union_left s_F (Finset.mem_image_of_mem (fun χ : S_fix_T ↦ (hu_ex χ.1 χ.2).choose) (Finset.mem_attach _ ⟨χ, hχT⟩)))
       have hv0 : aeval (T_L (w_pick u)) (P_T_L u) v = 0 := by
         simpa [P_T_L, huS, X_L] using hprod_annih (Finset.mem_filter.mpr ⟨hχ, (hu_ex χ hχT).choose_spec.2⟩ :
-          χ ∈ S_fix.filter (fun χ ↦ χ (Sum.inr ⟨w_pick u, (hw_pick huS).1⟩) ≠ a_T u)) (mem_iInf_sub.mp hv (Sum.inr ⟨w_pick u, (hw_pick huS).1⟩))
+          χ ∈ S_fix.filter (fun χ ↦ χ (Sum.inr ⟨w_pick u, (hw_pick huS).1⟩) ≠ a_T u)) ((Submodule.mem_iInf _).mp hv (Sum.inr ⟨w_pick u, (hw_pick huS).1⟩))
       obtain ⟨g, hg⟩ := list_prod_eq_right_mul_of_mem T (fun x ↦ aeval (T_L (w_pick x)) (P_T x))
         (fun x hx y hy ↦ commute_aeval_of_commute (hL_T_T _ (hT_mem x hx).2.2.1 _ (hT_mem y hy).2.2.1) _ _) hu_T
       have hPT_fac : aeval (T_L (w_pick u)) (P_T u) = aeval (T_L (w_pick u)) (P_T_F u) ∘ₗ aeval (T_L (w_pick u)) (P_T_L u) := by rw [← Module.End.mul_eq_comp, ← map_mul, mul_comm (P_T_F u)]
@@ -317,19 +238,14 @@ theorem exists_twisted_trace_joint_eigenvector (Ram : List α) (hRam : Ram.Nodup
         have hPaux_fac : aeval (U_aux_F i u) (X * P_aux u) = aeval (U_aux_F i u) (P_aux u) ∘ₗ U_aux_F i u := by rw [mul_comm Polynomial.X, map_mul, aeval_X]; rfl
         have hcomm : Commute (U_aux_F i u) (T_F i q₀ ∘ₗ aeval (U_v_F i) (X ^ r₀ * P_v)) := Commute.mul_right (hF_aux_T i u hu q₀ hq₀_Split) (commute_aeval_left (hF_v_aux i u hu) _).symm
         dsimp only [A_F]; rw [hg, hPaux_fac]; exact Module.End.mapsTo_maxGenEigenspace_of_comm hcomm (lam_aux u) ((haux_ex u).choose_spec.2 i _)
-      · let Y := (T.map fun u ↦ aeval (T_F i u) (P_T u)).prod v; let v_pi : ∀ j, V_F j := Pi.single i Y
-        have hv_pi : v_pi ∈ ⨅ u : κ_F, (T_F_pi u).maxGenEigenspace (a_T u.1) := hg_range v_pi fun u hu_sub ↦ by
-          have hu_T : u.1 ∈ T := Finset.mem_toList.mpr (Finset.mem_union_right s_L (Finset.mem_image_of_mem Subtype.val hu_sub))
-          obtain ⟨g, hg⟩ := list_prod_eq_mul_of_mem T (fun x ↦ aeval (T_F i x) (P_T x)) (fun x hx y hy ↦ commute_aeval_of_commute (hF_T_T i x (hT_mem x hx).1 y (hT_mem y hy).1) _ _) hu_T
-          have hPT_fac : aeval (T_F i u.1) (P_T u.1) = aeval (T_F i u.1) (g_F u) ∘ₗ aeval (T_F i u.1) (P_T_L u.1) := by rw [← Module.End.mul_eq_comp, ← map_mul]; simp [P_T, P_T_F, u.2, mul_comm]
-          have h1 : aeval (T_F_pi u) (g_F u) = endPiAlgHom (fun j ↦ aeval (T_F j u.1) (g_F u)) := by
-            dsimp only [T_F_pi]; rw [aeval_algHom_apply]; congr 1; funext j; exact (aeval_algHom_apply (Pi.evalAlgHom ℂ (fun i ↦ Module.End ℂ (V_F i)) j) (fun i ↦ T_F i u.1) (g_F u)).symm
-          refine ⟨Pi.single i ((aeval (T_F i u.1) (P_T_L u.1) ∘ₗ g) v), by
-            rw [h1]; ext j; by_cases hj : j = i <;> [(subst hj; simp [endPiAlgHom, v_pi, Y, hg, hPT_fac]); simp [endPiAlgHom, v_pi, hj]]⟩
-        obtain ⟨k, hk⟩ := (Module.End.mem_maxGenEigenspace _ _ _).mp (mem_iInf_sub.mp hv_pi ⟨u₀, hu₀⟩)
-        have hY : Y ∈ (T_F i u₀).maxGenEigenspace (a_T u₀) := (Module.End.mem_maxGenEigenspace _ _ _).mpr ⟨k, by
-          have hsub : T_F_pi ⟨u₀, hu₀⟩ - a_T u₀ • (1 : Module.End ℂ (∀ j, V_F j)) = endPiAlgHom (fun j ↦ T_F j u₀ - a_T u₀ • 1) := by ext w j; simp [T_F_pi, endPiAlgHom]
-          have hk_i := congr_fun hk i; rw [hsub, ← map_pow] at hk_i; simpa [endPiAlgHom, v_pi] using hk_i⟩
+      · have hY := mem_maxGenEigenspace_of_endPiAlgHom_range T Split T_F hF_T_T
+          (fun u hu ↦ (hT_mem u hu).1) a_T P_T_L P_T_F s_F_sub
+          (fun u hu ↦ Finset.mem_toList.mpr (Finset.mem_union_right s_L (Finset.mem_image_of_mem Subtype.val hu)))
+          (fun w hw ↦ hg_range w fun u hu ↦ by
+            obtain ⟨v', hv'⟩ := hw u hu
+            dsimp only [P_T_F] at hv'
+            simp only [u.2, ↓reduceDIte] at hv'
+            exact ⟨v', hv'⟩) i v hu₀
         exact Module.End.mapsTo_maxGenEigenspace_of_comm (Commute.mul_right (hF_T_T i u₀ hu₀ q₀ hq₀_Split)
           (Commute.mul_right (commute_aeval_left (hF_v_T i u₀ hu₀) _).symm (commute_aeval_list_right fun x hx ↦ (hF_aux_T i x hx u₀ hu₀).symm))) (a_T u₀) hY
     · have hv_v : v ∈ (aeval (U_v_F i) (X ^ r₀ * P_v)).maxGenEigenspace (α_v ^ r₀ * P_v.eval α_v) := by

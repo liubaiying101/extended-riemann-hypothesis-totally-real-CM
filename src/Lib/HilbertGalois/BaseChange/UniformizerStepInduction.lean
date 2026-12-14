@@ -2,7 +2,7 @@ module
 
 public import Lib.HilbertGalois.BaseChange.BaseChangeLocalDefs
 public import Lib.HilbertGalois.BaseChange.UniformizerStepLine
-public import Lib.HilbertGalois.Carayol.UniquePlaceBaseChangeGlue
+public import Lib.HilbertGalois.Glue.GaloisFixingSubgroup
 public import Lib.HilbertGalois.Interface.WildOrdinarity
 import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.Local.ArtinMap
@@ -35,7 +35,7 @@ import Mathlib.RingTheory.TotallySplit
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
-  Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Carayol
+  Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Glue
 open scoped Quaternion Matrix nonZeroDivisors NumberField Lib.HilbertGalois
 
 namespace Lib.HilbertGalois.BaseChange
@@ -169,16 +169,16 @@ theorem exists_cyclic_step_quatOrdinaryData
         Units.map (New.LocInt v).subtype.toMonoidHom u ∈ (localNormAt hw₁).range) ∧
       Nat.card (localUnitChar Q₁.ω w₁).range < Nat.card (localUnitChar Q.ω v).range ∧
       IsAdicContinuousRep
-        (ρ.comp ((quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom)) ∧
+        (ρ.comp ((galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom)) ∧
       IsSemisimpleGalRep
-        (ρ.comp ((quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom)) ∧
+        (ρ.comp ((galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom)) ∧
       ∀ u : New.FinPlace L₁, u ∉ Q₁.S → u.q.Prime → (ℓ : 𝓞 L₁) ∉ u.asIdeal →
         ∀ B : New.ClosurePlace, New.IsPlaceOver B u →
           ∀ τ : Gal(New.Ω/L₁), New.IsFrob B u.q τ →
-            ι (Matrix.trace ((ρ.comp ((quadFixingSubgroup F L₁).subtype.comp
-              (quadFixingEquiv F L₁).toMonoidHom)) τ : Matrix (Fin 2) (Fin 2) O')) = Q₁.a_T u ∧
-            ι (((ρ.comp ((quadFixingSubgroup F L₁).subtype.comp
-              (quadFixingEquiv F L₁).toMonoidHom)) τ : Matrix (Fin 2) (Fin 2) O').det) =
+            ι (Matrix.trace ((ρ.comp ((galoisFixingSubgroup F L₁).subtype.comp
+              (galoisFixingEquiv F L₁).toMonoidHom)) τ : Matrix (Fin 2) (Fin 2) O')) = Q₁.a_T u ∧
+            ι (((ρ.comp ((galoisFixingSubgroup F L₁).subtype.comp
+              (galoisFixingEquiv F L₁).toMonoidHom)) τ : Matrix (Fin 2) (Fin 2) O').det) =
               (u.q : ℂ) * Q₁.a_S u := by
   classical
   have : CharZero O' :=
@@ -224,7 +224,7 @@ theorem exists_cyclic_step_quatOrdinaryData
   obtain ⟨x₁, hx₁_eq⟩ : x ∈ (localNormAt hw₁).range := hnorm_eq.symm ▸ hxH
   obtain ⟨w₀₁, -, -, hw₀₁_b, -⟩ := (hS_split v₀ (by simp [S']) hvv₀.symm).2
   let incl₁ : Gal(New.Ω/L₁) →* Gal(New.Ω/F) :=
-    (quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom
+    (galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom
   let ρ₁ : Gal(New.Ω/L₁) →* GL (Fin 2) O' := ρ.comp incl₁
   refine ⟨L₁, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, w₁, w₀₁, hw₁, Q₁, x₁, ?_, ?_, hw₁_q, hw₁_uniq, ?_, ?_, ?_,

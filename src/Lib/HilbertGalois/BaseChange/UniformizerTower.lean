@@ -1,7 +1,7 @@
 module
 
 public import Lib.HilbertGalois.BaseChange.BaseChangeLocalDefs
-public import Lib.HilbertGalois.Carayol.UniquePlaceBaseChangeGlue
+public import Lib.HilbertGalois.Glue.GaloisFixingSubgroup
 public import Lib.HilbertGalois.Interface.WildOrdinarity
 import Lib.Adelic.Hecke.ClassSums
 import Lib.ClassField.Global.Chebotarev
@@ -34,7 +34,7 @@ Two focused building blocks consumed by `UniformizerDescent` and `WildOrdinarity
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
-  Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Carayol
+  Lib.HilbertGalois Lib.BrumerStark Lib.HilbertGalois.Glue
 open scoped Quaternion Matrix nonZeroDivisors NumberField Lib.HilbertGalois
 
 namespace Lib.HilbertGalois.BaseChange
@@ -63,14 +63,14 @@ theorem isSemisimpleGalRep_restrict {O' : Type} [CommRing O'] [IsDomain O']
     {L : Type} [Field L] [NumberField L] [Algebra F L] [Algebra L New.Ω]
     [IsScalarTower F L New.Ω] :
     IsSemisimpleGalRep
-      (ρ.comp ((quadFixingSubgroup F L).subtype.comp (quadFixingEquiv F L).toMonoidHom)) := by
+      (ρ.comp ((galoisFixingSubgroup F L).subtype.comp (galoisFixingEquiv F L).toMonoidHom)) := by
   classical
   let K' := FractionRing O'; let V := Fin 2 → K'
-  let incl : Gal(New.Ω/L) →* Gal(New.Ω/F) := (quadFixingSubgroup F L).subtype.comp (quadFixingEquiv F L).toMonoidHom
-  let H : Subgroup Gal(New.Ω/F) := quadFixingSubgroup F L
+  let incl : Gal(New.Ω/L) →* Gal(New.Ω/F) := (galoisFixingSubgroup F L).subtype.comp (galoisFixingEquiv F L).toMonoidHom
+  let H : Subgroup Gal(New.Ω/F) := galoisFixingSubgroup F L
   intro W hW_L
   have hW_H : ∀ h : H, ∀ x ∈ W, repLin ρ h.1 x ∈ W := fun h x hx ↦ by
-    simpa [repLin, incl, repMatrixK] using hW_L ((quadFixingEquiv F L).symm h) x hx
+    simpa [repLin, incl, repMatrixK] using hW_L ((galoisFixingEquiv F L).symm h) x hx
   by_cases hG : ∀ g : Gal(New.Ω/F), ∀ x ∈ W, repMatrixK ρ g *ᵥ x ∈ W
   · obtain ⟨W', hW', hC⟩ := hρ_ss W hG; exact ⟨W', fun g x hx ↦ hW' (incl g) x hx, hC⟩
   push Not at hG; obtain ⟨g₀, x₀, hx₀W, hx₀_not⟩ := hG
@@ -92,9 +92,8 @@ theorem isSemisimpleGalRep_restrict {O' : Type} [CommRing O'] [IsDomain O']
   have hcompl : IsCompl W W₀ := ⟨disjoint_iff.mpr h_inf, codisjoint_iff.mpr (Submodule.eq_top_of_finrank_eq (by
     have h := Submodule.finrank_sup_add_finrank_inf_eq W W₀; rw [h_inf, finrank_bot, add_zero, hfinW, hfinW₀] at h; exact h.trans hfinV.symm))⟩
   have hopen : H.IsOpen := by
-    have hrange : incl.range = H := by rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr (quadFixingEquiv F L).surjective, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
     have : Module.Finite F L := Module.Finite.of_restrictScalars_finite ℚ F L
-    exact hrange ▸ (New.isOpenEmbedding_galois_restrict incl fun _ _ ↦ rfl).isOpen_range
+    exact galoisFixingSubgroup_isOpen
   have : H.FiniteIndex := ⟨(H.quotient_finite_of_isOpen hopen).card_pos.ne'⟩
   let N : Subgroup Gal(New.Ω/F) := H.normalCore; have hN_le : N ≤ H := H.normalCore_le; have hN_norm : N.Normal := inferInstance
   have hW₀_N : ∀ n ∈ N, ∀ y ∈ W₀, repLin ρ n y ∈ W₀ := by
@@ -139,7 +138,7 @@ theorem isSemisimpleGalRep_restrict {O' : Type} [CommRing O'] [IsDomain O']
     rw [hterm_mk, hterm_mk]; simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, inv_inv, ← repLin_mul]; congr 2; group
   refine ⟨LinearMap.ker P, fun g x hx ↦ ?_, ⟨disjoint_iff.mpr (eq_bot_iff.mpr fun w ⟨hwW, hwP⟩ ↦ ?_),
     codisjoint_iff.mpr (eq_top_iff.mpr fun x _ ↦ Submodule.mem_sup.mpr ⟨P x, hP_mem x, x - P x, ?_, add_sub_cancel _ _⟩)⟩⟩
-  · simp only [LinearMap.mem_ker] at hx ⊢; change P (repLin ρ (incl g) x) = 0; rw [hP_H ⟨incl g, (quadFixingEquiv F L g).2⟩ x, hx, map_zero]
+  · simp only [LinearMap.mem_ker] at hx ⊢; change P (repLin ρ (incl g) x) = 0; rw [hP_H ⟨incl g, (galoisFixingEquiv F L g).2⟩ x, hx, map_zero]
   · simpa [hP_left hwW] using LinearMap.mem_ker.mp hwP
   · rw [LinearMap.mem_ker, map_sub, hP_left (hP_mem x), sub_self]
 
@@ -303,7 +302,7 @@ private lemma exists_uniformizer_killing_tower_aux {ℓ k : ℕ} [Fact ℓ.Prime
     have hcard_lt : Nat.card (localUnitChar Q₁.ω w₁).range < n := hn ▸ card_range_localUnitChar_lt hw₁ hw₁_q hQ₁_ω hp hp_dvd fun u hu ↦ hH_pow u (hnorm_eq ▸ hu)
     obtain ⟨x₁, hx₁_eq⟩ : x ∈ (localNormAt hw₁).range := hnorm_eq.symm ▸ hxH
     obtain ⟨w₀₁, -, -, hw₀₁_b, -⟩ := (hS_split v₀ (by simp [S']) hvv₀.symm).2
-    let incl₁ : Gal(New.Ω/L₁) →* Gal(New.Ω/F) := (quadFixingSubgroup F L₁).subtype.comp (quadFixingEquiv F L₁).toMonoidHom
+    let incl₁ : Gal(New.Ω/L₁) →* Gal(New.Ω/F) := (galoisFixingSubgroup F L₁).subtype.comp (galoisFixingEquiv F L₁).toMonoidHom
     let ρ₁ : Gal(New.Ω/L₁) →* GL (Fin 2) O' := ρ.comp incl₁
     have hmatch₁ : ∀ u : New.FinPlace L₁, u ∉ Q₁.S → u.q.Prime → (ℓ : 𝓞 L₁) ∉ u.asIdeal →
         ∀ B : New.ClosurePlace, New.IsPlaceOver B u → ∀ τ : Gal(New.Ω/L₁), New.IsFrob B u.q τ →

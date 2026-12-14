@@ -7,7 +7,7 @@ import Lib.ClassField.Places.DecompositionCompletion
 import Lib.HilbertGalois.BaseChange.CentralCharExtension
 import Lib.HilbertGalois.BaseChange.TotallyRealRamifiedCyclicStep
 import Lib.HilbertGalois.BaseChange.TotallyRealStepHelpers
-import Lib.HilbertGalois.BaseChange.V0CyclicBaseChangeStep
+import Lib.HilbertGalois.BaseChange.CyclicBaseChangeStep
 import Lib.HilbertGalois.Carayol.CarayolMatsushimaTransfer
 import Lib.HilbertGalois.Carayol.CarayolSplitPrimeBridge
 import Lib.HilbertGalois.Carayol.SplitPrimeBiquadraticHelpers
