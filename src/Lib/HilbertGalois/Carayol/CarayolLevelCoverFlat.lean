@@ -14,9 +14,11 @@ import Lib.HilbertGalois.Carayol.CarayolUnitAlpha
 /-!
 # Blocker B (Part 2b-i): Concrete Flat Theta-Family Package `CarayolConcreteFlatPkg`
 
-Lightweight structured counterpart of `exists_carayol_concrete_thetaFamily` with prescribed split
-roots `b` at `Q`, exposing `(P_lb, pt, compat, hN₀_pos, hB, hFcm, hcoords, hσ)` needed by Blocker B
-level covers without any nested existential backtracking.
+Bundles the flat closure, the `CarayolThetaFamily` on it and its complex uniformisation data, for
+prescribed split roots `b` at `Q`, as one structure. It exposes
+`(P_lb, pt, compat, hN₀_pos, hB, hFcm, hcoords, hσ)` needed by Blocker B level covers without any
+nested existential backtracking, and records that the PEL element `α` is a local unit at the
+primes dividing `Q` (`hP_unit`).
 -/
 
 @[expose] public section
@@ -134,6 +136,9 @@ structure CarayolConcreteFlatPkg {D : QuatAlg F} {τ₀ : InfinitePlace F}
           if hw : 0 < p.1.im then c p * carayolThetaCoord (carayolRescaledAction
             (hact (g, ⟨p.1, hw⟩)) (hodd (g, ⟨p.1, hw⟩)))
             (θ₀ (g, ⟨p.1, hw⟩)) ((eT (g, ⟨p.1, hw⟩)).symm t) p.2 else 0) ((z₀ : ℂ), u₀)
+  hP_unit : ∀ w : New.FinPlace (cmCompositum F d), (∃ q ∈ Q, (q : 𝓞 _) ∈ w.asIdeal) →
+    carayolEvalAtE D _ w (carayolDiagEmbE D _ P_pel.α.val) ∈ localCarayolOrder 𝒪 d w ∧
+    carayolEvalAtE D _ w (carayolDiagEmbE D _ (P_pel.α⁻¹ : _).val) ∈ localCarayolOrder 𝒪 d w
 
 /-- Concrete flat-closure + `CarayolThetaFamily` + `CarayolBaseAdelicCompat` producer. -/
 theorem exists_carayol_concrete_flatPkg {D : QuatAlg F} {τ₀ : InfinitePlace F}
@@ -293,6 +298,7 @@ theorem exists_carayol_concrete_flatPkg {D : QuatAlg F} {τ₀ : InfinitePlace F
     h_hol_raw := fun g z₀ ↦ ⟨by simpa only [FC, mkCarayolFlatClosureDatum] using (hhol g z₀).1, by
       obtain ⟨c, hc₁, hc₂⟩ := (hhol g z₀).2
       exact ⟨c, hc₁, fun u₀ t ↦ (hc₂ u₀ t).congr (Filter.Eventually.of_forall fun p ↦ by
-        dsimp only; split_ifs; { rw [hfib]; rfl }; rfl)⟩⟩ }⟩
+        dsimp only; split_ifs; { rw [hfib]; rfl }; rfl)⟩⟩,
+    hP_unit := hP_unit }⟩
 
 end Lib.HilbertGalois.Carayol

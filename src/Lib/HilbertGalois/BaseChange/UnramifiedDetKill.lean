@@ -11,7 +11,7 @@ import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.Global.NormTheorems
 import Lib.ClassField.Local.ArtinMap
-import Lib.HilbertGalois.Carayol.EvenDegreeLimit
+import Lib.HilbertGalois.Glue.EvenDegreeLimit
 import Lib.HilbertGalois.Local.CrystallineChar
 import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Lib.PadicComparison.Descent.TestCategory

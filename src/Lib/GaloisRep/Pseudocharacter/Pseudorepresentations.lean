@@ -1,10 +1,10 @@
 module
 
+public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
+public import TauCeti.Topology.Algebra.ApproximatingMonoid
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RepresentationTheory.Irreducible.ConjugatePow
 import TauCeti.RepresentationTheory.Character.TraceIdentities
-import TauCeti.Topology.Algebra.ApproximatingMonoid
-public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 
 /-!
 # Spanning criteria, limits of traces and pseudorepresentations
@@ -193,21 +193,17 @@ lemma mem_uniformClosure :
     mem_closure_iff_nhds_basis (UniformFun.hasBasis_nhds_of_basis _ _ f uniformity_basis_dist_le)
 
 /-- Approximation of a submonoid `N` of pairs `(t, φ)`, with `t` in `K` and `φ` a family indexed by
-pairs `(η, i)` with `i < s η`. The set `N` is closed. As `η > 0` tends to `0`, the sum over `i` of
-`c η i * φ (η, i)` tends to `t`, uniformly over `(t, φ) ∈ N`. -/
-def IsApproximatingMonoid (s : Set.Ioi (0 : ℝ) → ℕ) (c : ∀ η : Set.Ioi (0 : ℝ), Fin (s η) → K)
-    (N : Submonoid (K × ((Σ η : Set.Ioi (0 : ℝ), Fin (s η)) → K))) :
-    Prop :=
-  IsClosed N.carrier ∧
-  TendstoUniformly (fun (η : Set.Ioi (0 : ℝ)) (p : N) ↦ ∑ i : Fin (s η), c η i * p.val.snd ⟨η, i⟩)
-    (fun p : N ↦ p.val.fst) atBot
+pairs `(η, i)` with `i < s η`: a thin alias for Tau Ceti's `Submonoid.IsApproximating N atBot c`. -/
+abbrev IsApproximatingMonoid (s : Set.Ioi (0 : ℝ) → ℕ) (c : ∀ η : Set.Ioi (0 : ℝ), Fin (s η) → K)
+    (N : Submonoid (K × ((Σ η : Set.Ioi (0 : ℝ), Fin (s η)) → K))) : Prop :=
+  N.IsApproximating atBot c
 
 /-- The monoid `N` of an approximation `New.IsApproximatingMonoid s c N` is closed. -/
 lemma IsApproximatingMonoid.isClosed_carrier {s : Set.Ioi (0 : ℝ) → ℕ}
     {c : (η : Set.Ioi (0 : ℝ)) → Fin (s η) → K}
     {N : Submonoid (K × ((η : Set.Ioi (0 : ℝ)) × Fin (s η) → K))}
     (h_apx : IsApproximatingMonoid s c N) : IsClosed N.carrier :=
-  And.left h_apx
+  h_apx.isClosed
 
 /-- In an approximation `New.IsApproximatingMonoid s c N`, the sum over `i` of
 `c η i * p.val.snd (η, i)` tends to `p.val.fst` as `η > 0` tends to `0`, uniformly over `p ∈ N`. -/
@@ -217,7 +213,7 @@ lemma IsApproximatingMonoid.tendstoUniformly {s : Set.Ioi (0 : ℝ) → ℕ}
     (h_apx : IsApproximatingMonoid s c N) :
     TendstoUniformly (fun (η : Set.Ioi (0 : ℝ)) (p : N) ↦ ∑ i : Fin (s η), c η i * p.val.snd ⟨η, i⟩)
       (fun p : N ↦ p.val.fst) atBot :=
-  And.right h_apx
+  tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.1 h_apx.tendstoUniformlyOn
 
 /-- Let `S` be a set of functions `ι → K`, with `K` a normed field, and let `f ≠ 0` lie in the
 closure of the `K`-span of `S` for uniform convergence. Then there exist `s : (η > 0) → ℕ`,
@@ -240,36 +236,62 @@ lemma exists_isApproximatingMonoid_of_mem_uniformClosure (hf : f ≠ 0)
           T f = p.fst • f ∧
           ∀ i : (η : Set.Ioi (0 : ℝ)) × Fin (s η), T (y i) = p.snd i • y i) →
         p ∈ N := by
-  -- Normalise `f z = 1` and approximate `f` within `η` by a combination of vectors of `S`. A
-  -- contraction `T` keeps the error `≤ η`; evaluating at `z` puts the eigenvalue at `f` within
-  -- `η` of a combination of the other eigenvalues. The bound passes to the closure of the monoid
-  -- `N` of such eigenvalue systems.
-  obtain ⟨z, hz : f z ≠ 0⟩ := Function.ne_iff.mp hf
-  have h_approx (η : Set.Ioi (0 : ℝ)) : ∃ (m : ℕ) (a : Fin m → K) (y : Fin m → S),
-      ∀ w : ι, ‖((f z)⁻¹ • f - ∑ j, a j • (y j).val) w‖ ≤ η := by
-    simpa [mem_span_set'] using mem_uniformClosure.1 (smul_mem _ (f z)⁻¹ hf_mem) η η.prop
-  choose s a y hy using h_approx
-  -- `N`: the eigenvalue systems of contractions with eigenvectors `f` and all `y η j`.
+  -- Reindex Tau Ceti's `ℕ`-indexed approximating monoid along `idx η = ⌊η⁻¹⌋₊ : Set.Ioi 0 → ℕ`.
+  have hf_cl : UniformFun.ofFun f ∈ closure (UniformFun.ofFun '' (span K S : Set (ι → K))) := by
+    have hset : UniformFun.ofFun '' (span K S : Set (ι → K)) =
+        ((span K S : Submodule K (UniformFun ι K)) : Set (UniformFun ι K)) := by
+      ext x
+      exact ⟨fun ⟨y, hy, h⟩ ↦ h ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
+    rw [hset]
+    exact hf_mem
+  obtain ⟨s₀, c₀, y₀, N₀, hy₀, hN₀, hmem₀⟩ :=
+    TauCeti.exists_isApproximating_of_mem_closure_span hf hf_cl
+  let idx : Set.Ioi (0 : ℝ) → ℕ := fun η ↦ ⌊(η : ℝ)⁻¹⌋₊
+  let invIdx (n : ℕ) : Set.Ioi (0 : ℝ) := ⟨((n : ℝ) + 1 / 2)⁻¹, Set.mem_Ioi.mpr (by positivity)⟩
+  have h_inv (n : ℕ) : idx (invIdx n) = n := by
+    change ⌊(((n : ℝ) + 1 / 2)⁻¹)⁻¹⌋₊ = n
+    rw [inv_inv, Nat.floor_eq_iff (by positivity)]
+    constructor <;> linarith
+  have h_tendsto : Tendsto idx atBot atTop := by
+    rw [Filter.tendsto_atTop]
+    intro n
+    filter_upwards
+      [eventually_lt_atBot (⟨((n : ℝ) + 1)⁻¹, Set.mem_Ioi.mpr (by positivity)⟩ : Set.Ioi (0 : ℝ))]
+      with η hη
+    have hlt : (n : ℝ) + 1 < (η : ℝ)⁻¹ :=
+      (lt_inv_comm₀ η.prop (by positivity)).mp (Subtype.coe_lt_coe.mpr hη)
+    exact Nat.le_floor (by linarith)
+  let s : Set.Ioi (0 : ℝ) → ℕ := fun η ↦ s₀ (idx η)
+  let c : (η : Set.Ioi (0 : ℝ)) → Fin (s η) → K := fun η ↦ c₀ (idx η)
+  let y : (Σ η : Set.Ioi (0 : ℝ), Fin (s η)) → S := fun ⟨η, i⟩ ↦ ⟨y₀ ⟨idx η, i⟩, hy₀ _⟩
   let N : Submonoid (K × ((Σ η : Set.Ioi (0 : ℝ), Fin (s η)) → K)) :=
     { carrier := {p | ∃ T : End K (ι → K),
         (∀ (g : ι → K) (r : ℝ), (∀ x : ι, ‖g x‖ ≤ r) → ∀ x : ι, ‖T g x‖ ≤ r) ∧
-        T f = p.fst • f ∧ ∀ i, T (y i.fst i.snd) = p.snd i • y i.fst i.snd}
+        T f = p.fst • f ∧ ∀ i, T (y i) = p.snd i • y i}
       mul_mem' := by
         rintro p p' ⟨T, hT_le, hT_f, hT_y⟩ ⟨T', hT'_le, hT'_f, hT'_y⟩
         exact ⟨T' * T, fun g r hg x ↦ hT'_le _ _ (hT_le g r hg) x,
           by simp [hT_f, hT'_f, mul_smul], fun i ↦ by simp [hT_y, hT'_y, mul_smul]⟩
       one_mem' := ⟨1, by simp⟩ }
-  -- Evaluating at `z` the image under `T` of the approximation of `f / f z`.
-  have h_dist (η : Set.Ioi (0 : ℝ)) :
-      ∀ p ∈ N, dist p.fst (∑ j, a η j * (y η j).val z * p.snd ⟨η, j⟩) ≤ η := by
-    rintro p ⟨T, hT, hTf, hTy⟩
-    have h_bound : ‖T ((f z)⁻¹ • f - ∑ j, a η j • (y η j).val) z‖ ≤ η := hT _ _ (hy η) z
-    simpa [hTy ⟨η, _⟩, hTf, hz, ← dist_eq_norm, mul_comm, ← mul_assoc] using h_bound
-  refine ⟨s, fun η j ↦ a η j * (y η j).val z, N.topologicalClosure,
-    ⟨isClosed_closure, tendstoUniformly_iff.2 fun ε hε ↦ ?_⟩, fun i ↦ y i.fst i.snd,
-    fun _ hp ↦ subset_closure hp⟩
-  filter_upwards [eventually_lt_atBot (⟨ε, hε⟩ : Set.Ioi (0 : ℝ))] with η hη p
-  exact (le_on_closure (h_dist η) (by fun_prop) (by fun_prop) p.prop).trans_lt hη
+  refine ⟨s, c, N.topologicalClosure, Submonoid.isApproximating_topologicalClosure_iff.2 ?_,
+    y, fun _ hp ↦ subset_closure hp⟩
+  intro U hU
+  filter_upwards [h_tendsto.eventually (hN₀.tendstoUniformlyOn U hU)] with η hη p hp
+  obtain ⟨T, hT, hTf, hTy⟩ := hp
+  let φ : (Σ n, Fin (s₀ n)) → K := fun j ↦
+    if h : j.1 = idx η then p.2 ⟨η, Fin.cast (congrArg s₀ h) j.2⟩
+    else p.2 ⟨invIdx j.1, Fin.cast (congrArg s₀ (h_inv j.1).symm) j.2⟩
+  have hφ_mem : (p.1, φ) ∈ N₀ := hmem₀ T p.1 φ hT hTf fun ⟨n, j⟩ ↦ by
+    dsimp only [φ]
+    split_ifs with h
+    · subst h; exact hTy ⟨η, j⟩
+    · have h1 := hTy ⟨invIdx n, Fin.cast (congrArg s₀ (h_inv n).symm) j⟩
+      have hy_eq : (y ⟨invIdx n, Fin.cast (congrArg s₀ (h_inv n).symm) j⟩ : ι → K) = y₀ ⟨n, j⟩ := by
+        dsimp only [y]
+        congr 1
+        exact Sigma.ext (h_inv n) ((Fin.heq_ext_iff (congrArg s₀ (h_inv n))).mpr rfl)
+      rwa [hy_eq] at h1
+  simpa [c, φ] using hη (p.1, φ) hφ_mem
 
 /-- Given `New.IsApproximatingMonoid s c N`, let `B` be a polynomial in the variables `ι`, and let
 `f p x` be elements of `N`. Then the sum over `i` of `c η i` times the value of `B` at the `(η, i)`
@@ -281,11 +303,9 @@ lemma IsApproximatingMonoid.tendstoUniformly_eval {P : Type*} {s : Set.Ioi (0 : 
     TendstoUniformly
       (fun (η : Set.Ioi (0 : ℝ)) (p : P) ↦
         ∑ i : Fin (s η), c η i * B.eval fun x : ι ↦ (f p x).val.snd ⟨η, i⟩)
-      (fun p : P ↦ B.eval fun x : ι ↦ (f p x).val.fst) atBot := by
-  have hN : N.IsApproximating atBot c :=
-    ⟨h_apx.1, tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.2 h_apx.2⟩
-  exact tendstoUniformlyOn_univ.1 <|
-    ((hN.tendstoUniformlyOn_eval B).comp fun p x ↦ (f p x).val).mono fun p _ x _ ↦ (f p x).prop
+      (fun p : P ↦ B.eval fun x : ι ↦ (f p x).val.fst) atBot :=
+  tendstoUniformlyOn_univ.1 <|
+    ((h_apx.tendstoUniformlyOn_eval B).comp fun p x ↦ (f p x).val).mono fun p _ x _ ↦ (f p x).prop
 
 /-- A weak form of the Procesi–Taylor theorem: over an algebraically closed field `k` of
 characteristic `0`, a function `T : G → k` that satisfies every polynomial identity holding among

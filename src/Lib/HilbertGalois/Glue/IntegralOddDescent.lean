@@ -4,7 +4,7 @@ public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 public import Lib.HilbertGalois.Interface.WildOrdinarity
 public import Lib.HilbertGalois.Glue.GlueDvrHelpers
-import Lib.HilbertGalois.Carayol.FieldOddDescent
+import Lib.HilbertGalois.Glue.FieldOddDescent
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.RingTheory.Etale.Weakly
@@ -25,10 +25,10 @@ ALL primes `ℓ` (including `ℓ = 2`), and proves `IsSemisimpleGalRep ρ` from
 noncomputable section
 
 open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix
-  Lib.BrumerStark Lib.HilbertGalois.Glue
+  Lib.BrumerStark
 open scoped NumberField Matrix Topology
 
-namespace Lib.HilbertGalois.Carayol
+namespace Lib.HilbertGalois.Glue
 
 section IntegralModelAndSemisimplicity
 
@@ -398,4 +398,4 @@ theorem exists_integral_semisimple_of_odd_arith {ℓ : ℕ} [New.ThePrime ℓ]
 
 end IntegralModelAndSemisimplicity
 
-end Lib.HilbertGalois.Carayol
+end Lib.HilbertGalois.Glue

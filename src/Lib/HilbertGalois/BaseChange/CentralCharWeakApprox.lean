@@ -2,7 +2,7 @@ module
 
 public import Lib.HilbertGalois.BaseChange.BaseChangeDefs
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.HilbertGalois.Carayol.EvenDegreeLimit
+import Lib.HilbertGalois.Glue.EvenDegreeLimit
 import Lib.PadicComparison.Descent.TestCategory
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
@@ -145,10 +145,12 @@ private lemma scalarAdelic_mem_K_of_near {𝔫 : (Ideal (𝓞 F))⁰} {D : QuatA
       exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ hb₀_mem)
     · obtain ⟨a, ha𝔫, hav⟩ := IsConcreteLE.not_le_iff_exists.mp fun hle ↦ hv (Ideal.dvd_iff_le.mpr hle)
       have hval : Valued.v (algebraMap F (New.LocField v) (a : F)) = 1 := New.v_algebraMap_eq_one hav
+      have ha_ne : algebraMap F (New.LocField v) (a : F) ≠ 0 := fun h0 ↦ by
+        rw [h0, map_zero] at hval; exact zero_ne_one hval
       rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ ha𝔫) ⟨⟨algebraMap (𝓞 F) (New.LocInt v) a,
         ⟨_, by change Valued.v (algebraMap F (New.LocField v) (a : F))⁻¹ ≤ 1; rw [map_inv₀, hval, inv_one]⟩,
-        Subtype.ext (mul_inv_cancel₀ fun h0 ↦ by simp [h0] at hval),
-        Subtype.ext (inv_mul_cancel₀ fun h0 ↦ by simp [h0] at hval)⟩, rfl⟩]; trivial
+        Subtype.ext (mul_inv_cancel₀ ha_ne),
+        Subtype.ext (inv_mul_cancel₀ ha_ne)⟩, rfl⟩]; trivial
 
 private lemma weakApprox_decomp {𝔫 : (Ideal (𝓞 F))⁰} {b₀ : 𝓞 F} (hb₀_ne : b₀ ≠ 0) (x : (New.𝔸f F)ˣ) :
     ∃ (z : Fˣ) (y k_Z : (New.𝔸f F)ˣ) (𝔞 : (Ideal (𝓞 F))⁰),
@@ -365,13 +367,13 @@ theorem centralChar_of_shimizu_bergman_jl_even [NumberField.IsTotallyReal F]
         rw [show FractionalIdeal.mk0 F (1 : (Ideal (𝓞 F))⁰) = 1 from Units.ext (by simp)]
         exact htoFrac_one_of_unitOff (New.locIdele_mem_idelesUnitOff (x := u_f) hv_unit)
       obtain ⟨c, hc⟩ := h_abs (New.locIdele v u_f) 1 hx1; exact ⟨c, by rw [hc]; simp [Ideal.absNorm_top]⟩
-    · exact h_abs (New.locIdele v (New.uniformizer v)) (primeIdeal0 v) (Carayol.diagAtPlace_uniformizer_eq_scalarAdelic D v (φ v)).2
+    · exact h_abs (New.locIdele v (New.uniformizer v)) (primeIdeal0 v) (Glue.diagAtPlace_uniformizer_eq_scalarAdelic D v (φ v)).2
   · intro u hu
     have hcop : ∀ w : New.FinPlace F, w.asIdeal ∣ 𝔫.1 → ¬ w.asIdeal ∣ (primeIdeal0 u).1 :=
       fun w hw hdvd ↦ hu (HeightOneSpectrum.ext (u.isMaximal.eq_of_le w.isPrime.ne_top (Ideal.le_of_dvd hdvd)).symm ▸ hw)
     have hone : ∀ w : New.FinPlace F, w.asIdeal ∣ 𝔫.1 → (New.locIdele u (New.uniformizer u) : New.𝔸f F) w = 1 :=
       fun w hw ↦ New.locIdele_apply_of_ne (fun heq : w = u ↦ hu (heq ▸ hw)) _
-    exact hω_eq (h_scal (primeIdeal0 u) (New.locIdele u (New.uniformizer u)) hcop (Carayol.diagAtPlace_uniformizer_eq_scalarAdelic D u (φ u)).2 hone)
+    exact hω_eq (h_scal (primeIdeal0 u) (New.locIdele u (New.uniformizer u)) hcop (Glue.diagAtPlace_uniformizer_eq_scalarAdelic D u (φ u)).2 hone)
 
 end CentralCharWeakApprox
 

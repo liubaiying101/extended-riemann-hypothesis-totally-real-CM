@@ -1,6 +1,5 @@
 module
 
-public import Lib.HilbertGalois.Carayol.CarayolSplitPrimeBridgeDefs
 public import Lib.HilbertGalois.Carayol.SplitPrimeBiquadraticBase
 public import Lib.HilbertGalois.Interface.CarayolShimura
 import Lib.ClassField.Global.Chebotarev
@@ -11,20 +10,20 @@ import Lib.HilbertGalois.BaseChange.TotallyRealStepHelpers
 import Lib.HilbertGalois.BaseChange.V0CyclicBaseChangeStep
 import Lib.HilbertGalois.Carayol.CarayolMatsushimaTransfer
 import Lib.HilbertGalois.Carayol.CarayolSplitPrimeBridge
-import Lib.HilbertGalois.Carayol.EvenDegreeLimit
 import Lib.HilbertGalois.Carayol.SplitPrimeBiquadraticHelpers
+import Lib.HilbertGalois.Glue.EvenDegreeLimit
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
-# Zero-new-seam discharge of `SplitPrimeBiquadraticBridgeProp`
+# Zero-new-seam discharge of `HilbertGalRepExistenceProp` from `CarayolSplitPrimeShimuraProp`
 
-Proves `splitPrimeBiquadraticBridgeProp_proved : SplitPrimeBiquadraticBridgeProp` by strong
-induction on `(localUnitChar Q.ω u).ker.index` using `U_{v₀}`-regularized ramified prime-degree
-cyclic base change (`TotallyRealRamifiedCyclicStep` + `V0CyclicBaseChangeStep`) and
-`exists_locally_conj_of_open_subgroups`.
+Proves `exists_geom_rep_even_two_places_splitPrime_proved` by strong induction on
+`(localUnitChar Q.ω u).ker.index` using `U_{v₀}`-regularized ramified prime-degree cyclic base
+change (`TotallyRealRamifiedCyclicStep` + `V0CyclicBaseChangeStep`) and
+`exists_locally_conj_of_open_subgroups`, discharging `hilbertGalRepExistence_of_jl_and_splitPrimeCarayol_proved`.
 -/
 
 @[expose] public section
@@ -48,7 +47,7 @@ private theorem exists_geom_rep_of_quatOrdinaryData_aux (hJL : QuaternionJLProp)
     (j : O' →ₐ[ℤ_[ℓ]] PadicAlgCl ℓ) (a_O d_O : New.FinPlace F₀ → O') :
     ∀ (n : ℕ) (E : Type) [Field E] [NumberField E] [NumberField.IsTotallyReal E]
       [Algebra F₀ E] [Algebra E New.Ω] [IsScalarTower F₀ E New.Ω],
-      2 ≤ Module.finrank ℚ E → Even (Module.finrank ℚ E) →
+      Lib.BrumerStark.GoodBase E →
       ∀ {u v₀ : New.FinPlace E}, (ℓ : 𝓞 E) ∈ u.asIdeal → (ℓ : 𝓞 E) ∈ v₀.asIdeal → u ≠ v₀ →
       ∀ (Q : QuatOrdinaryData ℓ E k O' ι u),
       (localUnitChar Q.ω u).ker.index ≤ n →
@@ -57,7 +56,7 @@ private theorem exists_geom_rep_of_quatOrdinaryData_aux (hJL : QuaternionJLProp)
       (∀ w : New.FinPlace E, w ∉ Q.S → w.q = (w.below F₀).q →
         Q.a_T w = ι (a_O (w.below F₀)) ∧ (w.q : ℂ) * Q.a_S w = ι (d_O (w.below F₀))) →
       ∃ R : New.GalRep ℓ E (Fin 2), Continuous R ∧ New.IsTraceNondeg R ∧
-        ∀ w : New.FinPlace E, w ∉ Q.S → (ℓ : 𝓞 E) ∉ w.asIdeal → HasSiblingPlace w →
+        ∀ w : New.FinPlace E, w ∉ Q.S → (ℓ : 𝓞 E) ∉ w.asIdeal →
           w.q = (w.below F₀).q → ∀ A : New.ClosurePlace, New.IsPlaceOver A w →
             (∀ g ∈ New.inertiaGroup Gal(New.Ω/E) A, R g = 1) ∧
             ∀ σ : Gal(New.Ω/E), New.IsFrob A w.q σ⁻¹ →
@@ -75,9 +74,9 @@ private theorem exists_geom_rep_of_quatOrdinaryData_aux (hJL : QuaternionJLProp)
   let : New.PadicIso ℓ := ιp
   intro n; induction n using Nat.strong_induction_on with
   | ind n ih =>
-    intro E _ _ _ _ _ _ hdegE hevenE u v₀ hu hv₀ huv Q hm_le hv₀_S r_v0 hr_v0 hlev_v0 α_v0 hα_v0 hU_v0 hmatch
+    intro E _ _ _ _ _ _ hGoodE u v₀ hu hv₀ huv Q hm_le hv₀_S r_v0 hr_v0 hlev_v0 α_v0 hα_v0 hU_v0 hmatch
     by_cases hm1 : (localUnitChar Q.ω u).ker.index = 1
-    · exact exists_geom_rep_of_unramified_quat hJL hCar hdegE hevenE hu hv₀ huv hk_odd hk3 hι j
+    · exact exists_geom_rep_of_unramified_quat hJL hCar hGoodE hu hv₀ huv hk_odd hk3 hι j
         Q (localUnitChar_eq_one_of_ker_index_eq_one hm1) hmatch
     have hχ_open := localUnitChar_isOpen_ker u Q.ω_open
     have : Finite ((New.LocInt u)ˣ ⧸ (localUnitChar Q.ω u).ker) :=
@@ -167,10 +166,6 @@ private theorem exists_geom_rep_of_quatOrdinaryData_aux (hJL : QuaternionJLProp)
       have hw10_S : w₁₀ ∈ Q_L.S := by_contra fun h ↦ (hQ_L_off w₁₀ h).1 (hw₁₀ ▸ hv₀_S)
       have hidx_lt : (localUnitChar Q_L.ω w_u).ker.index < n := lt_of_lt_of_le
         (hω_L.symm ▸ localUnitChar_pullback_index_lt u hw_u hw_u_q Q.ω_open hp hp_dvd H hnorm_eq hH_pow') hm_le
-      have hdeg_QL : 2 ≤ Module.finrank ℚ L := by
-        rw [← Module.finrank_mul_finrank ℚ E L, hdeg_L]; exact le_trans hdegE (Nat.le_mul_of_pos_right _ hp.pos)
-      have heven_QL : Even (Module.finrank ℚ L) := by
-        rw [← Module.finrank_mul_finrank ℚ E L, hdeg_L]; exact hevenE.mul_right p
       let _ : Algebra F₀ L := Algebra.compHom L (algebraMap F₀ E)
       have _ : IsScalarTower F₀ E L := IsScalarTower.of_algebraMap_eq' rfl
       have _ : IsScalarTower F₀ L New.Ω := IsScalarTower.of_algebraMap_eq fun x ↦ by
@@ -186,7 +181,7 @@ private theorem exists_geom_rep_of_quatOrdinaryData_aux (hJL : QuaternionJLProp)
         rw [hbb w] at hT₀ hS₀
         exact ⟨hT_eq.trans hT₀, by rw [hwE, hS_eq]; exact hS₀⟩
       obtain ⟨R_L, hR_L_cont, hR_L_nd, hR_L_good⟩ :=
-        ih ((localUnitChar Q_L.ω w_u).ker.index) hidx_lt L hdeg_QL heven_QL hwu_ell hw10_ell hwu_ne_w10
+        ih ((localUnitChar Q_L.ω w_u).ker.index) hidx_lt L hGoodE.mono hwu_ell hw10_ell hwu_ne_w10
           Q_L le_rfl hw10_S r_v0 hr_v0 hlev_L_v0 α_v0 hα_v0 hU_L_v0 hmatch_L
       let N_L := (AlgEquiv.restrictScalarsHom E : Gal(New.Ω/L) →* Gal(New.Ω/E)).range
       have : N_L.Normal := hN_norm; have : Fact N_L.IsOpen := ⟨hN_open⟩
@@ -200,32 +195,23 @@ private theorem exists_geom_rep_of_quatOrdinaryData_aux (hJL : QuaternionJLProp)
         refine ⟨hR_L_cont.comp (New.continuous_of_equivariant_emb (RingHom.id New.Ω) fun _ _ ↦ rfl),
           hR_L_nd.comp _ (by rw [MonoidHom.range_eq_top.mpr (restrictScalarsEquiv E L).symm.surjective]; infer_instance),
           hN_open.isOpenMap_subtypeVal, fun η hη ↦ ?_⟩
-        let D_L : ℕ := Ideal.absNorm (differentIdeal ℤ (𝓞 L))
-        have hD_L : D_L ≠ 0 := by simpa [D_L, Ideal.absNorm_eq_zero_iff] using differentIdeal_ne_bot (A := ℤ) (B := 𝓞 L)
         let S_bad : Finset (New.FinPlace E) := Q.S ∪ Q_L.S.image (·.below E)
         have h_most : ∀ᶠ y : New.FrobeniusDatum E in New.mostFrobenii E,
-            y.place ∉ S_bad ∧ (ℓ : 𝓞 E) ∉ y.place.asIdeal ∧ (D_L : 𝓞 E) ∉ y.place.asIdeal ∧
+            y.place ∉ S_bad ∧ (ℓ : 𝓞 E) ∉ y.place.asIdeal ∧
               New.inertiaGroup Gal(New.Ω/E) y.valuationSubring ≤ N_L :=
           New.eventually_mostFrobenii (S_bad.finite_toSet.eventually_cofinite_notMem.and
             ((New.finite_natCast_mem ℓ).eventually_cofinite_notMem.and
-              ((Ideal.finite_factors (Ideal.span_singleton_eq_bot.not.mpr (Nat.cast_ne_zero.mpr hD_L))).eventually_cofinite_notMem.and
-                (New.finite_ramified hN_open)))) fun y ⟨hS, hℓ, hD, hI⟩ ↦
-            ⟨hS, hℓ, fun hmem ↦ hD (Ideal.dvd_span_singleton.mpr hmem), hI _ y.isPlaceOver⟩
-        filter_upwards [h_most] with y ⟨hyS, hyℓ, hyD, hyI⟩ x hx i
+              (New.finite_ramified hN_open))) fun y ⟨hS, hℓ, hI⟩ ↦
+            ⟨hS, hℓ, hI _ y.isPlaceOver⟩
+        filter_upwards [h_most] with y ⟨hyS, hyℓ, hyI⟩ x hx i
         have hdec := y.isPlaceOver.decompGroup_le y.isFrob_inv hN_open hyI (hx ▸ N_L.inv_mem x.prop)
         obtain ⟨w, hw, hw_below⟩ := y.isPlaceOver.exists_above (L := L)
         have hw_q : w.q = y.place.q := ((y.isPlaceOver.ramification_in_tower N_L hw).1 hdec).1
-        have hw_ndiff : ¬ w.asIdeal ∣ differentIdeal ℤ (𝓞 L) := fun hdvd ↦ hyD <| by
-          have hm₀ : (D_L : 𝓞 L) ∈ w.asIdeal := Ideal.dvd_iff_le.mp hdvd (Ideal.absNorm_mem _)
-          rw [← hw_below]; simpa [New.FinPlace.below] using hm₀
-        have hw_sib : HasSiblingPlace w :=
-          hasSiblingPlace_of_prime_q_unramified hdeg_QL (hw_q ▸ y.prime_q)
-            (not_mem_sq_of_not_dvd_different_biquad (hw_q ▸ y.prime_q) hw_ndiff)
         have hw_S : w ∉ Q_L.S := fun hmem ↦ hyS (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨w, hmem, hw_below⟩))
         have hw_ell : (ℓ : 𝓞 L) ∉ w.asIdeal := fun hmem ↦ hyℓ <| by
           rw [← hw_below]; simpa [New.FinPlace.below] using hmem
         have hw_q_F0 : w.q = (w.below F₀).q := q_eq_below_of_prime (hw_q ▸ y.prime_q)
-        obtain ⟨htr, hdet⟩ := (hR_L_good w hw_S hw_ell hw_sib hw_q_F0 y.valuationSubring hw).2
+        obtain ⟨htr, hdet⟩ := (hR_L_good w hw_S hw_ell hw_q_F0 y.valuationSubring hw).2
           ((restrictScalarsEquiv E L).symm x) (by change New.IsFrob _ _ x.val⁻¹; rw [hw_q, show x.val = y.frob from hx]; exact y.isFrob_inv)
         rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
         have htr' : (R_L ((restrictScalarsEquiv E L).symm x) : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace =
@@ -250,17 +236,9 @@ private theorem exists_geom_rep_of_quatOrdinaryData_aux (hJL : QuaternionJLProp)
         ⟨w₁, w₂, hne₁₂, hw_L_below.symm ▸ hw₁_b, hw_L_below.symm ▸ hw₂_b⟩
       have hw_L_ell : (ℓ : 𝓞 L) ∉ w_L.asIdeal := fun hmem ↦ hw_ell <| by
         rw [← hw_L_below]; simpa [New.FinPlace.below] using hmem
-      obtain ⟨q_p, -, -, hpw, hp_prime, -⟩ := w.asIdeal.exists_prime_and_absNorm_eq_pow
-      obtain ⟨w', hw'_ne, hw'_b⟩ : ∃ w' : New.FinPlace L, w' ≠ w_L ∧ w'.below E = w := by
-        by_cases h : w_L = w₁ <;> [exact ⟨w₂, h ▸ hne₁₂.symm, hw₂_b⟩; exact ⟨w₁, Ne.symm h, hw₁_b⟩]
-      have hpw_L : (q_p : 𝓞 L) ∈ w_L.asIdeal := by
-        simpa [New.FinPlace.below] using (hw_L_below.symm ▸ hpw : (q_p : 𝓞 E) ∈ (w_L.below E).asIdeal)
-      have hpw' : (q_p : 𝓞 L) ∈ w'.asIdeal := by
-        simpa [New.FinPlace.below] using (hw'_b.symm ▸ hpw : (q_p : 𝓞 E) ∈ (w'.below E).asIdeal)
-      have hw_L_sib : HasSiblingPlace w_L := hasSiblingPlace_of_ne_prime hp_prime hw'_ne hpw_L hpw'
       have hw_L_qF0 : w_L.q = (w_L.below F₀).q := by
         rw [hw_L_q, hw_qF0, ← hbb w_L, hw_L_below]
-      have hgood := hR_L_good w_L hw_L_S hw_L_ell hw_L_sib hw_L_qF0 A hw_L
+      have hgood := hR_L_good w_L hw_L_S hw_L_ell hw_L_qF0 A hw_L
       refine ⟨fun g hg hm ↦ ?_, fun σ hσ hm ↦ ?_⟩
       · simpa [ρ_L] using hgood.1 ((restrictScalarsEquiv E L).symm ⟨g, hm⟩) hg
       · obtain ⟨htr, hdet⟩ := hgood.2 ((restrictScalarsEquiv E L).symm ⟨σ, hm⟩)
@@ -282,7 +260,7 @@ private theorem exists_geom_rep_of_quatOrdinaryData_aux (hJL : QuaternionJLProp)
         have hr₀u : r₀ ≠ u := fun h ↦ hr₀_Q (h ▸ Q.v_mem_S)
         have hm := hN_dec T r₀ (Or.inr (hr₀_S T)) hr₀u (c • A₀) (hA₀.smul c) hs'.1
         exact ⟨hm, (hN_good T r₀ hr₀_Q (hr₀_S T) hr₀_ell (q_eq_below_of_prime hr₀_pr) (c • A₀) (hA₀.smul c)).1 _ hs' hm⟩)
-    refine ⟨R, hR_cont, hR_nd, fun w hwQ hw_ell _ hw_qF0 A hA ↦ ?_⟩
+    refine ⟨R, hR_cont, hR_nd, fun w hwQ hw_ell hw_qF0 A hA ↦ ?_⟩
     have hwu : w ≠ u := fun h ↦ hwQ (h ▸ Q.v_mem_S)
     have hdec := hN_dec w.q w (Or.inr (hmem_S w.q w le_rfl)) hwu A hA
     have hgood := hN_good w.q w hwQ (hmem_S w.q w le_rfl) hw_ell hw_qF0 A hA
@@ -308,12 +286,12 @@ private lemma below_id {F : Type} [Field F] [NumberField F] (w : New.FinPlace F)
     change RingOfIntegers.mapRingHom (RingHom.id F) x ∈ w.asIdeal ↔ x ∈ w.asIdeal
     rw [show RingOfIntegers.mapRingHom (RingHom.id F) x = x from Subtype.ext rfl])
 
-/-- Direct zero-new-seam even-degree two-place realization under `CarayolSplitPrimeShimuraProp`
-(no `SphericalAtUQuatCongruenceProp` needed). -/
+/-- Direct zero-new-seam two-place realization over a good base field `F` under
+`CarayolSplitPrimeShimuraProp`. -/
 theorem exists_geom_rep_even_two_places_splitPrime_proved (hJL : QuaternionJLProp)
     (hCar : CarayolSplitPrimeShimuraProp) {ℓ : ℕ} [New.ThePrime ℓ]
     {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω]
-    (hdeg : 2 ≤ Module.finrank ℚ F) (heven : Even (Module.finrank ℚ F))
+    (hGood : Lib.BrumerStark.GoodBase F)
     {u v₀ : New.FinPlace F} (hu : (ℓ : 𝓞 F) ∈ u.asIdeal) (hv₀ : (ℓ : 𝓞 F) ∈ v₀.asIdeal) (huv : u ≠ v₀)
     {k : ℕ} (hk_odd : Odd k) (hk3 : 3 ≤ k)
     {𝔫 : (Ideal (𝓞 F))⁰} (h𝔫 : ∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal → v.asIdeal ∣ 𝔫.1)
@@ -326,7 +304,7 @@ theorem exists_geom_rep_even_two_places_splitPrime_proved (hJL : QuaternionJLPro
     (hα : ∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal → heckeU (k : ℤ) 𝔫 (primeIdeal0 v) f = ι (α v) • f)
     (hαu : ∀ v : HeightOneSpectrum (𝓞 F), (ℓ : 𝓞 F) ∈ v.asIdeal → IsUnit (α v)) :
     ∃ R : New.GalRep ℓ F (Fin 2), Continuous R ∧ New.IsTraceNondeg R ∧
-      ∀ v : New.FinPlace F, ¬ v.asIdeal ∣ 𝔫.1 → (ℓ : 𝓞 F) ∉ v.asIdeal → HasSiblingPlace v →
+      ∀ v : New.FinPlace F, ¬ v.asIdeal ∣ 𝔫.1 → (ℓ : 𝓞 F) ∉ v.asIdeal →
         ∀ A : New.ClosurePlace, New.IsPlaceOver A v →
           (∀ g ∈ New.inertiaGroup Gal(New.Ω/F) A, R g = 1) ∧ ∀ σ : Gal(New.Ω/F), New.IsFrob A v.q σ⁻¹ →
             (R σ : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace = j (a v) ∧
@@ -334,7 +312,7 @@ theorem exists_geom_rep_even_two_places_splitPrime_proved (hJL : QuaternionJLPro
               j (charOnIdeal ψ v.asIdeal * (Ideal.absNorm v.asIdeal : O') ^ (k - 1)) := by
   have : Fact ℓ.Prime := inferInstance
   obtain ⟨Q, -, hv₀_S, ⟨r_v0, hr_v0, hlev_v0⟩, hU_v0, hS_iff, h_coeff⟩ :=
-    quatOrdinaryData_of_cuspForm_two hJL hdeg heven hk_odd hk3 h𝔫 hι hf hf0 ha hα hαu u v₀ hu hv₀
+    quatOrdinaryData_of_cuspForm_two hJL hGood.two_le_finrank hGood.1 hk_odd hk3 h𝔫 hι hf hf0 ha hα hαu u v₀ hu hv₀
   let a_O : New.FinPlace F → O' := a
   let d_O : New.FinPlace F → O' := fun v ↦ charOnIdeal ψ v.asIdeal * (Ideal.absNorm v.asIdeal : O') ^ (k - 1)
   have hmatch : ∀ w : New.FinPlace F, w ∉ Q.S → w.q = (w.below F).q →
@@ -346,18 +324,13 @@ theorem exists_geom_rep_even_two_places_splitPrime_proved (hJL : QuaternionJLPro
     rw [show k - 2 + 1 = k - 1 by omega]
   obtain ⟨R, hR_cont, hR_nd, hR_good⟩ :=
     exists_geom_rep_of_quatOrdinaryData_aux hJL hCar hk_odd hk3 hι j a_O d_O
-      (localUnitChar Q.ω u).ker.index F hdeg heven hu hv₀ huv Q le_rfl hv₀_S r_v0 hr_v0 hlev_v0
+      (localUnitChar Q.ω u).ker.index F hGood hu hv₀ huv Q le_rfl hv₀_S r_v0 hr_v0 hlev_v0
       (α v₀) (hαu v₀ hv₀) hU_v0 hmatch
-  refine ⟨R, hR_cont, hR_nd, fun v hndvd hv_ell hv_sib A hA ↦ ?_⟩
+  refine ⟨R, hR_cont, hR_nd, fun v hndvd hv_ell A hA ↦ ?_⟩
   have hvS : v ∉ Q.S := (hS_iff v).mpr hndvd
-  simpa [a_O, d_O, below_id v] using hR_good v hvS hv_ell hv_sib (by rw [below_id v]) A hA
+  simpa [a_O, d_O, below_id v] using hR_good v hvS hv_ell (by rw [below_id v]) A hA
 
-/-- Zero-new-seam proof of `SplitPrimeBiquadraticBridgeProp`. -/
-theorem splitPrimeBiquadraticBridgeProp_proved : SplitPrimeBiquadraticBridgeProp :=
-  fun hJL hCar _ ↦ exists_geom_rep_even_two_places_splitPrime_proved hJL hCar
-
-/-- **Zero-new-seam Split-Prime Main Bridge Theorem (`G-#2` + `G-#3a_splitPrime` → `G-#3b`)**:
-eliminates `SphericalAtUQuatCongruenceProp` and `SplitPrimeBiquadraticBridgeProp` completely. -/
+/-- **Zero-new-seam Split-Prime Main Bridge Theorem (`G-#2` + `G-#3a_splitPrime` → `G-#3b`)**. -/
 theorem hilbertGalRepExistence_of_jl_and_splitPrimeCarayol_proved (hJL : QuaternionJLProp)
     (hCar : CarayolSplitPrimeShimuraProp) : HilbertGalRepExistenceProp :=
   hilbertGalRepExistence_of_jl_and_splitPrimeCarayol_of_twoPlace

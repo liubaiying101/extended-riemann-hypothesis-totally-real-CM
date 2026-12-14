@@ -38,7 +38,7 @@ private theorem exists_partialGalRep_at_opt_ok {ℓ d k : ℕ} [New.ThePrime ℓ
     [New.PrimeSevenModEight d] [IsCMField (cmCompositum F d)] (hdeg : 2 ≤ Module.finrank ℚ F)
     {D : QuatAlg F} {τ₀ : InfinitePlace F} {hsplit : D.IsSplitAtInfPlace τ₀}
     (hindef : D.IsIndefiniteCurveQuat τ₀)
-    (hram : D.ramFinPlaces = ∅ ∨ ∃ v₀ : New.FinPlace F, (ℓ : 𝓞 F) ∈ v₀.asIdeal ∧ D.ramFinPlaces = {v₀})
+    (hram : ∃ v₀ : New.FinPlace F, (ℓ : 𝓞 F) ∈ v₀.asIdeal ∧ D.ramFinPlaces = {v₀})
     (φ : ∀ v : New.FinPlace F, D.IsSplitAtFinPlace v →
       D.atFinPlace v ≃ₐ[New.LocField v] Matrix (Fin 2) (Fin 2) (New.LocField v))
     (hk : 2 ≤ k) {w : QuatWeight F} (hw_ge : ∀ τ, 2 ≤ w.k τ) (hw3 : 3 ≤ w.k τ₀)
@@ -111,26 +111,27 @@ private theorem exists_partialGalRep_at_opt_ok {ℓ d k : ℕ} [New.ThePrime ℓ
     exists_shifted_eigenform_all_phi φ hK_open hK_le S hK_max hf₁ hf₁_ne a_T a_S haT₁ haS₁ hω₁
       T_approx hT_S hT_split
   have hf'_ne : f_D' ≠ 0 := fun h0 ↦ hf'_one (by rw [h0]; rfl)
-  let S_ram : Finset (New.FinPlace F) :=
-    if h : ∃ v₀ : New.FinPlace F, (ℓ : 𝓞 F) ∈ v₀.asIdeal ∧ D.ramFinPlaces = {v₀} then {h.choose} else ∅
+  obtain ⟨v₀, hv₀, hD_ram⟩ := hram
+  have hram' : D.ramFinPlaces = ∅ ∨
+      ∃ v₀ : New.FinPlace F, (ℓ : 𝓞 F) ∈ v₀.asIdeal ∧ D.ramFinPlaces = {v₀} :=
+    Or.inr ⟨v₀, hv₀, hD_ram⟩
+  let S_ram : Finset (New.FinPlace F) := {v₀}
   have hsplit_off_ram {v : New.FinPlace F} (hv : v ∉ S_ram) : D.IsSplitAtFinPlace v := by
     by_contra hns
     have hv_ram : v ∈ D.ramFinPlaces := hns
-    rcases hram with h0 | h1
-    · rw [h0] at hv_ram; exact hv_ram
-    · rw [h1.choose_spec.2] at hv_ram
-      exact hv (by simp [S_ram, h1, Set.mem_singleton_iff.mp hv_ram])
+    rw [hD_ram, Set.mem_singleton_iff] at hv_ram
+    exact hv (by simp [S_ram, hv_ram])
   let S_ω : Finset (New.FinPlace F) := S ∪ S_ram
   have hω_unr : ∀ v : New.FinPlace F, v ∉ S_ω → New.CharUnramifiedAt ω_D.val.1 v := fun v hv ↦
     hω₁_unr v (fun h ↦ hv (Finset.mem_union_left _ h)) (hsplit_off_ram fun h ↦ hv (Finset.mem_union_right _ h))
   have hu₀_S' : u₀ ∉ S' := hT_S' u₀ (by cases opt <;> simp [T_approx])
-  obtain ⟨B⟩ := exists_carayol_matched_levelCover hdeg hindef hram hw_wt hK''_open hK''_le φ' S' hmax'
+  obtain ⟨B⟩ := exists_carayol_matched_levelCover hdeg hindef hram' hw_wt hK''_open hK''_le φ' S' hmax'
     hf'_mem hf'_one ω_D (fun _ ↦ rfl) hω' S_ω hω_unr hu₀_S' hu₀_split hu₀_sib hchi opt
     (fun w_t h ↦ ⟨hT_S' _ (by simp [T_approx, h]), (hopt w_t h).2⟩) hopt_ok
   obtain ⟨bundle⟩ := carayolGeomCoverBundle_of_matchedLevel hdeg hindef w hK''_le φ' S' hmax' f_D' ω_D a_T a_S opt B
   obtain ⟨ρ, ε, hρ, hρ_good₀, hρ_jump₀, hρ_good, hρ_ell_occ⟩ :=
     carayolKugaSatoWoodsHoleProp_of_geomCover carayolGPrimeTraceInterfaceEWP_proved ℓ F hdeg D τ₀
-      hsplit hindef hram w k hk hw_ge hw3 hw_wt 𝒪' K'' hK''_open hK''_le S' φ' hmax' d hchi
+      hsplit hindef hram' w k hk hw_ge hw3 hw_wt 𝒪' K'' hK''_open hK''_le S' φ' hmax' d hchi
       B.w₁ B.hw₁ (φ' (B.w₁.below F) B.hw₁_sp) (hmax' (B.w₁.below F) B.hw₁_sp B.hw₁_S') f_D' hf'_mem hf'_ne
       ω_D hω' a_T a_S (fun v φ_v hm ↦ (ha_all v φ_v hm).1) (fun v φ_v hm z g ↦ (ha_all v φ_v hm).2 z g)
       B.χ_base B.hχ_cm B.hχ_conj B.hχ_ω B.hext B.K₀ B.hK₀o B.hK₀_neat B.hK₀_iw B.hK₀_fac
@@ -142,7 +143,7 @@ private theorem exists_partialGalRep_at_opt_ok {ℓ d k : ℕ} [New.ThePrime ℓ
   have hω_most_val : ∀ v : New.FinPlace F, D.IsSplitAtFinPlace v → v ∉ B.S_most →
       (ω_D.val.1 (New.locIdele v (New.uniformizer v)) : ℂ) = a_S v :=
     fun v hsp hv ↦ hω₁_val v hsp fun hS ↦ hv (B.hS_most_le (hSS' hS))
-  obtain ⟨G, hG_away, hG_ell⟩ := carayol_etaUntwist_padicRep_to_galRep_at hdeg hram hk hw_ge hchi
+  obtain ⟨G, hG_away, hG_ell⟩ := carayol_etaUntwist_padicRep_to_galRep_at hdeg hram' hk hw_ge hchi
     ω_D hω_most_unr hω_most_val B.χ_base B.hχ_cm B.hχ_conj B.Good_E B.hGood_most
     (fun wE hwE ↦ (B.hGood_props wE hwE).2.2.2.2.2.2.2.2.2)
     ρ hρ hρ_good₀ hρ_jump₀ hρ_good hρ_ell_occ
@@ -158,14 +159,17 @@ private theorem exists_partialGalRep_at_opt_ok {ℓ d k : ℕ} [New.ThePrime ℓ
 
 /-- **Unconditional Split-Prime Carayol CM Realization Theorem**. -/
 theorem carayolSplitPrimeCMRealizationProp_unconditional : CarayolSplitPrimeCMRealizationProp := by
-  intro ℓ _ _ F _ _ _ _ hdeg D τ₀ hsplit hindef hram φ k hk w hw_ge hw3 hw_wt 𝒪 K
-    hK_open hK_le S hK_max f_D hf_D hf_ne a_T a_S ha_T ha_S hu₀_S hu₀_split hu₀_sib hu₀_wt
+  intro ℓ _ _ F _ _ _ _ hGood D τ₀ hsplit hindef hram φ k hk w hw_ge hw3 hw_wt 𝒪 K
+    hK_open hK_le S hK_max f_D hf_D hf_ne a_T a_S ha_T ha_S hu₀_S hu₀_split hu₀_wt
     d _ hchi
+  have hdeg : 2 ≤ Module.finrank ℚ F := hGood.two_le_finrank
+  have hu₀_sib : HasSiblingPlace (New.inducedPrime (p := ℓ) τ₀.embedding) :=
+    hasSiblingPlace_of_goodBase hGood _
   have : NumberField.IsCMField (cmCompositum F d) := cmCompositum_isCMField F d
   obtain ⟨h₀, -⟩ := exists_partialGalRep_at_opt_ok hdeg hindef hram φ hk hw_ge hw3 hw_wt
     hK_open hK_le S hK_max hf_D hf_ne a_T a_S ha_T ha_S hu₀_S hu₀_split hu₀_sib hu₀_wt hchi none
     (fun _ h ↦ nomatch h) (fun _ h ↦ nomatch h)
-  refine ⟨carayol_galRepData_of_forall_avoid_place hdeg hk hram h₀ ?_ ?_⟩
+  refine ⟨carayol_galRepData_of_forall_avoid_place hdeg hk (Or.inr hram) h₀ ?_ ?_⟩
   · intro v hsp hvS hvℓ hsib hchi_v wE hw_bel hst hq
     obtain ⟨h₁, hh₁⟩ := exists_partialGalRep_at_opt_ok hdeg hindef hram φ hk hw_ge hw3 hw_wt
       hK_open hK_le S hK_max hf_D hf_ne a_T a_S ha_T ha_S hu₀_S hu₀_split hu₀_sib hu₀_wt hchi (some wE)

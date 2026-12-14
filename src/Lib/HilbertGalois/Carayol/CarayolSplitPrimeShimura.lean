@@ -1,5 +1,6 @@
 module
 
+public import Lib.BrumerStark.Statement.GoodBase
 public import Lib.HilbertGalois.Carayol.ExistsCarayolHodgeTate
 public import Lib.HilbertGalois.Interface.QuaternionJL
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
@@ -7,13 +8,10 @@ import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 /-!
 # Split-prime Carayol Shimura realization contract (`CarayolSplitPrimeShimuraProp`)
 
-Defines `CarayolSplitPrimeShimuraProp` (identical to `CarayolShimuraProp`, except unramifiedness /
-crystallinity at `v` or `u ∣ ℓ` carries the split-prime condition `HasSiblingPlace`, i.e.,
-`∃ v' ≠ v, p ∈ v'`, which is automatically satisfied for every finite place of a
-`Lib.BrumerStark.GoodBase` field and for all unramified degree-1 primes in `New.mostFrobenii F`).
-
-Keeps `FROZEN.sha256` and `FROZEN_P2.sha256` 100% untouched while enabling direct verbatim reuse of
-`Lib.Shimura.GoodReduction.MultiplicativeNorm.hasMultiplicativeNorm_of_expanding`.
+Defines `CarayolSplitPrimeShimuraProp` over totally real good base fields `Lib.BrumerStark.GoodBase F`
+and quaternion algebras ramified at a single place `v₀ ∣ ℓ`, together with the internal
+`HasSiblingPlace` helper API (used by `CarayolExpandingNorm` / `hasMultiplicativeNorm_of_expanding`
+and discharged unconditionally for every place of a `GoodBase` field via `hasSiblingPlace_of_goodBase`).
 -/
 
 @[expose] public section
@@ -30,19 +28,18 @@ namespace Lib.HilbertGalois.Carayol
 def HasSiblingPlace {F : Type} [Field F] [NumberField F] (v : New.FinPlace F) : Prop :=
   ∃ v' : New.FinPlace F, v' ≠ v ∧ (v.q.minFac : 𝓞 F) ∈ v'.asIdeal
 
-/-- **Split-prime Carayol Shimura contract**: identical to `CarayolShimuraProp`, restricting the
-unramified / crystalline conclusions to places `v` / `u` with a sibling place over the same
-rational prime (automatic for `u ∣ ℓ` whenever `D.ramFinPlaces = {v₀}`, automatic for all
-unramified degree-1 primes when `[F : ℚ] ≥ 2`, and automatic for every finite place when `F` is
-a `Lib.BrumerStark.GoodBase` field). -/
+/-- **Split-prime Carayol Shimura contract**: attaches a continuous trace-nondegenerate 2D `ℓ`-adic
+Galois representation over a totally real good base field `F` (`Lib.BrumerStark.GoodBase F`) to any
+nonzero indefinite Shimura-curve eigenform on a quaternion algebra ramified at a single finite place
+`v₀ ∣ ℓ`, with unramified Frobenius traces/determinants away from `S ∪ {v ∣ ℓ}` and crystallinity,
+`HasJumpsAtEmb`, and `PolyKillsAt` at the spherical place `u ∣ ℓ` induced by `τ₀`. -/
 def CarayolSplitPrimeShimuraProp : Prop :=
   ∀ (ℓ : ℕ) [New.ThePrime ℓ] [New.PadicIso ℓ]
     (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω],
-    2 ≤ Module.finrank ℚ F →
+    Lib.BrumerStark.GoodBase F →
     ∀ (D : QuatAlg F) (τ₀ : InfinitePlace F) (hsplit : D.IsSplitAtInfPlace τ₀),
     D.IsIndefiniteCurveQuat τ₀ →
-    (D.ramFinPlaces = ∅ ∨
-      ∃ v₀ : New.FinPlace F, (ℓ : 𝓞 F) ∈ v₀.asIdeal ∧ D.ramFinPlaces = {v₀}) →
+    (∃ v₀ : New.FinPlace F, (ℓ : 𝓞 F) ∈ v₀.asIdeal ∧ D.ramFinPlaces = {v₀}) →
     ∀ (φ : ∀ v : New.FinPlace F, D.IsSplitAtFinPlace v →
       D.atFinPlace v ≃ₐ[New.LocField v] Matrix (Fin 2) (Fin 2) (New.LocField v))
     (k : ℕ), 2 ≤ k →
@@ -67,13 +64,11 @@ def CarayolSplitPrimeShimuraProp : Prop :=
         (f_D z) = a_S v • f_D z) →
     (New.inducedPrime (p := ℓ) τ₀.embedding ∉ S) →
     D.IsSplitAtFinPlace (New.inducedPrime (p := ℓ) τ₀.embedding) →
-    HasSiblingPlace (New.inducedPrime (p := ℓ) τ₀.embedding) →
     w.k τ₀ = k →
     ∃ ρ : New.GalRep ℓ F (Fin 2),
       Continuous ρ ∧
       New.IsTraceNondeg ρ ∧
       (∀ v : New.FinPlace F, D.IsSplitAtFinPlace v → v ∉ S → (ℓ : 𝓞 F) ∉ v.asIdeal →
-        HasSiblingPlace v →
         ∀ A : New.ClosurePlace, New.IsPlaceOver A v →
           (∀ g ∈ New.inertiaGroup Gal(New.Ω/F) A, ρ g = 1) ∧
           (∀ s : Gal(New.Ω/F), New.IsFrob A v.q s⁻¹ →
@@ -81,7 +76,6 @@ def CarayolSplitPrimeShimuraProp : Prop :=
             (ρ s : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).det =
               New.ιℓ ((v.q : ℂ) * a_S v))) ∧
       (∀ u : New.FinPlace F, (ℓ : 𝓞 F) ∈ u.asIdeal →
-        HasSiblingPlace u →
         New.inducedPrime (p := ℓ) τ₀.embedding = u →
         D.IsSplitAtFinPlace u → u ∉ S →
         (∀ τ : InfinitePlace F, New.inducedPrime (p := ℓ) τ.embedding = u →
@@ -172,6 +166,15 @@ lemma carayol_minFac_eq_of_mem {F : Type} [Field F] [NumberField F] {v : New.Fin
   have : Fact p.Prime := ⟨hp⟩
   exact (hp.eq_one_or_self_of_dvd _ ((Nat.minFac_prime v.one_lt_q.ne').dvd_of_dvd_pow
     (by rw [← v.q_eq_pow_inertiaDeg hpv]; exact Nat.minFac_dvd v.q))).resolve_left (Nat.minFac_prime v.one_lt_q.ne').ne_one
+
+/-- Over a good base field every finite place has a sibling: `v` lies over some rational prime `p`,
+and `GoodBase F` provides a second place `v' ≠ v` above `p`. -/
+theorem hasSiblingPlace_of_goodBase {F : Type} [Field F] [NumberField F]
+    (hGood : Lib.BrumerStark.GoodBase F) (v : New.FinPlace F) : HasSiblingPlace v := by
+  obtain ⟨p, -, -, hpv, hp_prime, -⟩ := v.asIdeal.exists_prime_and_absNorm_eq_pow
+  have : Fact p.Prime := ⟨hp_prime⟩
+  obtain ⟨v', hv'_ne, hpv'⟩ := hGood.2 p v hpv
+  exact hasSiblingPlace_of_ne_prime hp_prime hv'_ne hpv hpv'
 
 end SiblingPlaceHelpers
 

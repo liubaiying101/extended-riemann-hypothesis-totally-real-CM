@@ -2,7 +2,7 @@
 # Temporary allowlist for P2 rewrite/delete Lib.* modules failing E0 Sweep 2.
 # Policy: shrink-only (PR 1B enforces failure on stale entries; target = 0 in P3).
 # Excluded by policy: 0 New.* modules, 0 keep/split Lib.* modules.
-# Total: 34 modules (17 MEMCAP, 17 TIMEOUT).
+# Total: 32 modules (16 MEMCAP, 16 TIMEOUT).
 #
 # Format: <module>  # <cluster> | <action> | <E0 status> (<elapsed>s, rss=<MB>MB, anon=<MB>MB)
 
@@ -31,10 +31,6 @@ Lib.General.Groups.RationalGL2.RPolyDef  # RationalGL2 | rewrite | TIMEOUT (600.
 
 # --- Lib/HilbertGalois/BaseChange (1: rewrite, P2 Lever 4) ---
 Lib.HilbertGalois.BaseChange.V0CyclicBaseChangeElimAux  # BaseChange | rewrite | MEMCAP (564.8s, rss=16393.8MB, anon=14678.9MB)
-
-# --- Lib/HilbertGalois/Carayol (2: rewrite, P2 Lever 3) ---
-Lib.HilbertGalois.Carayol.CarayolKugaSatoGaloisStarComm  # Carayol | rewrite | TIMEOUT (600.9s, rss=8501.8MB, anon=4544.0MB)
-Lib.HilbertGalois.Carayol.CarayolKugaSatoLocalEqAux1  # Carayol | rewrite | MEMCAP (153.6s, rss=16421.7MB, anon=13621.1MB)
 
 # --- Lib/HilbertModularForms/Geometry/Engine/Compactification (2: rewrite, P2 Lever 2.2) ---
 Lib.HilbertModularForms.Geometry.Engine.Compactification.NeronMappingDescent  # Compactification | rewrite | MEMCAP (265.2s, rss=16392.6MB, anon=13308.9MB)

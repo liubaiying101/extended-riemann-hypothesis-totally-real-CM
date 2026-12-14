@@ -132,7 +132,8 @@ theorem carayol_morita_pow_direct_summand {D : QuatAlg F} {𝒪 : D.QuatOrder} {
   have hι₁_P : ι₁ ≫ P = ι₁ := by
     rw [show ι₁ ≫ P = New.specOver.map q ≫ ι ≫ P from Category.assoc _ _ _, ← hp_m, ← Category.assoc, New.specOver.map_comp, hqπ]
   refine ⟨S₁, inferInstance, inferInstance, Module.Finite.of_surjective q.toLinearMap Ideal.Quotient.mk_surjective,
-    Module.Flat.of_retract s.toLinearMap q.toLinearMap (by ext x; obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x; exact AlgHom.congr_fun hqπ y),
+    Module.Flat.of_retract s.toLinearMap q.toLinearMap (LinearMap.ext fun x ↦ by
+      obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x; exact AlgHom.congr_fun hqπ y),
     ι₁, Over.mono_of_mono_left ι₁, hι₁_closed, fun T y ↦ ⟨?_, ?_⟩⟩
   · rintro ⟨z, rfl⟩
     obtain ⟨hβ, hu⟩ := h_kill_of_c (by rw [show c • ι₁ = New.specOver.map q ≫ (c • ι) from (New.ModuleObj.comp_smul _ _ _).symm, hι_c, AddMonObj.comp_zero])
@@ -171,7 +172,7 @@ section EtaleAwayFromU
 
 private lemma ideal_exists_pow_eq_bot_of_fg_nilpotent {B : Type} [CommRing B]
     {I : Ideal B} (hfg : I.FG) (hnil : ∀ x ∈ I, ∃ n : ℕ, x ^ n = 0) :
-    ∃ R : ℕ, 1 ≤ R ∧ I ^ R = ⊥ := by
+    ∃ R : ℕ, I ^ (R + 1) = ⊥ := by
   classical
   obtain ⟨s, rfl⟩ := hfg
   have haux : ∀ t : Finset B, (∀ x ∈ t, ∃ n : ℕ, x ^ n = 0) →
@@ -197,7 +198,65 @@ private lemma ideal_exists_pow_eq_bot_of_fg_nilpotent {B : Type} [CommRing B]
         by rw [hd, pow_add, hR, Ideal.bot_mul]
       change _ * (Ideal.span (t : Set B)) ^ (n + R - k) * _ = ⊥; rw [hR0, Ideal.mul_bot, Ideal.bot_mul]
   obtain ⟨R, hR⟩ := haux s fun x hx ↦ hnil x (Ideal.subset_span hx)
-  exact ⟨R + 1, Nat.succ_le_succ (Nat.zero_le R), by rw [pow_succ, hR, Ideal.bot_mul]⟩
+  exact ⟨R, by rw [pow_succ, hR, Ideal.bot_mul]⟩
+
+/-- A `C`-point `y` of `A` is infinitesimal along a `k`-algebra map `ψ : C → C'` as soon as its
+restriction to `Spec C'` vanishes. -/
+private lemma isInfinitesimal_of_specOver_map_comp_eq_zero {k : Type} [Field k]
+    {A : Over (Spec (CommRingCat.of k))} [New.IsAbelianScheme A]
+    {C C' : Type} [CommRing C] [Algebra k C] [CommRing C'] [Algebra k C'] (ψ : C →ₐ[k] C')
+    {y : New.specOver k C ⟶ A} (h : New.specOver.map ψ ≫ y = 0) :
+    New.IsInfinitesimal (CommRingCat.ofHom ψ.toRingHom) y := by
+  -- `Spec ψ`, as a morphism `g` over `Spec k`, is `New.specOver.map ψ` up to the identification
+  -- `e` of its source with `New.specOver k C'`
+  let T := Over.mk (Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ (New.specOver k C).hom)
+  let g : T ⟶ New.specOver k C := Over.homMk (Spec.map (CommRingCat.ofHom ψ.toRingHom)) rfl
+  have hw : 𝟙 (Spec (CommRingCat.of C')) ≫ (New.specOver k C').hom =
+      Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ Spec.map (CommRingCat.ofHom (algebraMap k C)) := by
+    rw [Category.id_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f))
+      (RingHom.ext fun x ↦ (ψ.commutes x).symm)
+  let e : T ⟶ New.specOver k C' := Over.homMk (𝟙 _) hw
+  have h_fac : g = e ≫ New.specOver.map ψ := Over.OverMorphism.ext (Category.id_comp _).symm
+  have h_zero : g ≫ y = 0 := by rw [h_fac, Category.assoc, h, AddMonObj.comp_zero]
+  exact h_zero
+
+/-- The quotient map `B ⧸ I ^ (n + 2) → B ⧸ I ^ (n + 1)` is a square-zero extension. -/
+private lemma isSqZeroExt_factor_pow (k : Type) [Field k] {B : Type} [CommRing B] [Algebra k B]
+    (I : Ideal B) (n : ℕ) (hle : I ^ (n + 1 + 1) ≤ I ^ (n + 1)) :
+    New.IsSqZeroExt (CommRingCat.ofHom (Ideal.Quotient.factorₐ k hle).toRingHom) := by
+  refine ⟨Ideal.Quotient.factor_surjective hle, fun {x y} hx hy ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective y
+  have ha : a ∈ I ^ (n + 1) := Ideal.Quotient.eq_zero_iff_mem.mp hx
+  have hc : c ∈ I ^ (n + 1) := Ideal.Quotient.eq_zero_iff_mem.mp hy
+  change Ideal.Quotient.mk (I ^ (n + 1 + 1)) (a * c) = 0
+  refine Ideal.Quotient.eq_zero_iff_mem.mpr
+    (Ideal.pow_le_pow_right (by omega : n + 1 + 1 ≤ (n + 1) + (n + 1)) ?_)
+  rw [pow_add]; exact Ideal.mul_mem_mul ha hc
+
+/-- Thickening induction. Let `y` be a `B`-point of `A` that vanishes on `Spec (B ⧸ I)`. Suppose
+that `y` vanishes on `Spec (B ⧸ I ^ (n + 2))` whenever its restriction there is infinitesimal
+along `B ⧸ I ^ (n + 2) → B ⧸ I ^ (n + 1)`. Then `y` vanishes on every `Spec (B ⧸ I ^ (n + 1))`. -/
+private lemma specOver_map_mk_pow_comp_eq_zero {k : Type} [Field k]
+    {A : Over (Spec (CommRingCat.of k))} [New.IsAbelianScheme A]
+    {B : Type} [CommRing B] [Algebra k B] (I : Ideal B) (y : New.specOver k B ⟶ A)
+    (hbase : New.specOver.map (Ideal.Quotient.mkₐ k I) ≫ y = 0)
+    (hinf : ∀ (n : ℕ) (hle : I ^ (n + 1 + 1) ≤ I ^ (n + 1)),
+      New.IsInfinitesimal (CommRingCat.ofHom (Ideal.Quotient.factorₐ k hle).toRingHom)
+        (New.specOver.map (Ideal.Quotient.mkₐ k (I ^ (n + 1 + 1))) ≫ y) →
+      New.specOver.map (Ideal.Quotient.mkₐ k (I ^ (n + 1 + 1))) ≫ y = 0) (n : ℕ) :
+    New.specOver.map (Ideal.Quotient.mkₐ k (I ^ (n + 1))) ≫ y = 0 := by
+  induction n with
+  | zero =>
+    have hle : I ≤ I ^ (0 + 1) := by rw [zero_add, pow_one]
+    rw [← Ideal.Quotient.factorₐ_comp_mk k hle, ← New.specOver.map_comp, Category.assoc, hbase,
+      AddMonObj.comp_zero]
+  | succ n ih =>
+    have hle : I ^ (n + 1 + 1) ≤ I ^ (n + 1) := Ideal.pow_le_pow_right (Nat.le_succ (n + 1))
+    refine hinf n hle
+      (isInfinitesimal_of_specOver_map_comp_eq_zero (Ideal.Quotient.factorₐ k hle) ?_)
+    rw [← Category.assoc, New.specOver.map_comp, Ideal.Quotient.factorₐ_comp_mk, ih]
 
 /-- Over a field `k` of char `p` and Noetherian `k`-algebra `B`, any `B`-point of `A` killed by
 `p^N`, `(β - b)^N`, `e_u` (with `ρ₀_k e_u ≠ 0`), and an absolute Frobenius power must vanish. -/
@@ -337,56 +396,20 @@ theorem carayol_morita_etale_away_from_u {d : ℕ} [Fact (d % 4 = 3)]
       _ = New.specOver.map (Ideal.Quotient.mkₐ k I) ≫ (0 : New.specOver k B ⟶ A) := by
           rw [← New.specOver.map_comp, Category.assoc, hφ_0, hz_S]
       _ = 0 := AddMonObj.comp_zero _
-  have hstep : ∀ r : ℕ, 1 ≤ r → New.specOver.map (Ideal.Quotient.mkₐ k (I ^ r)) ≫ u_J = 0 := by
-    intro r hr
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : r ≠ 0)
-    induction n with
-    | zero =>
-      let mk1 : B ⧸ I →ₐ[k] B ⧸ I ^ 1 := Ideal.Quotient.liftₐ I (Ideal.Quotient.mkₐ k (I ^ 1))
-        fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (by rwa [pow_one])
-      have hmk1 : Ideal.Quotient.mkₐ k (I ^ 1) = mk1.comp (Ideal.Quotient.mkₐ k I) := by ext x; rfl
-      change New.specOver.map (Ideal.Quotient.mkₐ k (I ^ 1)) ≫ u_J = 0
-      rw [hmk1, ← New.specOver.map_comp, Category.assoc, hbase, AddMonObj.comp_zero]
-    | succ n ih =>
-      have hle : I ^ (n + 2) ≤ I ^ (n + 1) := Ideal.pow_le_pow_right (Nat.le_succ (n + 1))
-      let ψ_r : B ⧸ I ^ (n + 2) →ₐ[k] B ⧸ I ^ (n + 1) := Ideal.Quotient.factorₐ k hle
-      have hψ_sq : New.IsSqZeroExt (CommRingCat.ofHom ψ_r.toRingHom) := by
-        refine ⟨Ideal.Quotient.factor_surjective hle, fun {x y} hx hy ↦ ?_⟩
-        obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x; obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective y
-        have ha : a ∈ I ^ (n + 1) := Ideal.Quotient.eq_zero_iff_mem.mp hx
-        have hc : c ∈ I ^ (n + 1) := Ideal.Quotient.eq_zero_iff_mem.mp hy
-        change Ideal.Quotient.mk (I ^ (n + 2)) (a * c) = 0
-        refine Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.pow_le_pow_right (by omega : n + 2 ≤ (n + 1) + (n + 1)) ?_)
-        rw [pow_add]; exact Ideal.mul_mem_mul ha hc
-      let v : New.specOver k (B ⧸ I ^ (n + 2)) ⟶ A := New.specOver.map (Ideal.Quotient.mkₐ k (I ^ (n + 2))) ≫ u_J
-      have hv_inf : New.IsInfinitesimal (CommRingCat.ofHom ψ_r.toRingHom) v := by
-        let e_iso : Over.mk (Spec.map (CommRingCat.ofHom ψ_r.toRingHom) ≫ (New.specOver k (B ⧸ I ^ (n + 2))).hom) ⟶
-            New.specOver k (B ⧸ I ^ (n + 1)) :=
-          Over.homMk (𝟙 _) (by
-            rw [Category.id_comp]
-            change Spec.map (CommRingCat.ofHom (algebraMap k (B ⧸ I ^ (n + 1)))) =
-              Spec.map (CommRingCat.ofHom ψ_r.toRingHom) ≫ Spec.map (CommRingCat.ofHom (algebraMap k (B ⧸ I ^ (n + 2))))
-            rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]; congr 2)
-        have hcomp : (Over.homMk (Spec.map (CommRingCat.ofHom ψ_r.toRingHom)) rfl :
-            Over.mk (Spec.map (CommRingCat.ofHom ψ_r.toRingHom) ≫ (New.specOver k (B ⧸ I ^ (n + 2))).hom) ⟶
-              New.specOver k (B ⧸ I ^ (n + 2))) ≫ New.specOver.map (Ideal.Quotient.mkₐ k (I ^ (n + 2))) =
-            e_iso ≫ New.specOver.map (Ideal.Quotient.mkₐ k (I ^ (n + 1))) := Over.OverMorphism.ext <| by
-          change Spec.map (CommRingCat.ofHom ψ_r.toRingHom) ≫ Spec.map _ = 𝟙 _ ≫ Spec.map _
-          rw [Category.id_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp]; congr 2
-        change _ ≫ (New.specOver.map (Ideal.Quotient.mkₐ k (I ^ (n + 2))) ≫ u_J) = 0
-        rw [← Category.assoc, hcomp, Category.assoc, ih (Nat.succ_le_succ (Nat.zero_le n)), AddMonObj.comp_zero]
-      exact h_inf_zero hv_inf
-        (by rw [← New.ModuleObj.comp_smul, hu_βN, AddMonObj.comp_zero])
-        (by rw [← New.ModuleObj.comp_smul, hu_eu, AddMonObj.comp_zero])
-  obtain ⟨R, hR1, hIR⟩ := ideal_exists_pow_eq_bot_of_fg_nilpotent (IsNoetherian.noetherian I) fun x hx ↦
+  have hstep (n : ℕ) : New.specOver.map (Ideal.Quotient.mkₐ k (I ^ (n + 1))) ≫ u_J = 0 :=
+    specOver_map_mk_pow_comp_eq_zero I u_J hbase (fun n hle hv ↦
+      have := isSqZeroExt_factor_pow k I n hle
+      h_inf_zero hv (by rw [← New.ModuleObj.comp_smul, hu_βN, AddMonObj.comp_zero])
+        (by rw [← New.ModuleObj.comp_smul, hu_eu, AddMonObj.comp_zero])) n
+  obtain ⟨R, hIR⟩ := ideal_exists_pow_eq_bot_of_fg_nilpotent (IsNoetherian.noetherian I) fun x hx ↦
     ⟨p ^ m, by simpa [I, RingHom.mem_ker, Fp, New.Variety.frobPow_apply] using hx⟩
-  have hmk_zero : New.specOver.map (Ideal.Quotient.mkₐ k (I ^ R)) ≫ u_J = 0 := hstep R hR1
-  let e_bot : B ⧸ I ^ R →ₐ[k] B := Ideal.Quotient.liftₐ (I ^ R) (AlgHom.id k B) fun x hx ↦ by
-    rw [hIR] at hx; exact hx
-  have he_comp : e_bot.comp (Ideal.Quotient.mkₐ k (I ^ R)) = AlgHom.id k B := by ext x; rfl
-  have h_id : New.specOver.map e_bot ≫ New.specOver.map (Ideal.Quotient.mkₐ k (I ^ R)) = 𝟙 _ := by
+  let e_bot : B ⧸ I ^ (R + 1) →ₐ[k] B :=
+    Ideal.Quotient.liftₐ (I ^ (R + 1)) (AlgHom.id k B) fun x hx ↦ by rw [hIR] at hx; exact hx
+  have he_comp : e_bot.comp (Ideal.Quotient.mkₐ k (I ^ (R + 1))) = AlgHom.id k B := by ext x; rfl
+  have h_id :
+      New.specOver.map e_bot ≫ New.specOver.map (Ideal.Quotient.mkₐ k (I ^ (R + 1))) = 𝟙 _ := by
     rw [New.specOver.map_comp, he_comp]; exact Over.OverMorphism.ext (Spec.map_id _)
-  rw [← Category.id_comp u_J, ← h_id, Category.assoc, hmk_zero, AddMonObj.comp_zero]
+  rw [← Category.id_comp u_J, ← h_id, Category.assoc, hstep R, AddMonObj.comp_zero]
 
 end EtaleAwayFromU
 

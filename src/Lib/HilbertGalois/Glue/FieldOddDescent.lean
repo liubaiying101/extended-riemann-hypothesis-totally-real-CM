@@ -4,7 +4,7 @@ public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 public import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Lib.ClassField.Global.Chebotarev
-import Lib.HilbertGalois.Carayol.EvenDegreeLimit
+import Lib.HilbertGalois.Glue.EvenDegreeLimit
 import Lib.HilbertGalois.Glue.GlueHelpers
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.RegularLocalRing.Defs
@@ -31,10 +31,9 @@ field `F` and ALL primes `ℓ` (including `ℓ = 2`):
 noncomputable section
 
 open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix Polynomial
-  Lib.HilbertGalois.Glue
 open scoped NumberField nonZeroDivisors Matrix
 
-namespace Lib.HilbertGalois.Carayol
+namespace Lib.HilbertGalois.Glue
 
 section FieldDescent
 
@@ -369,4 +368,4 @@ theorem exists_field_descent_of_odd_general {ℓ : ℕ} [New.ThePrime ℓ]
 
 end FieldDescent
 
-end Lib.HilbertGalois.Carayol
+end Lib.HilbertGalois.Glue

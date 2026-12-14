@@ -1,13 +1,14 @@
 module
 
+public import Lib.BrumerStark.Statement.GoodBase
 public import Lib.GaloisRep.Main.Defs
 public import Lib.HilbertGalois.BaseChange.BaseChangeDefs
 public import Lib.HilbertGalois.Carayol.CarayolSplitPrimeShimura
 public import Lib.HilbertGalois.Quaternion.QuatWeightCongruence
 public import Lib.HilbertGalois.Quaternion.SupercuspidalJLTransfer
+import Lib.BrumerStark.Defs
 import Lib.ClassField.Global.Chebotarev
 import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
-import Lib.HilbertGalois.BaseChange.SiblingPlaceCofinite
 import Lib.HilbertGalois.Carayol.ExistsCarayolHodgeTate
 import Lib.HilbertGalois.Quaternion.AdelicOrder
 import Lib.HilbertGalois.Quaternion.DefiniteProjNeatTraceBase
@@ -15,7 +16,6 @@ import Lib.HilbertGalois.Quaternion.Ramification
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import Lib.BrumerStark.Defs
 
 /-!
 # Single-embedding to full `HasJumpsAt` assembly for `CrystallineLimitAtPlace`
@@ -120,7 +120,7 @@ to indefinite `D_{τ₀}` with full `HasJumpsAt` (by matching traces across all 
 theorem exists_indef_approx_with_full_jumps [NumberField.IsTotallyReal F]
     (hCar : Carayol.CarayolSplitPrimeShimuraProp)
     {ℓ : ℕ} [New.ThePrime ℓ] [New.PadicIso ℓ]
-    (hdeg : 2 ≤ Module.finrank ℚ F) (heven : Even (Module.finrank ℚ F))
+    (hGood : GoodBase F)
     {k : ℕ} (hk_odd : Odd k) (hk3 : 3 ≤ k)
     {D : QuatAlg F} (hdef : D.IsDefiniteQuat)
     {φ : ∀ w : New.FinPlace F, D.atFinPlace w ≃ₐ[New.LocField w] Matrix (Fin 2) (Fin 2) (New.LocField w)}
@@ -150,7 +150,7 @@ theorem exists_indef_approx_with_full_jumps [NumberField.IsTotallyReal F]
         (∀ σ : Gal(New.Ω/F), New.IsFrob A v.q σ⁻¹ →
           New.GaloisRep.PolyKillsAt (r_i i) A σ
             (X ^ 2 - C (New.ιℓ (a_T_i i v)) * X + C ((v.q : PadicAlgCl ℓ) * New.ιℓ (a_S_i i v)))) ∧
-        ∀ w ∉ S, (ℓ : 𝓞 F) ∉ w.asIdeal → Carayol.HasSiblingPlace w →
+        ∀ w ∉ S, (ℓ : 𝓞 F) ∉ w.asIdeal →
           ∀ B : New.ClosurePlace, New.IsPlaceOver B w → ∀ σ : Gal(New.Ω/F), New.IsFrob B w.q σ⁻¹ →
             (r_i i σ : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace = New.ιℓ (a_T_i i w)) ∧
       (∀ w ∉ S, (ℓ : 𝓞 F) ∉ w.asIdeal →
@@ -161,6 +161,8 @@ theorem exists_indef_approx_with_full_jumps [NumberField.IsTotallyReal F]
        (∃ b_S : PadicAlgCl ℓ, b_S ≠ 0 ∧
           (b_S * New.ιℓ (a_S v), fun i ↦ b_S * New.ιℓ (a_S_i i v)) ∈ N)) := by
   classical
+  have hdeg : 2 ≤ Module.finrank ℚ F := hGood.two_le_finrank
+  have heven : Even (Module.finrank ℚ F) := hGood.1
   let := isTopologicalRing_adelicRing D
   have hcpt : IsCompact (K : Set D.QuatAdelic) :=
     (D.isCompact_adelicOrderUnits 𝒪).of_isClosed_subset (K.isClosed_of_isOpen hK_open) hK_le
@@ -193,7 +195,7 @@ theorem exists_indef_approx_with_full_jumps [NumberField.IsTotallyReal F]
         (∀ σ : Gal(New.Ω/F), New.IsFrob A v.q σ⁻¹ →
           New.GaloisRep.PolyKillsAt r A σ
             (X ^ 2 - C (New.ιℓ (a_T_i i v)) * X + C ((v.q : PadicAlgCl ℓ) * New.ιℓ (a_S_i i v)))) ∧
-        (∀ w ∉ S, (ℓ : 𝓞 F) ∉ w.asIdeal → Carayol.HasSiblingPlace w →
+        (∀ w ∉ S, (ℓ : 𝓞 F) ∉ w.asIdeal →
           ∀ B : New.ClosurePlace, New.IsPlaceOver B w → ∀ σ : Gal(New.Ω/F), New.IsFrob B w.q σ⁻¹ →
             (r σ : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace = New.ιℓ (a_T_i i w)) := by
     intro τ hτ i
@@ -216,17 +218,16 @@ theorem exists_indef_approx_with_full_jumps [NumberField.IsTotallyReal F]
       (show w ∈ D_τ.ramFinPlaces from hweq ▸ hDτ_ram ▸ Set.mem_singleton v₀) hw
     have hv_split : D_τ.IsSplitAtFinPlace v := by
       by_contra hns; have hmem : v ∈ D_τ.ramFinPlaces := hns; rw [hDτ_ram, Set.mem_singleton_iff] at hmem; exact hvv₀ hmem
-    obtain ⟨r, hr_cont, hr_nd, hr_away, hr_above⟩ := hCar ℓ F hdeg D_τ τ hsplit_τ hDτ_indef
-      (Or.inr ⟨v₀, hv₀, hDτ_ram⟩) (fun w hw ↦ φ_τ w (hsplit_ne w hw)) k (by omega) (w_i i) hk_i
+    obtain ⟨r, hr_cont, hr_nd, hr_away, hr_above⟩ := hCar ℓ F hGood D_τ τ hsplit_τ hDτ_indef
+      ⟨v₀, hv₀, hDτ_ram⟩ (fun w hw ↦ φ_τ w (hsplit_ne w hw)) k (by omega) (w_i i) hk_i
       hw_τ hdet_i 𝒪_τ K_τ hKτ_open hKτ_le S (fun w hw hwS ↦ hmax_τ w (hsplit_ne w hw) hwS)
       f_τ hf_τ hf_τ0 (a_T_i i) (a_S_i i) (fun w hw hwS ↦ hT_τ w (hsplit_ne w hw) hwS)
       (fun w hw hwS z ↦ hS_τ w (hsplit_ne w hw) hwS z) (hτ.symm ▸ hv_not_S) (hτ.symm ▸ hv_split)
-      (hτ.symm ▸ Carayol.hasSiblingPlace_of_ne_prime Fact.out hvv₀.symm hv hv₀) (hpar_i τ hτ).1
-    obtain ⟨hr_good, hr_jumps, hr_kills⟩ := hr_above v hv
-      (Carayol.hasSiblingPlace_of_ne_prime Fact.out hvv₀.symm hv hv₀) hτ hv_split hv_not_S hpar_i A hA
+      (hpar_i τ hτ).1
+    obtain ⟨hr_good, hr_jumps, hr_kills⟩ := hr_above v hv hτ hv_split hv_not_S hpar_i A hA
     refine ⟨r, hr_cont, hr_nd, hr_good, hr_jumps,
-      fun σ hσ ↦ by simpa [map_mul, map_natCast] using hr_kills σ hσ, fun w hwS hwℓ hsib B hB σ hσ ↦ ?_⟩
-    exact ((hr_away w (by by_contra hns; have hmem : w ∈ D_τ.ramFinPlaces := hns; rw [hDτ_ram, Set.mem_singleton_iff] at hmem; exact hwℓ (hmem ▸ hv₀)) hwS hwℓ hsib B hB).2 σ hσ).1
+      fun σ hσ ↦ by simpa [map_mul, map_natCast] using hr_kills σ hσ, fun w hwS hwℓ B hB σ hσ ↦ ?_⟩
+    exact ((hr_away w (by by_contra hns; have hmem : w ∈ D_τ.ramFinPlaces := hns; rw [hDτ_ram, Set.mem_singleton_iff] at hmem; exact hwℓ (hmem ▸ hv₀)) hwS hwℓ B hB).2 σ hσ).1
   choose r_i hr_cont hr_nd hr_good _ hr_kill hr_tr using fun i ↦ hex_at_tau τ₀ hτ₀_v i
   have hr_jumps_all : ∀ i, New.GaloisRep.HasJumpsAt (r_i i) A (fun _ ↦ ({0, (k : ℤ) - 1} : Multiset ℤ)) := by
     intro i
@@ -234,11 +235,10 @@ theorem exists_indef_approx_with_full_jumps [NumberField.IsTotallyReal F]
     obtain ⟨r', hr'_cont, hr'_nd, -, hr'_jumps, -, hr'_tr⟩ := hex_at_tau τ hτ i
     refine hasJumpsAtEmb_of_trace_eq (hr_cont i) hr'_cont (hr_nd i) hr'_nd ?_ (hr_good i) (by omega) hr'_jumps
     filter_upwards [New.eventually_mostFrobenii
-      (Filter.inter_mem (Filter.inter_mem S.finite_toSet.compl_mem_cofinite (New.finite_natCast_mem ℓ).compl_mem_cofinite)
-        (finite_prime_q_not_hasSiblingPlace hdeg).compl_mem_cofinite) fun _ ↦ id] with p ⟨hp, hsibN⟩
-    have hsib : Carayol.HasSiblingPlace p.place := by_contra fun h ↦ hsibN ⟨p.prime_q, h⟩
-    rw [hr_tr i p.place hp.1 hp.2 hsib p.valuationSubring p.isPlaceOver p.frob p.isFrob_inv,
-      hr'_tr p.place hp.1 hp.2 hsib p.valuationSubring p.isPlaceOver p.frob p.isFrob_inv]
+      (Filter.inter_mem S.finite_toSet.compl_mem_cofinite
+        (New.finite_natCast_mem ℓ).compl_mem_cofinite) fun _ ↦ id] with p hp
+    rw [hr_tr i p.place hp.1 hp.2 p.valuationSubring p.isPlaceOver p.frob p.isFrob_inv,
+      hr'_tr p.place hp.1 hp.2 p.valuationSubring p.isPlaceOver p.frob p.isFrob_inv]
   exact ⟨s, c, N, r_i, a_T_i, a_S_i, h_apx, h_diag,
     fun i ↦ ⟨hr_cont i, hr_good i, hr_jumps_all i, hr_kill i, hr_tr i⟩,
     h_mem_away, h_mem_v hv_not_S⟩

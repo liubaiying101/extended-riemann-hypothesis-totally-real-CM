@@ -9,9 +9,7 @@ public import Lib.PadicHodge.Limit.TraceLimit
 import Lib.ClassField.Global.Chebotarev
 import Lib.HilbertGalois.BaseChange.CrystallineLimitAtPlaceAux
 import Lib.HilbertGalois.BaseChange.IwahoriSphericalLift
-import Lib.HilbertGalois.BaseChange.SiblingPlaceCofinite
-import Lib.HilbertGalois.Carayol.EvenDegreeLimit
-import Lib.HilbertGalois.Carayol.FieldOddDescent
+import Lib.HilbertGalois.Glue.EvenDegreeLimit
 import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
@@ -310,7 +308,7 @@ representation `R_geom = dualGL2 ∘ (map j ∘ ρ)` is crystalline at every `A`
 Hodge–Tate jumps `{0, k - 1}`, and is killed by `(X - j α_v)(X - j c_v * v.q^{k-1} / j α_v)`. -/
 theorem crystalline_and_polyKillsAt_of_unramified_quat [NumberField.IsTotallyReal F]
     (_hJL : QuaternionJLProp) (hCar : Carayol.CarayolSplitPrimeShimuraProp)
-    {ℓ : ℕ} [New.ThePrime ℓ] (hdeg : 2 ≤ Module.finrank ℚ F) (heven : Even (Module.finrank ℚ F))
+    {ℓ : ℕ} [New.ThePrime ℓ] (hGood : GoodBase F)
     {k : ℕ} (hk_odd : Odd k) (hk3 : 3 ≤ k)
     {O' : Type} [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
     [Algebra ℤ_[ℓ] O'] [Module.Finite ℤ_[ℓ] O'] {ι : O' →+* ℂ} (hι : Function.Injective ι)
@@ -336,7 +334,7 @@ theorem crystalline_and_polyKillsAt_of_unramified_quat [NumberField.IsTotallyRea
           ((X - C (j Q.α_v)) *
             (X - C (j (c_v : O') * (v.q : PadicAlgCl ℓ) ^ (k - 1) / j Q.α_v))) := by
   classical
-  obtain ⟨ιp, hιp⟩ := Carayol.exists_padicIso_for_fixed_algHom j hι
+  obtain ⟨ιp, hιp⟩ := Glue.exists_padicIso_for_fixed_algHom j hι
     (((Set.countable_range Q.a_T).preimage hι).union (Set.toFinite ({Q.α_v, (c_v : O')} : Set O')).countable)
   let : New.PadicIso ℓ := ιp; refine ⟨ιp, ?_⟩
   obtain ⟨f_sph, hK_open, hK_le, hmax_sph, hf_mem, hf_ne, hT_off, hS_off, hT_v, hS_v⟩ :=
@@ -347,7 +345,7 @@ theorem crystalline_and_polyKillsAt_of_unramified_quat [NumberField.IsTotallyRea
   let a_S_sph : New.FinPlace F → ℂ := fun w ↦
     if w = v then (Q.ω (New.locIdele v (New.uniformizer v)) : ℂ) else Q.a_S w
   obtain ⟨s, c, N, r_i, a_T_i, a_S_i, h_apx, h_diag, hr_props, h_mem_away, hb_T, hb_S⟩ :=
-    exists_indef_approx_with_full_jumps hCar hdeg heven hk_odd hk3 Q.D_def hK_open hK_le
+    exists_indef_approx_with_full_jumps hCar hGood hk_odd hk3 Q.D_def hK_open hK_le
       (fun w hw ↦ hmax_sph w (by by_cases hwv : w = v; exact Or.inr hwv; exact Or.inl fun h ↦ hw (Finset.mem_erase.mpr ⟨hwv, h⟩)))
       hv hv₀ hvv₀ hA hf_mem.1 hf_ne a_T_sph a_S_sph
       (fun w hw ↦ by dsimp [a_T_sph]; split_ifs with hwv; subst hwv; exact hT_v; exact hT_off w fun h ↦ hw (Finset.mem_erase.mpr ⟨hwv, h⟩))
@@ -356,7 +354,9 @@ theorem crystalline_and_polyKillsAt_of_unramified_quat [NumberField.IsTotallyRea
   let R_geom : New.GalRep ℓ F (Fin 2) := dualGL2.comp ((Matrix.GeneralLinearGroup.map j.toRingHom).comp ρ)
   have h_tr_mem : ∀ᶠ p : New.FrobeniusDatum F in New.mostFrobenii F,
       ((R_geom p.frob : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace, fun i ↦ (r_i i p.frob : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace) ∈ N := by
-    filter_upwards [New.eventually_mostFrobenii (Filter.inter_mem (Filter.inter_mem S_bad.finite_toSet.compl_mem_cofinite (New.finite_natCast_mem ℓ).compl_mem_cofinite) (finite_prime_q_not_hasSiblingPlace hdeg).compl_mem_cofinite) fun _ ↦ id] with p ⟨hp, hsibN⟩
+    filter_upwards [New.eventually_mostFrobenii
+      (Filter.inter_mem S_bad.finite_toSet.compl_mem_cofinite
+        (New.finite_natCast_mem ℓ).compl_mem_cofinite) fun _ ↦ id] with p hp
     have hpS : p.place ∉ S := fun h ↦ hp.1 (hS_le (Finset.erase_subset v Q.S h))
     have hpv : p.place ≠ v := fun h ↦ hp.2 (h ▸ hv)
     have hR_tr : (R_geom p.frob : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace = New.ιℓ (a_T_sph p.place) := by
@@ -367,7 +367,7 @@ theorem crystalline_and_polyKillsAt_of_unramified_quat [NumberField.IsTotallyRea
         j (Matrix.trace (ρ p.frob⁻¹ : Matrix (Fin 2) (Fin 2) O')) from by simp [Matrix.trace],
         ← hιp _ (Or.inl ⟨p.place, h_tr_O'.symm⟩), h_tr_O']; simp [a_T_sph, hpv]
     rw [hR_tr, show (fun i ↦ (r_i i p.frob : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace) = fun i ↦ New.ιℓ (a_T_i i p.place) from
-      funext fun i ↦ (hr_props i).2.2.2.2 p.place hpS hp.2 (by_contra fun h ↦ hsibN ⟨p.prime_q, h⟩) p.valuationSubring p.isPlaceOver p.frob p.isFrob_inv]
+      funext fun i ↦ (hr_props i).2.2.2.2 p.place hpS hp.2 p.valuationSubring p.isPlaceOver p.frob p.isFrob_inv]
     exact (h_mem_away p.place hpS hp.2).1
   obtain ⟨hgood, hjumps, hkills⟩ := local_clauses_of_scaled_approxiMonoid hA (continuous_dualGL2.comp (continuous_of_isAdicContinuousRep j hρ_cont))
     (isTraceNondeg_dualGL2_of_isSemisimpleGalRep j hρ_ss) h_apx h_diag (fun i ↦ (hr_props i).1)

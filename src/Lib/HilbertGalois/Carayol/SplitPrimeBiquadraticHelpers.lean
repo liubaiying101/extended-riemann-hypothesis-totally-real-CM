@@ -21,14 +21,6 @@ open scoped NumberField
 
 namespace Lib.HilbertGalois.Carayol
 
-lemma not_mem_sq_of_not_dvd_different_biquad {F : Type} [Field F] [NumberField F]
-    {v : New.FinPlace F} {p : ℕ} (hp : p.Prime) (hndvd : ¬ v.asIdeal ∣ differentIdeal ℤ (𝓞 F)) :
-    (p : 𝓞 F) ∉ v.asIdeal ^ 2 := fun hsq ↦ hndvd <| by
-  have : (Ideal.span {(p : ℤ)}).IsMaximal :=
-    PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp).irreducible
-  simpa using pow_sub_one_dvd_differentIdeal ℤ v.asIdeal 2 (by simp [hp.ne_zero])
-    (by simp [Ideal.map_span, hsq] : v.asIdeal ^ 2 ∣ (Ideal.span {(p : ℤ)}).map (algebraMap ℤ (𝓞 F)))
-
 lemma below_below_eq {F₀ E L : Type} [Field F₀] [Field E] [Field L]
     [Algebra F₀ E] [Algebra E L] [Algebra F₀ L] [IsScalarTower F₀ E L] (w : New.FinPlace L) :
     (w.below E).below F₀ = w.below F₀ := by

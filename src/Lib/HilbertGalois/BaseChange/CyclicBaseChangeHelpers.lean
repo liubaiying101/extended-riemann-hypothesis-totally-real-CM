@@ -3,7 +3,9 @@ module
 public import Lib.Adelic.Adeles.Basic
 public import Lib.BrumerStark.Interface.OrdinaryHilbertGaloisRepDatum
 import Lib.ClassField.Global.Chebotarev
+import Lib.ClassField.Places.DecompositionCompletion
 import Lib.HilbertGalois.Carayol.UniquePlaceBaseChangeGlue
+import Mathlib.LinearAlgebra.Vandermonde
 
 /-!
 # Chebotarev split regularity prime & Vandermonde tail power sums
@@ -18,9 +20,8 @@ Helper theorems for `CyclicBaseChangeStep`:
 
 noncomputable section
 
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
-  Lib.HilbertGalois Lib.BrumerStark
-open scoped Quaternion Matrix nonZeroDivisors NumberField Lib.HilbertGalois
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField Lib.BrumerStark
+open scoped Matrix nonZeroDivisors NumberField
 
 namespace Lib.HilbertGalois.BaseChange
 

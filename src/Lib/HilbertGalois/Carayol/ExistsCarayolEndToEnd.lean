@@ -1,23 +1,16 @@
 module
 
 public import Lib.HilbertGalois.Carayol.CarayolEichlerShimura
-public import Lib.HilbertGalois.Carayol.CarayolOddRankGlue
-public import Lib.HilbertGalois.Carayol.ExistsCarayolHodgeTate
+import Lib.HilbertGalois.Carayol.ExistsCarayolHodgeTate
 import Lib.PadicComparison.CrystallineFrobenius
 import Mathlib.Algebra.Order.Star.Int
 
 /-!
-# Kuga–Sato eigenquotients, symplectic duality, and Hodge–Tate pinning for `CarayolShimuraProp`
+# Crystalline `IsGoodAt` and `PolyKillsAt` at `ℓ` for Carayol Kuga–Sato eigenquotients
 
-Assembles the Carayol Kuga–Sato Galois-representation pipeline:
-* `carayol_good_and_polyKillsAt_of_eigenQuotient_at_ell`: from a proper charted `Y → Spec R`
-  with a degree-2 congruence cover `W → Y` at `wE ∣ u ∣ ℓ`, any `IsEigenQuotient` for `(T_u, S_u)`
-  is `IsGoodAt` (crystalline) and satisfies `PolyKillsAt` for `carayolHeckePoly u.q (ιℓ (a_T u)) (ιℓ (a_S u))`.
-* `carayolCurveGalRepData_of_symplectic_occursIn`: refines `CarayolMatsushimaTransfer` so that
-  only `OccursIn` Hodge–Tate jumps `{0, k - 1}` are needed (pinned to exact
-  `HasJumpsAt` via `carayol_hasJumpsAt_of_occursIn_fin2`).
-* `carayolShimura_of_symplecticRealization`: reduces `CarayolShimuraProp` to
-  `CarayolSymplecticRealizationProp`.
+Provides `carayol_good_and_polyKillsAt_of_eigenQuotient_at_ell`: from a proper charted `Y → Spec R`
+with a degree-2 congruence cover `W → Y` at `wE ∣ u ∣ ℓ`, any `IsEigenQuotient` for `(T_u, S_u)`
+is `IsGoodAt` (crystalline) and satisfies `PolyKillsAt` for `carayolHeckePoly u.q (ιℓ (a_T u)) (ιℓ (a_S u))`.
 -/
 
 @[expose] public section
@@ -28,72 +21,6 @@ open CategoryTheory AlgebraicGeometry NumberField Matrix Polynomial ModuleCat.Al
 open scoped NumberField Matrix
 
 namespace Lib.HilbertGalois.Carayol
-
-/-- **Minimal symplectic realization contract** over `E_d = F(√-d)` (`d ≡ 7 [MOD 8]` splitting `ℓ`):
-a 2-dimensional continuous `CarayolSymplecticPairing` with Poincaré similitude and Eichler–Shimura
-annihilation away from `ℓ`, and crystalline + `OccursIn` jumps `{0, k - 1}` + `PolyKillsAt` at `ℓ`
-(exact `HasJumpsAt` and `CarayolShimuraProp` over `F` follow automatically!). -/
-def CarayolSymplecticRealizationProp : Prop :=
-  ∀ (ℓ : ℕ) [New.ThePrime ℓ] [New.PadicIso ℓ]
-    (F : Type) [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω],
-    2 ≤ Module.finrank ℚ F →
-    ∀ (D : QuatAlg F) (τ₀ : InfinitePlace F) (hsplit : D.IsSplitAtInfPlace τ₀),
-    D.IsIndefiniteCurveQuat τ₀ →
-    (D.ramFinPlaces = ∅ ∨
-      ∃ v₀ : New.FinPlace F, (ℓ : 𝓞 F) ∈ v₀.asIdeal ∧ D.ramFinPlaces = {v₀}) →
-    ∀ (φ : ∀ v : New.FinPlace F, D.IsSplitAtFinPlace v →
-      D.atFinPlace v ≃ₐ[New.LocField v] Matrix (Fin 2) (Fin 2) (New.LocField v))
-    (k : ℕ), 2 ≤ k →
-    ∀ (w : QuatWeight F),
-    (∀ τ : InfinitePlace F, 2 ≤ w.k τ) →
-    (∀ τ : InfinitePlace F, (2 : ℤ) * w.detPow τ + (w.k τ : ℤ) = (k : ℤ)) →
-    ∀ (𝒪 : D.QuatOrder) (K : Subgroup D.QuatAdelic),
-    IsOpen (K : Set D.QuatAdelic) →
-    K ≤ D.adelicOrderUnits 𝒪 →
-    ∀ (S : Finset (New.FinPlace F)),
-    (∀ v : New.FinPlace F, (hv : D.IsSplitAtFinPlace v) → v ∉ S →
-      IsMaximalCompactAt D K v (φ v hv)) →
-    ∀ (f_D : IndefQuatFn D τ₀ w),
-    f_D ∈ IndefQuatForms D τ₀ hsplit w K →
-    f_D ≠ 0 →
-    ∀ (a_T a_S : New.FinPlace F → ℂ),
-    (∀ v : New.FinPlace F, (hv : D.IsSplitAtFinPlace v) → v ∉ S →
-      indefQuatHeckeT D v (φ v hv) K f_D = a_T v • f_D) →
-    (∀ v : New.FinPlace F, (hv : D.IsSplitAtFinPlace v) → v ∉ S → ∀ z : UpperHalfPlane,
-      quatRightTranslate (D.diagAtPlace v (φ v hv) (New.uniformizer v) (New.uniformizer v))
-        (f_D z) = a_S v • f_D z) →
-    ∀ (d : ℕ) [New.PrimeSevenModEight d],
-    New.chiK d ℓ = 1 →
-    haveI : NumberField.IsCMField (cmCompositum F d) := cmCompositum_isCMField F d
-    ∃ (V : Type) (_ : AddCommGroup V) (_ : Module (PadicAlgCl ℓ) V)
-      (P : CarayolSymplecticPairing (PadicAlgCl ℓ) Gal(New.Ω / cmCompositum F d) V)
-      (b : Module.Basis (Fin 2) (PadicAlgCl ℓ) V),
-      Continuous (P.toGL2 b) ∧
-      (∀ v : New.FinPlace F, D.IsSplitAtFinPlace v → v ∉ S → (ℓ : 𝓞 F) ∉ v.asIdeal →
-        ∀ wE : New.FinPlace (cmCompositum F d), wE.below F = v → star wE ≠ wE → wE.q = v.q →
-          ∀ A : New.ClosurePlace, New.IsPlaceOver A wE →
-            (∀ g ∈ New.inertiaGroup Gal(New.Ω / cmCompositum F d) A, P.toGL2 b g = 1) ∧
-            (∀ s : Gal(New.Ω / cmCompositum F d), New.IsFrob A wE.q s⁻¹ →
-              (P.similitude s : PadicAlgCl ℓ) = New.ιℓ ((v.q : ℂ) * a_S v) ∧
-              Polynomial.aeval (P.rep s)
-                (carayolHeckePoly v.q (New.ιℓ (a_T v)) (New.ιℓ (a_S v))) = 0)) ∧
-      (∀ (ρss : New.GalRep ℓ (cmCompositum F d) (Fin 2)),
-        (∀ g : Gal(New.Ω / cmCompositum F d),
-          (ρss g : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace =
-            (P.toGL2 b g : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace) →
-        ∀ u : New.FinPlace F, (ℓ : 𝓞 F) ∈ u.asIdeal →
-          New.inducedPrime (p := ℓ) τ₀.embedding = u →
-          D.IsSplitAtFinPlace u → u ∉ S →
-          (∀ τ : InfinitePlace F, New.inducedPrime (p := ℓ) τ.embedding = u →
-            w.k τ = k ∧ w.detPow τ = 0) →
-          ∀ wE : New.FinPlace (cmCompositum F d), wE.below F = u → star wE ≠ wE → wE.q = u.q →
-            ∀ A : New.ClosurePlace, New.IsPlaceOver A wE →
-              New.GaloisRep.IsGoodAt ρss A ∧
-              New.GaloisRep.JumpsRelAt ρss A New.GaloisRep.OccursIn
-                (fun _ ↦ carayolJumpPair k) ∧
-              ∀ s : Gal(New.Ω / cmCompositum F d), New.IsFrob A wE.q s⁻¹ →
-                New.GaloisRep.PolyKillsAt ρss A s
-                  (carayolHeckePoly u.q (New.ιℓ (a_T u)) (New.ιℓ (a_S u))))
 
 section EndToEndAssembly
 
@@ -236,121 +163,6 @@ theorem carayol_good_and_polyKillsAt_of_eigenQuotient_at_ell {ℓ : ℕ} [New.Th
   have h_es := carayol_eichler_shimura_at_ell E hR π₁ uT uS n h_inj T_u S_u hT hS
     (h_cong f hf) h_weil y
   rwa [← hwE_q, hf]
-
-/-- Upgrades `carayolCurveGalRepData_of_symplectic` so that `h_ell` only requires `OccursIn`
-Hodge–Tate jumps `{0, k - 1}` (automatically pinned to exact `HasJumpsAt` for `k ≥ 2`). -/
-theorem carayolCurveGalRepData_of_symplectic_occursIn {ℓ : ℕ} [New.ThePrime ℓ] [New.PadicIso ℓ]
-    {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω]
-    {E : Type} [Field E] [NumberField E] [IsCMField E] [Algebra F E] [Algebra E New.Ω]
-    [IsScalarTower F E New.Ω]
-    {D : QuatAlg F} {τ₀ : InfinitePlace F} {k : ℕ} (hk : 2 ≤ k) {w : QuatWeight F}
-    {S : Finset (New.FinPlace F)} {a_T a_S : New.FinPlace F → ℂ}
-    {V : Type} [AddCommGroup V] [Module (PadicAlgCl ℓ) V]
-    (P : CarayolSymplecticPairing (PadicAlgCl ℓ) Gal(New.Ω/E) V)
-    (b : Module.Basis (Fin 2) (PadicAlgCl ℓ) V)
-    (hcont : Continuous (P.toGL2 b))
-    (h_away :
-      ∀ v : New.FinPlace F, D.IsSplitAtFinPlace v → v ∉ S → (ℓ : 𝓞 F) ∉ v.asIdeal →
-        ∀ wE : New.FinPlace E, wE.below F = v → star wE ≠ wE → wE.q = v.q →
-          ∀ A : New.ClosurePlace, New.IsPlaceOver A wE →
-            (∀ g ∈ New.inertiaGroup Gal(New.Ω/E) A, P.toGL2 b g = 1) ∧
-            (∀ s : Gal(New.Ω/E), New.IsFrob A wE.q s⁻¹ →
-              (P.similitude s : PadicAlgCl ℓ) = New.ιℓ ((v.q : ℂ) * a_S v) ∧
-              Polynomial.aeval (P.rep s)
-                (carayolHeckePoly v.q (New.ιℓ (a_T v)) (New.ιℓ (a_S v))) = 0))
-    (h_ell :
-      ∀ (ρss : New.GalRep ℓ E (Fin 2)),
-        (∀ g : Gal(New.Ω/E), (ρss g : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace =
-          (P.toGL2 b g : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace) →
-        ∀ u : New.FinPlace F, (ℓ : 𝓞 F) ∈ u.asIdeal →
-          New.inducedPrime (p := ℓ) τ₀.embedding = u →
-          D.IsSplitAtFinPlace u → u ∉ S →
-          (∀ τ : InfinitePlace F, New.inducedPrime (p := ℓ) τ.embedding = u →
-            w.k τ = k ∧ w.detPow τ = 0) →
-          ∀ wE : New.FinPlace E, wE.below F = u → star wE ≠ wE → wE.q = u.q →
-            ∀ A : New.ClosurePlace, New.IsPlaceOver A wE →
-              New.GaloisRep.IsGoodAt ρss A ∧
-              New.GaloisRep.JumpsRelAt ρss A New.GaloisRep.OccursIn
-                (fun _ ↦ carayolJumpPair k) ∧
-              ∀ s : Gal(New.Ω/E), New.IsFrob A wE.q s⁻¹ →
-                New.GaloisRep.PolyKillsAt ρss A s
-                  (carayolHeckePoly u.q (New.ιℓ (a_T u)) (New.ιℓ (a_S u)))) :
-    Nonempty (CarayolCurveGalRepData ℓ F E D τ₀ k w S a_T a_S) := by
-  refine carayolCurveGalRepData_of_symplectic P b hcont h_away
-    fun ρss htr u hu_ell hu_ind hu_split hu_S hu_wt wE hwE_below hwE_star hwE_q A hA ↦ ?_
-  obtain ⟨hgood, hocc, hkills⟩ :=
-    h_ell ρss htr u hu_ell hu_ind hu_split hu_S hu_wt wE hwE_below hwE_star hwE_q A hA
-  exact ⟨hgood, carayol_hasJumpsAt_of_occursIn_fin2 hgood hk hocc, hkills⟩
-
-/-- Direct assembly of `CarayolCurveGalRepData` when `P.toGL2 b` is already `New.IsTraceNondeg`,
-bypassing semisimplification. -/
-theorem carayolCurveGalRepData_of_symplectic_traceNondeg {ℓ : ℕ} [New.ThePrime ℓ] [New.PadicIso ℓ]
-    {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω]
-    {E : Type} [Field E] [NumberField E] [IsCMField E] [Algebra F E] [Algebra E New.Ω]
-    [IsScalarTower F E New.Ω]
-    {D : QuatAlg F} {τ₀ : InfinitePlace F} {k : ℕ} (hk : 2 ≤ k) {w : QuatWeight F}
-    {S : Finset (New.FinPlace F)} {a_T a_S : New.FinPlace F → ℂ}
-    {V : Type} [AddCommGroup V] [Module (PadicAlgCl ℓ) V]
-    (P : CarayolSymplecticPairing (PadicAlgCl ℓ) Gal(New.Ω/E) V)
-    (b : Module.Basis (Fin 2) (PadicAlgCl ℓ) V)
-    (hcont : Continuous (P.toGL2 b))
-    (hnondeg : New.IsTraceNondeg (P.toGL2 b))
-    (h_away :
-      ∀ v : New.FinPlace F, D.IsSplitAtFinPlace v → v ∉ S → (ℓ : 𝓞 F) ∉ v.asIdeal →
-        ∀ wE : New.FinPlace E, wE.below F = v → star wE ≠ wE → wE.q = v.q →
-          ∀ A : New.ClosurePlace, New.IsPlaceOver A wE →
-            (∀ g ∈ New.inertiaGroup Gal(New.Ω/E) A, P.toGL2 b g = 1) ∧
-            (∀ s : Gal(New.Ω/E), New.IsFrob A wE.q s⁻¹ →
-              (P.similitude s : PadicAlgCl ℓ) = New.ιℓ ((v.q : ℂ) * a_S v) ∧
-              Polynomial.aeval (P.rep s)
-                (carayolHeckePoly v.q (New.ιℓ (a_T v)) (New.ιℓ (a_S v))) = 0))
-    (h_ell :
-      ∀ u : New.FinPlace F, (ℓ : 𝓞 F) ∈ u.asIdeal →
-        New.inducedPrime (p := ℓ) τ₀.embedding = u →
-        D.IsSplitAtFinPlace u → u ∉ S →
-        (∀ τ : InfinitePlace F, New.inducedPrime (p := ℓ) τ.embedding = u →
-          w.k τ = k ∧ w.detPow τ = 0) →
-        ∀ wE : New.FinPlace E, wE.below F = u → star wE ≠ wE → wE.q = u.q →
-          ∀ A : New.ClosurePlace, New.IsPlaceOver A wE →
-            New.GaloisRep.IsGoodAt (P.toGL2 b) A ∧
-            New.GaloisRep.JumpsRelAt (P.toGL2 b) A New.GaloisRep.OccursIn
-              (fun _ ↦ carayolJumpPair k) ∧
-            ∀ s : Gal(New.Ω/E), New.IsFrob A wE.q s⁻¹ →
-              New.GaloisRep.PolyKillsAt (P.toGL2 b) A s
-                (carayolHeckePoly u.q (New.ιℓ (a_T u)) (New.ιℓ (a_S u)))) :
-    Nonempty (CarayolCurveGalRepData ℓ F E D τ₀ k w S a_T a_S) := by
-  refine ⟨⟨P.toGL2 b, hcont, hnondeg,
-    fun v hv_split hv_S hv_ell wE hwE_below hwE_star hwE_q A hA ↦ ?_,
-    fun u hu_ell hu_ind hu_split hu_S hu_wt wE hwE_below hwE_star hwE_q A hA ↦ ?_⟩⟩
-  · obtain ⟨h_in, h_frob⟩ := h_away v hv_split hv_S hv_ell wE hwE_below hwE_star hwE_q A hA
-    refine ⟨h_in, fun s hs ↦ ?_⟩
-    obtain ⟨hsim, hkill⟩ := h_frob s hs
-    have hsim' : (P.similitude s : PadicAlgCl ℓ) = (v.q : PadicAlgCl ℓ) * New.ιℓ (a_S v) := by
-      simpa [map_mul, map_natCast] using hsim
-    obtain ⟨htr, hdet, -⟩ :=
-      P.trace_det_charpoly_of_heckePoly b s v.q (New.ιℓ (a_T v)) (New.ιℓ (a_S v)) hsim' hkill
-    refine ⟨htr, hdet.trans ?_⟩
-    rw [← map_natCast New.ιℓ v.q, ← map_mul]
-  · obtain ⟨hgood, hocc, hkills⟩ :=
-      h_ell u hu_ell hu_ind hu_split hu_S hu_wt wE hwE_below hwE_star hwE_q A hA
-    exact ⟨hgood, carayol_hasJumpsAt_of_occursIn_fin2 hgood hk hocc, hkills⟩
-
-/-- `CarayolSymplecticRealizationProp` implies `CarayolCMRealizationProp`. -/
-theorem carayolCMRealization_of_symplecticRealization
-    (h : CarayolSymplecticRealizationProp) : CarayolCMRealizationProp := by
-  intro ℓ _ _ F _ _ _ _ hdeg D τ₀ hsplit hindef hram φ k hk w hw_ge hw_wt 𝒪 K hK_open hK_le
-    S hK_max f_D hf_D hf_ne a_T a_S ha_T ha_S d _ hchi
-  have : NumberField.IsCMField (cmCompositum F d) := cmCompositum_isCMField F d
-  obtain ⟨V, _, _, P, b, hcont, h_away, h_ell⟩ :=
-    h ℓ F hdeg D τ₀ hsplit hindef hram φ k hk w hw_ge hw_wt 𝒪 K hK_open hK_le
-      S hK_max f_D hf_D hf_ne a_T a_S ha_T ha_S d hchi
-  exact carayolCurveGalRepData_of_symplectic_occursIn hk P b hcont h_away h_ell
-
-/-- **End-to-end Stage 3B reduction**: `CarayolSymplecticRealizationProp` implies
-`CarayolShimuraProp` (`G-#3a`). -/
-theorem carayolShimura_of_symplecticRealization
-    (h : CarayolSymplecticRealizationProp) : CarayolShimuraProp :=
-  carayolShimura_of_cmRealization (carayolCMRealization_of_symplecticRealization h)
 
 end EndToEndAssembly
 

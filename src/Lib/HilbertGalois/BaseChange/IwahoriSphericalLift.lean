@@ -2,8 +2,8 @@ module
 
 public import Lib.HilbertGalois.BaseChange.BaseChangeLocalDefs
 import Lib.HilbertGalois.BaseChange.IwahoriSphericalHelpers
-import Lib.HilbertGalois.Carayol.EvenDegreeLimit
 import Lib.HilbertGalois.Carayol.HeckeCorrespondence
+import Lib.HilbertGalois.Glue.EvenDegreeLimit
 import Lib.HilbertGalois.Glue.GlueDvrHelpers
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.Etale.Weakly
@@ -311,7 +311,7 @@ theorem spherical_lift_of_iwahori_ordinary {ℓ : ℕ} [Fact ℓ.Prime] {k : ℕ
   have hk1_max : locK1 v Q.r_v ≤ locMaxCompact v := fun _ h ↦ ⟨h.1.choose, h.1.choose_spec.1⟩
   have hlev_sph : IsLocalLevelAt Q.D K_sph v (Q.φ v) (locMaxCompact v) := isLocalLevelAt_replaceLocalLevel Q.D Q.K v (Q.φ v) Q.level_at_v hk1_max
   set W := locEmb Q.D v (Q.φ v) (wMat v); set α : ℂ := ι Q.α_v; set ω_v : ℂ := (Q.ω (New.locIdele v (New.uniformizer v)) : ℂ); set f_sph : DefiniteQuatFn Q.D (QuatWeight.parallel k) := quatRightTranslate W Q.f_D + α • Q.f_D
-  have hW_sq : W * W = Q.D.scalarAdelic (New.locIdele v (New.uniformizer v)) := by rw [← (Lib.HilbertGalois.Carayol.diagAtPlace_uniformizer_eq_scalarAdelic Q.D v (Q.φ v)).1]; simp [W, locEmb, QuatAlg.diagAtPlace, ← map_mul, wMat_mul_wMat]
+  have hW_sq : W * W = Q.D.scalarAdelic (New.locIdele v (New.uniformizer v)) := by rw [← (Lib.HilbertGalois.Glue.diagAtPlace_uniformizer_eq_scalarAdelic Q.D v (Q.φ v)).1]; simp [W, locEmb, QuatAlg.diagAtPlace, ← map_mul, wMat_mul_wMat]
   have hRW_sq : quatRightTranslate W (quatRightTranslate W Q.f_D) = ω_v • Q.f_D := by ext g idx; simp only [quatRightTranslate, LinearMap.coe_mk, AddHom.coe_mk, mul_assoc]; rw [hW_sq, Q.f_D_mem.2]; rfl
   have hU_sum : ∑ b : New.ResField v, quatRightTranslate (locEmb Q.D v (Q.φ v) (gamma0Rep v b)) Q.f_D = α • Q.f_D := by
     have h := quatHeckeOp_local_eq_sum hlev₁ (locGamma0_doubleCoset_diag v).1 (locGamma0_doubleCoset_diag v).2.1 (locGamma0_doubleCoset_diag v).2.2 (fun u hu g ↦ hf₁_forms.2.2 u hu g)
@@ -383,10 +383,10 @@ theorem spherical_lift_of_iwahori_ordinary {ℓ : ℕ} [Fact ℓ.Prime] {k : ℕ
       dsimp only [f_sph]; simp only [map_add, map_smul, Finset.sum_add_distrib, ← Finset.smul_sum, hU_sum]
       have hcomm_sum : ∑ b : New.ResField v, quatRightTranslate (locEmb Q.D v (Q.φ v) (gamma0Rep v b)) (quatRightTranslate W Q.f_D) = ω_v • ∑ b : New.ResField v, quatRightTranslate (locEmb Q.D v (Q.φ v) (uMat v b)) Q.f_D := by
         rw [Finset.smul_sum]; refine Finset.sum_congr rfl fun b _ ↦ ?_
-        have heq : locEmb Q.D v (Q.φ v) (gamma0Rep v b) * W = locEmb Q.D v (Q.φ v) (uMat v b) * Q.D.scalarAdelic (New.locIdele v (New.uniformizer v)) := by rw [← (Lib.HilbertGalois.Carayol.diagAtPlace_uniformizer_eq_scalarAdelic Q.D v (Q.φ v)).1]; simp only [W, gamma0Rep, QuatAlg.diagAtPlace]; rw [← map_mul (locEmb Q.D v (Q.φ v)), mul_assoc, wMat_mul_wMat, map_mul]; rfl
+        have heq : locEmb Q.D v (Q.φ v) (gamma0Rep v b) * W = locEmb Q.D v (Q.φ v) (uMat v b) * Q.D.scalarAdelic (New.locIdele v (New.uniformizer v)) := by rw [← (Lib.HilbertGalois.Glue.diagAtPlace_uniformizer_eq_scalarAdelic Q.D v (Q.φ v)).1]; simp only [W, gamma0Rep, QuatAlg.diagAtPlace]; rw [← map_mul (locEmb Q.D v (Q.φ v)), mul_assoc, wMat_mul_wMat, map_mul]; rfl
         ext g idx; dsimp only [quatRightTranslate, LinearMap.coe_mk, AddHom.coe_mk]; rw [mul_assoc g, heq, ← mul_assoc g, Q.f_D_mem.2]; rfl
       rw [hcomm_sum, hU_sum_inv, smul_sub, smul_smul, smul_smul]; ext g idx; dsimp only [f_sph]; simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, pow_two, mul_div_assoc']; field_simp [hα_ne]; ring
     rw [hterm1, hterm2]; ext g idx; simp only [Pi.add_apply, Pi.smul_apply, add_smul]; ring
-  · rw [(Lib.HilbertGalois.Carayol.diagAtPlace_uniformizer_eq_scalarAdelic Q.D v (Q.φ v)).1]; ext1 g; exact hf_sph_char.2 (New.locIdele v (New.uniformizer v)) g
+  · rw [(Lib.HilbertGalois.Glue.diagAtPlace_uniformizer_eq_scalarAdelic Q.D v (Q.φ v)).1]; ext1 g; exact hf_sph_char.2 (New.locIdele v (New.uniformizer v)) g
 end IwahoriSpherical
 end Lib.HilbertGalois.BaseChange

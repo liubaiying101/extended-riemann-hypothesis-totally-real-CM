@@ -146,7 +146,10 @@ theorem isIntegral_adicCompletion_r_to_join
       have _ : Finite (Q ⧸ 𝔪) := Module.finite_of_finite k
       have _ : Finite (B_j ⧸ P_j) := by
         let f_q : B_j →+* Q ⧸ 𝔪 := (Ideal.Quotient.mk 𝔪).comp (Ideal.Quotient.mk (c.map φ_r))
-        have hker : RingHom.ker f_q = P_j := by ext x; simp [f_q, P_j, Ideal.Quotient.eq_zero_iff_mem]
+        have hker : RingHom.ker f_q = P_j := by
+          ext x
+          simp only [RingHom.mem_ker, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem,
+            Ideal.mem_comap, f_q, P_j]
         exact Finite.of_equiv (Q ⧸ 𝔪) ((Ideal.quotEquivOfEq hker.symm).trans
           (RingHom.quotientKerEquivOfSurjective (Ideal.Quotient.mk_surjective.comp Ideal.Quotient.mk_surjective))).symm.toEquiv
       let z : C0_j.scheme.left := hV₀_join.fromSpec ⟨P_j, hPj_max.isPrime⟩
@@ -194,7 +197,10 @@ theorem isIntegral_adicCompletion_r_to_join
         have _ : Finite (Q ⧸ 𝔪₀) := Module.finite_of_finite k
         have _ : Finite (B_big ⧸ P_big) := by
           let f_b : B_big →+* Q ⧸ 𝔪₀ := (Ideal.Quotient.mk 𝔪₀).comp q_big
-          have hker : RingHom.ker f_b = P_big := by ext b; simp [f_b, P_big, Ideal.Quotient.eq_zero_iff_mem]
+          have hker : RingHom.ker f_b = P_big := by
+            ext b
+            simp only [RingHom.mem_ker, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem,
+              Ideal.mem_comap, f_b, P_big]
           exact Finite.of_injective (Ideal.Quotient.lift P_big f_b (le_of_eq hker.symm)) <|
             (injective_iff_map_eq_zero _).mpr fun q hq ↦ by
               obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective q

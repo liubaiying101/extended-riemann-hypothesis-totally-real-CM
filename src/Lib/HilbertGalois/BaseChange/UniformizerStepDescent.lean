@@ -81,7 +81,7 @@ private lemma exists_unique_decomp_invariant_line_aux
     [Algebra ℤ_[ℓ] O'] [Module.Finite ℤ_[ℓ] O'] {ι : O' →+* ℂ} (hι : Function.Injective ι)
     (A : New.ClosurePlace) :
     ∀ (n : ℕ) {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F]
-      [Algebra F New.Ω], 2 ≤ Module.finrank ℚ F → Even (Module.finrank ℚ F) →
+      [Algebra F New.Ω], GoodBase F →
       ∀ {v v₀ : New.FinPlace F}, (ℓ : 𝓞 F) ∈ v.asIdeal → (ℓ : 𝓞 F) ∈ v₀.asIdeal → v ≠ v₀ →
       ∀ (Q : QuatOrdinaryData ℓ F k O' ι v) {S_bad : Finset (New.FinPlace F)}, Q.S ⊆ S_bad →
       ∀ {ρ : Gal(New.Ω/F) →* GL (Fin 2) O'}, IsAdicContinuousRep ρ → IsSemisimpleGalRep ρ →
@@ -97,7 +97,7 @@ private lemma exists_unique_decomp_invariant_line_aux
         IsUniformizerOrdinaryLine ρ Q.ω Q.α_v (v := v) A x V_x := by
   intro n
   induction n using Nat.strong_induction_on with | ind n ih =>
-  intro F _ _ _ _ hdeg heven v v₀ hv hv₀ hvv₀ Q S_bad hS_le ρ hρ_cont hρ_ss hmatch hA x hx hn
+  intro F _ _ _ _ hGood v v₀ hv hv₀ hvv₀ Q S_bad hS_le ρ hρ_cont hρ_ss hmatch hA x hx hn
   obtain ⟨_, _⟩ := finite_range_localUnitChar Q.ω_open v
   have hcard_pos : 0 < Nat.card (localUnitChar Q.ω v).range := Nat.card_pos
   rcases Nat.lt_trichotomy n 1 with hn0 | rfl | hn1
@@ -107,18 +107,18 @@ private lemma exists_unique_decomp_invariant_line_aux
       rw [Subgroup.card_eq_one.mp hn] at hu
       exact Subgroup.mem_bot.mp hu
     obtain ⟨W, hW_prop, hW_uniq⟩ := exists_unique_unramified_line_of_unramified_quat
-      hJL hCar hdeg heven hk_odd hk3 hι hv hv₀ hvv₀ Q hω_unram hS_le hρ_cont hρ_ss hmatch A hA
+      hJL hCar hGood hk_odd hk3 hι hv hv₀ hvv₀ Q hω_unram hS_le hρ_cont hρ_ss hmatch A hA
     have hiff := isUniformizerOrdinaryLine_iff_of_unramified ρ Q.α_v hω_unram hA hx
     exact ⟨W, (hiff W).mpr hW_prop, fun V hV ↦ hW_uniq V ((hiff V).mp hV)⟩
   · have hcard_gt : 1 < Nat.card (localUnitChar Q.ω v).range := hn ▸ hn1
     obtain ⟨L₁, _, _, _, _, _, _, _, w₁, w₀, hw₁, Q₁, x₁,
-        hdeg₁, heven₁, hw₁_q, huniq₁, hw₁_ell, hw₀_ell, hw₁w₀,
+        _, _, hw₁_q, huniq₁, hw₁_ell, hw₀_ell, hw₁w₀,
         hx₁_norm, hx₁_val, hα₁, hω₁, hker_norm, hcard₁, hρ₁_cont, hρ₁_ss, hmatch₁⟩ :=
-      exists_cyclic_step_quatOrdinaryData hdeg heven hk3 hι hv hv₀ hvv₀ Q hS_le
+      exists_cyclic_step_quatOrdinaryData hGood.two_le_finrank hGood.1 hk3 hι hv hv₀ hvv₀ Q hS_le
         hρ_cont hρ_ss hmatch x hx hcard_gt
     obtain ⟨w, hAw, hw_below⟩ := hA.exists_above (L := L₁)
     have hAw₁ : New.IsPlaceOver A w₁ := huniq₁ w hw_below ▸ hAw
-    have hL₁ := ih _ (hn ▸ hcard₁) hdeg₁ heven₁ hw₁_ell hw₀_ell hw₁w₀ Q₁ (fun _ h ↦ h)
+    have hL₁ := ih _ (hn ▸ hcard₁) hGood.mono hw₁_ell hw₀_ell hw₁w₀ Q₁ (fun _ h ↦ h)
       hρ₁_cont hρ₁_ss hmatch₁ hAw₁ x₁ hx₁_val rfl
     rw [hα₁, hω₁] at hL₁
     exact descend_unique_line_one_cyclic_step hw₁ hw₁_q Q.ω Q.α_v hker_norm x x₁ hx₁_norm
@@ -130,7 +130,7 @@ to the unramified base case `UnramifiedOrdinarity.exists_unique_unramified_line_
 theorem exists_unique_decomp_invariant_line_at_uniformizer {F : Type}
     [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Algebra F New.Ω]
     (hJL : QuaternionJLProp) (hCar : Carayol.CarayolSplitPrimeShimuraProp)
-    {ℓ : ℕ} [Fact ℓ.Prime] (hdeg : 2 ≤ Module.finrank ℚ F) (heven : Even (Module.finrank ℚ F))
+    {ℓ : ℕ} [Fact ℓ.Prime] (hGood : GoodBase F)
     {k : ℕ} (hk_odd : Odd k) (hk3 : 3 ≤ k)
     {O' : Type} [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
     [Algebra ℤ_[ℓ] O'] [Module.Finite ℤ_[ℓ] O'] {ι : O' →+* ℂ} (hι : Function.Injective ι)
@@ -149,7 +149,7 @@ theorem exists_unique_decomp_invariant_line_at_uniformizer {F : Type}
     ∃! V_x : Submodule (FractionRing O') (Fin 2 → FractionRing O'),
       IsUniformizerOrdinaryLine ρ Q.ω Q.α_v (v := v) A x V_x :=
   exists_unique_decomp_invariant_line_aux hJL hCar hk_odd hk3 hι A
-    (Nat.card (localUnitChar Q.ω v).range) hdeg heven hv hv₀ hvv₀ Q hS_le
+    (Nat.card (localUnitChar Q.ω v).range) hGood hv hv₀ hvv₀ Q hS_le
     hρ_cont hρ_ss hmatch hA x hx rfl
 
 end UniformizerStepDescent

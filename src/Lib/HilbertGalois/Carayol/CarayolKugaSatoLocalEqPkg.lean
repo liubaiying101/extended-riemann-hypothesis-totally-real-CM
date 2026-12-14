@@ -4,15 +4,15 @@ public import Lib.HilbertGalois.Carayol.CarayolLevelCoverBase
 import Lib.HilbertGalois.Carayol.CarayolConcreteCurve
 import Lib.HilbertGalois.Carayol.CarayolCurveImmersion
 import Lib.HilbertGalois.Carayol.CarayolCurveTangentBound
-import Lib.HilbertGalois.Carayol.CarayolKugaSatoLocalEqPkgFlat
+import Lib.HilbertGalois.Carayol.CarayolLevelCoverFlat
 import Lib.HilbertGalois.Carayol.CarayolSpanningCoords
 
 /-!
 # Carayol LocalEq Pkg: `CarayolConcreteBasePkg` Preserving `hα_unit`
 
-Packages `exists_carayol_concrete_flatPkg_with_unit` through the base-smoothness construction of
-`exists_carayol_concrete_basePkg`, returning `pkg : CarayolConcreteBasePkg` together with
-`pkg.b = b` and the local-unit witness `hα_unit` at primes dividing `Q`.
+Upgrades `exists_carayol_concrete_flatPkg` to a smooth charted `CarayolConcreteBasePkg`, returning
+`pkg : CarayolConcreteBasePkg` together with `pkg.b = b` and the local-unit witness `hα_unit` at
+primes dividing `Q`.
 -/
 
 @[expose] public section
@@ -53,8 +53,8 @@ theorem exists_carayol_concrete_basePkg_with_unit {D : QuatAlg F} {τ₀ : Infin
   obtain ⟨⟨P_pel, N₀, r, i_cut, hN₀_pos, hr3, hr_odd, hQr, hQJ, hw, FC, hκ, hfinJ, hfinI, Lg, hMod,
     X, hX_tot, P_lb, hP_emb, ι, hι_fin, j, e, B_f, Fcm, hact, hodd, eT, θ₀, pt, hcompat,
     h_over, h_dense, h_spec_uhp, hB, hFcm, he_ker, he_fib, he_smul, he_quat, hΛ, hθ₀, he_coords,
-    hcoords, hσ, h_hol_raw⟩, hP_unit⟩ :=
-    exists_carayol_concrete_flatPkg_with_unit hF2 hindef 𝒪 d e₀ Q h2Q hQ b hb S_bad hw_ex
+    hcoords, hσ, h_hol_raw, hP_unit⟩⟩ :=
+    exists_carayol_concrete_flatPkg hF2 hindef 𝒪 d e₀ Q h2Q hQ b hb S_bad hw_ex
   let _ := hι_fin; let _ := hfinJ; let _ := hfinI; let _ := hMod
   let J₀ := carayolBaseDualQuot 𝒪 d P_pel.α Q b (r ^ 2 * N₀)
   let I₀ := carayolLevelQuot 𝒪 d P_pel.α Q b (r ^ 2 * N₀) r i_cut

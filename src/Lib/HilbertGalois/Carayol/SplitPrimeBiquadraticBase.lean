@@ -7,11 +7,11 @@ public import Lib.HilbertGalois.Carayol.CarayolSplitPrimeShimura
 import Lib.ClassField.Places.DecompositionCompletion
 import Lib.HilbertGalois.BaseChange.IwahoriSphericalLift
 import Lib.HilbertGalois.Carayol.CarayolMatsushimaTransfer
-import Lib.HilbertGalois.Carayol.EvenDegreeLimit
+import Lib.HilbertGalois.Glue.EvenDegreeLimit
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
-# Base case (`ω_u` unramified) and `S`-enlargement for `SplitPrimeBiquadraticBridgeProp`
+# Base case (`ω_u` unramified) and `S`-enlargement for `SplitPrimeBiquadraticDischarge`
 
 Proves:
 1. `q_eq_below_of_prime`: degree-1 finite places preserve `q` down towers (`w.q = (w.below F₀).q`).
@@ -87,7 +87,7 @@ theorem exists_geom_rep_of_unramified_quat (hJL : QuaternionJLProp) (hCar : Cara
     {F₀ : Type} [Field F₀] [NumberField F₀] [Algebra F₀ New.Ω]
     {E : Type} [Field E] [NumberField E] [NumberField.IsTotallyReal E]
     [Algebra F₀ E] [Algebra E New.Ω] [IsScalarTower F₀ E New.Ω]
-    (hdegE : 2 ≤ Module.finrank ℚ E) (hevenE : Even (Module.finrank ℚ E))
+    (hGoodE : Lib.BrumerStark.GoodBase E)
     {u v₀ : New.FinPlace E} (hu : (ℓ : 𝓞 E) ∈ u.asIdeal) (hv₀ : (ℓ : 𝓞 E) ∈ v₀.asIdeal)
     (huv : u ≠ v₀) {k : ℕ} (hk_odd : Odd k) (hk3 : 3 ≤ k)
     {O' : Type} [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
@@ -98,13 +98,15 @@ theorem exists_geom_rep_of_unramified_quat (hJL : QuaternionJLProp) (hCar : Cara
     (h_match : ∀ w : New.FinPlace E, w ∉ Q.S → w.q = (w.below F₀).q →
       Q.a_T w = ι (a_O (w.below F₀)) ∧ (w.q : ℂ) * Q.a_S w = ι (d_O (w.below F₀))) :
     ∃ R : New.GalRep ℓ E (Fin 2), Continuous R ∧ New.IsTraceNondeg R ∧
-      ∀ w : New.FinPlace E, w ∉ Q.S → (ℓ : 𝓞 E) ∉ w.asIdeal → HasSiblingPlace w →
+      ∀ w : New.FinPlace E, w ∉ Q.S → (ℓ : 𝓞 E) ∉ w.asIdeal →
         w.q = (w.below F₀).q → ∀ A : New.ClosurePlace, New.IsPlaceOver A w →
           (∀ g ∈ New.inertiaGroup Gal(New.Ω/E) A, R g = 1) ∧
           ∀ σ : Gal(New.Ω/E), New.IsFrob A w.q σ⁻¹ →
             (R σ : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).trace = j (a_O (w.below F₀)) ∧
             (R σ : Matrix (Fin 2) (Fin 2) (PadicAlgCl ℓ)).det = j (d_O (w.below F₀)) := by
   classical
+  have hdegE : 2 ≤ Module.finrank ℚ E := hGoodE.two_le_finrank
+  have hevenE : Even (Module.finrank ℚ E) := hGoodE.1
   let fg (v : New.FinPlace F₀) : Finset (𝓞 F₀) := (IsNoetherian.noetherian v.asIdeal).choose
   have hfg (v : New.FinPlace F₀) : Submodule.span (𝓞 F₀) (fg v : Set (𝓞 F₀)) = v.asIdeal :=
     (IsNoetherian.noetherian v.asIdeal).choose_spec
@@ -157,7 +159,7 @@ theorem exists_geom_rep_of_unramified_quat (hJL : QuaternionJLProp) (hCar : Cara
       D_v₀.atFinPlace w ≃ₐ[New.LocField w] Matrix (Fin 2) (Fin 2) (New.LocField w) :=
     fun w hw ↦ φ_indef w (hsplit_ne w hw)
   have hr_ex (i) : ∃ r : New.GalRep ℓ E (Fin 2), Continuous r ∧
-      ∀ w ∉ Q.S.erase u, (ℓ : 𝓞 E) ∉ w.asIdeal → HasSiblingPlace w →
+      ∀ w ∉ Q.S.erase u, (ℓ : 𝓞 E) ∉ w.asIdeal →
         ∀ A : New.ClosurePlace, New.IsPlaceOver A w →
           (∀ g ∈ New.inertiaGroup Gal(New.Ω/E) A, r g = 1) ∧
           ∀ σ : Gal(New.Ω/E), New.IsFrob A w.q σ⁻¹ →
@@ -167,26 +169,25 @@ theorem exists_geom_rep_of_unramified_quat (hJL : QuaternionJLProp) (hCar : Cara
     have hwt_τ₀ := hwt_u τ₀ hτ₀_u
     have hu_split : D_v₀.IsSplitAtFinPlace u := by
       by_contra hns; have hmem : u ∈ D_v₀.ramFinPlaces := hns; rw [hD_ram, Set.mem_singleton_iff] at hmem; exact huv hmem
-    have hu_sib : HasSiblingPlace u := hasSiblingPlace_of_ne_prime Fact.out huv.symm hu hv₀
-    obtain ⟨r, hr_cont, -, hr_away, -⟩ := hCar ℓ E hdegE D_v₀ τ₀ hsplit₀ hD_indef (Or.inr ⟨v₀, hv₀, hD_ram⟩)
+    obtain ⟨r, hr_cont, -, hr_away, -⟩ := hCar ℓ E hGoodE D_v₀ τ₀ hsplit₀ hD_indef ⟨v₀, hv₀, hD_ram⟩
       φ' k (by omega) (w_i i) hwt_ge (hwt_τ₀.1.symm ▸ hk3) hdet_i (𝒪_i i) (K_i i) hKopen_i hKle_i
       (Q.S.erase u) (fun w hw hwS ↦ hmax_i w (hsplit_ne w hw) hwS) (f_i i) hf_i hf0_i
       (a_T_i i) (a_S_i i) (fun w hw hwS ↦ hT_i w (hsplit_ne w hw) hwS)
       (fun w hw hwS z ↦ hS_i w (hsplit_ne w hw) hwS z)
-      (hτ₀_u.symm ▸ Finset.notMem_erase u Q.S) (hτ₀_u.symm ▸ hu_split) (hτ₀_u.symm ▸ hu_sib) hwt_τ₀.1
-    refine ⟨r, hr_cont, fun w hwS hwℓ hws A hA ↦ hr_away w ?_ hwS hwℓ hws A hA⟩
+      (hτ₀_u.symm ▸ Finset.notMem_erase u Q.S) (hτ₀_u.symm ▸ hu_split) hwt_τ₀.1
+    refine ⟨r, hr_cont, fun w hwS hwℓ A hA ↦ hr_away w ?_ hwS hwℓ A hA⟩
     by_contra hns; have : w ∈ D_v₀.ramFinPlaces := hns; rw [hD_ram, Set.mem_singleton_iff] at this
     exact hwℓ (this ▸ hv₀)
   choose r hr_cont hr_good using hr_ex
-  have ha_mem : ∀ w ∉ Q.S, (ℓ : 𝓞 E) ∉ w.asIdeal → HasSiblingPlace w → w.q = (w.below F₀).q →
-      (j (a_O (w.below F₀)), fun i ↦ New.ιℓ (a_T_i i w)) ∈ N := fun w hwS hwℓ _ hwq ↦ by
+  have ha_mem : ∀ w ∉ Q.S, (ℓ : 𝓞 E) ∉ w.asIdeal → w.q = (w.below F₀).q →
+      (j (a_O (w.below F₀)), fun i ↦ New.ιℓ (a_T_i i w)) ∈ N := fun w hwS hwℓ hwq ↦ by
     have hwu : w ≠ u := fun h ↦ hwS (h ▸ Q.v_mem_S)
     have hT_eq : a_T' w = ι (a_O (w.below F₀)) := by
       dsimp [a_T']; simp only [hwu, ↓reduceIte]; exact (h_match w hwS hwq).1
     have h1 := (h_mem_away w (fun h ↦ hwS (Finset.erase_subset u Q.S h)) hwℓ).1
     rw [hT_eq, hιp _ (Or.inl ⟨w.below F₀, rfl⟩)] at h1; exact h1
-  have hd_mem : ∀ w ∉ Q.S, (ℓ : 𝓞 E) ∉ w.asIdeal → HasSiblingPlace w → w.q = (w.below F₀).q →
-      (j (d_O (w.below F₀)), fun i ↦ New.ιℓ ((w.q : ℂ) * a_S_i i w)) ∈ N := fun w hwS hwℓ _ hwq ↦ by
+  have hd_mem : ∀ w ∉ Q.S, (ℓ : 𝓞 E) ∉ w.asIdeal → w.q = (w.below F₀).q →
+      (j (d_O (w.below F₀)), fun i ↦ New.ιℓ ((w.q : ℂ) * a_S_i i w)) ∈ N := fun w hwS hwℓ hwq ↦ by
     have hwu : w ≠ u := fun h ↦ hwS (h ▸ Q.v_mem_S)
     have hq : ‖(w.q : PadicAlgCl ℓ)‖ ≤ 1 := by
       simpa using New.norm_le_one_of_isIntegral (Int.castRingHom (PadicAlgCl ℓ)) (isIntegral_natCast w.q)
@@ -200,7 +201,7 @@ theorem exists_geom_rep_of_unramified_quat (hJL : QuaternionJLProp) (hCar : Cara
         fun i ↦ New.ιℓ ((w.q : ℂ) * a_S_i i w) :=
       _root_.funext fun i ↦ by rw [Pi.mul_apply, ← map_natCast New.ιℓ w.q, ← map_mul]
     rwa [Prod.mk_mul_mk, hfst, hsnd] at hmul
-  exact exists_rep_of_isApproximatingMonoid_fin2_splitPrime_on hdegE j h_apx hr_cont
+  exact exists_rep_of_isApproximatingMonoid_fin2_on j h_apx hr_cont
     (P := fun w : New.FinPlace E ↦ w.q = (w.below F₀).q)
     (New.eventually_mostFrobenii Filter.univ_mem fun p _ ↦ q_eq_below_of_prime p.prime_q)
     (fun i w hwS ↦ hr_good i w fun h ↦ hwS (Finset.erase_subset u Q.S h)) ha_mem hd_mem

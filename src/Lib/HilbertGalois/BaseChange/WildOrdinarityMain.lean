@@ -65,7 +65,7 @@ theorem wildOrdinarity_of_seams :
         algebraMap ℤ_[ℓ] O' ((New.cyclotomicChar New.Ω ℓ g : ℤ_[ℓ]) ^ ((k - 1) * M)) :=
     ⟨Nat.card (NarrowRayClassGroup 𝔫),
       Lib.BrumerStark.Galois.det_pow_eq_cyclotomic hρ_cont hρ_det⟩
-  obtain ⟨M, hM⟩ := exists_ordinaryBasisAt_even_two_places hJL hCar hdeg heven hk_odd hk3 hι
+  obtain ⟨M, hM⟩ := exists_ordinaryBasisAt_even_two_places hJL hCar hGood hk_odd hk3 hι
     hv hv₀_ell hv₀_ne.symm Q subset_rfl hρ_cont hρ_ss hmatch hdet_cyc A hA
   exact ⟨M, hQ_α ▸ hM⟩
 

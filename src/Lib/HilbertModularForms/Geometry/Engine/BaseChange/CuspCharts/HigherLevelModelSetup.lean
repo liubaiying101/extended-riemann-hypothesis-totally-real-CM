@@ -1,11 +1,11 @@
 module
 
-public import Lib.HilbertGalois.Carayol.CarayolThetaTori
 public import Lib.HilbertModularForms.Geometry.Engine.BaseChange.CuspCharts.AffinePullbackChart
 public import Lib.HilbertModularForms.Geometry.Engine.BaseChange.CuspCharts.BaseChangeCuspPoint
 public import Lib.HilbertModularForms.Geometry.Engine.BaseChange.CuspCharts.HigherLevelBaseExt
 public import Lib.HilbertModularForms.Geometry.Engine.BaseChange.CuspCharts.ThetaHigherLevelParams
 public import Lib.HilbertModularForms.Geometry.Engine.Compactification.Unconditional
+public import Lib.Shimura.ThetaModuli.FlatClosure
 import Mathlib.Tactic.Ext
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.SplitIfs

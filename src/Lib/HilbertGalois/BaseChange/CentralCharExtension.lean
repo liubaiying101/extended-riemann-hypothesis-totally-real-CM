@@ -3,7 +3,8 @@ module
 public import Lib.HilbertGalois.BaseChange.BaseChangeDefs
 import Lib.HilbertGalois.BaseChange.CentralCharWeakApprox
 import Lib.HilbertGalois.BaseChange.MaximalOrderEnlargement
-import Lib.HilbertGalois.Carayol.EvenDegreeLimit
+import Lib.HilbertGalois.Glue.EvenDegreeLimit
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Packaging `QuatOrdinaryData` from `shimizu_bergman_jl_even`
@@ -201,7 +202,7 @@ theorem quatOrdinaryData_of_cuspForm_two [NumberField.IsTotallyReal F]
     S := S
     v_mem_S := by_contra fun h ↦ (hv_S v).mp h hv_dvd
     maxCompact_off := fun u hu ↦
-      Carayol.isMaximalCompactAt_of_isExactQuatLevelK1 hK_exact ((hv_S u).mp hu)
+      Glue.isMaximalCompactAt_of_isExactQuatLevelK1 hK_exact ((hv_S u).mp hu)
     r_v := r_v
     r_v_pos := hr_pos
     level_at_v := isLocalLevelAt_of_isExactQuatLevelK1 hK_exact hx_mem_iff
@@ -219,7 +220,7 @@ theorem quatOrdinaryData_of_cuspForm_two [NumberField.IsTotallyReal F]
     heckeS_off := fun u hu ↦ funext fun g ↦ by
       change f_D (g * D.diagAtPlace u (φ u) (New.uniformizer u) (New.uniformizer u)) =
         (ι (charOnIdeal ψ u.asIdeal) * (u.q : ℂ) ^ (k - 2)) • f_D g
-      rw [(Carayol.diagAtPlace_uniformizer_eq_scalarAdelic D u (φ u)).1,
+      rw [(Glue.diagAtPlace_uniformizer_eq_scalarAdelic D u (φ u)).1,
         hf_char.2 (New.locIdele u (New.uniformizer u)) g, hω_off u ((hv_S u).mp hu)]
     a_S_eq_ω := fun u hu ↦ (hω_off u ((hv_S u).mp hu)).symm
     α_v := α v

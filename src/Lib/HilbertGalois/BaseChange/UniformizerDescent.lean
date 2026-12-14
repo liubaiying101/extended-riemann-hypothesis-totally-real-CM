@@ -44,7 +44,7 @@ variable {F : Type} [Field F] [NumberField F] [NumberField.IsTotallyReal F] [Alg
 `η_x(I_F) = 1`, and dualizes back to `IsOrdinaryBasisAt`. -/
 theorem exists_ordinaryBasisAt_even_two_places
     (hJL : QuaternionJLProp) (hCar : Carayol.CarayolSplitPrimeShimuraProp)
-    {ℓ : ℕ} [Fact ℓ.Prime] (hdeg : 2 ≤ Module.finrank ℚ F) (heven : Even (Module.finrank ℚ F))
+    {ℓ : ℕ} [Fact ℓ.Prime] (hGood : GoodBase F)
     {k : ℕ} (hk_odd : Odd k) (hk3 : 3 ≤ k)
     {O' : Type} [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
     [Algebra ℤ_[ℓ] O'] [Module.Finite ℤ_[ℓ] O'] {ι : O' →+* ℂ} (hι : Function.Injective ι)
@@ -70,7 +70,7 @@ theorem exists_ordinaryBasisAt_even_two_places
   let x₀ : (New.LocField v)ˣ := New.uniformizer v
   have hx₀ : Valued.v x₀.val = WithZero.exp (-1) := New.v_uniformizer v
   obtain ⟨V₀, hV₀, -⟩ := exists_unique_decomp_invariant_line_at_uniformizer
-    hJL hCar hdeg heven hk_odd hk3 hι hv hv₀ hvv₀ Q hS_le hρ_cont hρ_ss hmatch A hA x₀ hx₀
+    hJL hCar hGood hk_odd hk3 hι hv hv₀ hvv₀ Q hS_le hρ_cont hρ_ss hmatch A hA x₀ hx₀
   obtain ⟨hV₀_rank, η₀, hη₀_act, hη₀_frob, hη₀_ker⟩ := hV₀
   have hV₀_ne_bot : V₀ ≠ ⊥ := fun h ↦ by
     rw [h, finrank_bot] at hV₀_rank; exact one_ne_zero hV₀_rank.symm
@@ -90,7 +90,7 @@ theorem exists_ordinaryBasisAt_even_two_places
     have hx₁ : Valued.v x₁.val = WithZero.exp (-1) := by
       rw [Units.val_mul, Valuation.map_mul, locInt_unit_val_eq_one u, one_mul, hx₀]
     obtain ⟨V₁, hV₁, -⟩ := exists_unique_decomp_invariant_line_at_uniformizer
-      hJL hCar hdeg heven hk_odd hk3 hι hv hv₀ hvv₀ Q hS_le hρ_cont hρ_ss hmatch A hA x₁ hx₁
+      hJL hCar hGood hk_odd hk3 hι hv hv₀ hvv₀ Q hS_le hρ_cont hρ_ss hmatch A hA x₁ hx₁
     suffices hV_same : V₁ = V₀ from hV_same ▸ hV₁
     by_contra hV_ne
     obtain ⟨hV₁_rank, η₁, hη₁_act, -, hη₁_ker⟩ := hV₁

@@ -7,7 +7,6 @@ public import Lib.HilbertGalois.Interface.Rank1ColmezFontaine
 public import Lib.HilbertGalois.Interface.WildOrdinarity
 import Lib.HilbertGalois.BaseChange.CrystallineLimitAtPlace
 import Lib.HilbertGalois.BaseChange.UnramifiedOrdinarityModel
-import Lib.HilbertGalois.Carayol.EvenDegreeLimit
 import Lib.HilbertGalois.Local.CrystallineChar
 import Lib.HilbertGalois.Local.HodgeJumpsBridge
 import Lib.HilbertGalois.Local.Rank1ColmezFontaine
@@ -151,7 +150,7 @@ UNIQUE 1D `decompGroup`-stable `K'`-line `W` of `dualDecompRepK ρ A` on which `
 trivially and every geometric Frobenius acts by `Q.α_v`. -/
 theorem exists_unique_unramified_line_of_unramified_quat
     (hJL : QuaternionJLProp) (hCar : Carayol.CarayolSplitPrimeShimuraProp)
-    {ℓ : ℕ} [Fact ℓ.Prime] (hdeg : 2 ≤ Module.finrank ℚ F) (heven : Even (Module.finrank ℚ F))
+    {ℓ : ℕ} [Fact ℓ.Prime] (hGood : GoodBase F)
     {k : ℕ} (hk_odd : Odd k) (hk3 : 3 ≤ k)
     {O' : Type} [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
     [Algebra ℤ_[ℓ] O'] [Module.Finite ℤ_[ℓ] O'] {ι : O' →+* ℂ} (hι : Function.Injective ι)
@@ -253,7 +252,7 @@ theorem exists_unique_unramified_line_of_unramified_quat
   let s₀ : New.decompGroup Gal(New.Ω/F) A := ⟨φ₀, hφ₀.1⟩⁻¹
   have hs₀ : New.IsFrob A v.q s₀.val⁻¹ := by simpa [s₀] using hφ₀
   obtain ⟨ιp, hgood, hjumps, hkills⟩ := crystalline_and_polyKillsAt_of_unramified_quat
-    hJL hCar hdeg heven hk_odd hk3 hι j hv hv₀ hvv₀ Q hω_unram hS_le hρ_cont hρ_ss
+    hJL hCar hGood hk_odd hk3 hι j hv hv₀ hvv₀ Q hω_unram hS_le hρ_cont hρ_ss
     (fun u huS hu_pr hu_ell B hBu τ hτ ↦ (hmatch u huS hu_pr hu_ell B hBu τ hτ).1) hc_v A hA
   let _ : New.PadicIso ℓ := ιp
   let α : K' := algebraMap O' K' Q.α_v
